@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { StyleSheet, View, Text } from "react-native";
-import { Link } from 'expo-router';
+import { useRouter } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Colors from '../constants/colors';
 import BottomNavigation from '../components/BottomNavigation';
 import TransactionsScreen from '../screens/TransactionsScreen';
@@ -9,7 +10,25 @@ import StatsScreen from '../screens/StatsScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 
 const Home = () => {
+    const router = useRouter();
     const [activeTab, setActiveTab] = useState('transactions');
+    const [ready, setReady] = useState(false);
+
+    useEffect(() => {
+        const checkOnboarding = async () => {
+            try {
+                const hasCompleted = await AsyncStorage.getItem('hasCompletedOnboarding');
+                if (hasCompleted === null) {
+                    router.replace('/onboarding');
+                    return;
+                }
+            } catch (_) {}
+            setReady(true);
+        };
+        checkOnboarding();
+    }, [router]);
+
+    if (!ready) return null;
 
     const renderContent = () => {
         switch (activeTab) {
@@ -17,6 +36,13 @@ const Home = () => {
                 return <TransactionsScreen />;
             case 'accounts':
                 return <AccountsScreen />;
+            case 'categories':
+                return (
+                    <View style={styles.container}>
+                        <Text style={styles.title}>Categories</Text>
+                        <Text style={styles.subtitle}>Manage your transaction categories</Text>
+                    </View>
+                );
             case 'stats':
                 return <StatsScreen />;
             case 'settings':

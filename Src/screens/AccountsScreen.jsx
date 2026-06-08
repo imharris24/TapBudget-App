@@ -62,13 +62,6 @@ const MenuIcon = () => (
   </View>
 );
 
-const PlusIcon = () => (
-  <View style={styles.plusIcon}>
-    <View style={styles.plusHorizontal} />
-    <View style={styles.plusVertical} />
-  </View>
-);
-
 const BankIcon = () => (
   <View style={styles.bankIcon}>
     <Ionicons name="business" size={24} color="white" />
@@ -144,7 +137,7 @@ const AccountsScreen = () => {
 
   return (
     <View style={styles.container}>
-      <PageHeader title="Accounts" />
+      <PageHeader title="Accounts" rightIcon="add" onRightPress={handleCreateAccount} />
 
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {/* Total Assets Card */}
@@ -189,11 +182,6 @@ const AccountsScreen = () => {
         </View>
 
       </ScrollView>
-
-      {/* Floating Action Button */}
-      <TouchableOpacity style={styles.fab} onPress={handleCreateAccount}>
-        <PlusIcon />
-      </TouchableOpacity>
     </View>
   );
 };
@@ -244,28 +232,6 @@ const styles = StyleSheet.create({
   menuLineShort: {
     width: 14,
     height: 2,
-    backgroundColor: '#0D9488',
-    borderRadius: 1,
-  },
-
-  // Plus Icon
-  plusIcon: {
-    width: 20,
-    height: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  plusHorizontal: {
-    position: 'absolute',
-    width: 18,
-    height: 2,
-    backgroundColor: '#0D9488',
-    borderRadius: 1,
-  },
-  plusVertical: {
-    position: 'absolute',
-    width: 2,
-    height: 18,
     backgroundColor: '#0D9488',
     borderRadius: 1,
   },
@@ -398,23 +364,6 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
 
-  // Floating Action Button
-  fab: {
-    position: 'absolute',
-    bottom: 80,
-    right: 20,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#0D9488',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
-  },
 });
 
 export default AccountsScreen;

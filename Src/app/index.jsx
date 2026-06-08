@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { StyleSheet, View, Text } from "react-native";
 import { useRouter } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getOnboardingStatus } from '../utils/database';
 import Colors from '../constants/colors';
 import BottomNavigation from '../components/BottomNavigation';
 import TransactionsScreen from '../screens/TransactionsScreen';
@@ -15,17 +15,17 @@ const Home = () => {
     const [ready, setReady] = useState(false);
 
     useEffect(() => {
-        const checkOnboarding = async () => {
+        const check = async () => {
             try {
-                const hasCompleted = await AsyncStorage.getItem('hasCompletedOnboarding');
-                if (hasCompleted === null) {
+                const completed = await getOnboardingStatus();
+                if (!completed) {
                     router.replace('/onboarding');
                     return;
                 }
             } catch (_) {}
             setReady(true);
         };
-        checkOnboarding();
+        check();
     }, [router]);
 
     if (!ready) return null;

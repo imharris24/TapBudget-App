@@ -8,8 +8,8 @@ export default function RootLayout() {
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.background }}>
       <StatusBar style="dark" backgroundColor={Colors.background} />
       <Stack>
-        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         <Stack.Screen name="screens/AccountFormScreen" options={{ headerShown: false }} />
       </Stack>
     </SafeAreaView>

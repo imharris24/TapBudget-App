@@ -108,4 +108,21 @@ export const setCurrency = async (currency) => {
   );
 };
 
+export const getOnboardingStatus = async () => {
+  const database = await getDatabase();
+  const result = await database.getFirstAsync(
+    'SELECT value FROM settings WHERE key = ?',
+    ['hasCompletedOnboarding']
+  );
+  return result ? result.value === 'true' : false;
+};
+
+export const setOnboardingStatus = async () => {
+  const database = await getDatabase();
+  await database.runAsync(
+    'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)',
+    ['hasCompletedOnboarding', 'true']
+  );
+};
+
 export const CURRENCIES = currenciesData.currencies;

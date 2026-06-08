@@ -2,7 +2,7 @@ import { useState, useRef, useCallback } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Dimensions, Animated, PanResponder } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { setOnboardingStatus } from '../utils/database';
 import OnboardingScreen1 from './onboarding/Screen1';
 import OnboardingScreen2 from './onboarding/Screen2';
 import OnboardingScreen3 from './onboarding/Screen3';
@@ -45,19 +45,9 @@ const Onboarding = () => {
     }
   };
 
-  const handleSkip = async () => {
+  const completeOnboarding = async () => {
     try {
-      await AsyncStorage.setItem('hasCompletedOnboarding', 'true');
-      router.replace('/');
-    } catch (error) {
-      console.error('Error saving onboarding status:', error);
-      router.replace('/');
-    }
-  };
-
-  const handleGetStarted = async () => {
-    try {
-      await AsyncStorage.setItem('hasCompletedOnboarding', 'true');
+      await setOnboardingStatus();
       router.replace('/');
     } catch (error) {
       console.error('Error saving onboarding status:', error);
@@ -102,7 +92,7 @@ const Onboarding = () => {
   return (
     <SafeAreaView style={styles.container}>
       {/* Skip Button */}
-      <TouchableOpacity style={styles.skipButton} onPress={handleSkip}>
+      <TouchableOpacity style={styles.skipButton} onPress={completeOnboarding}>
         <Text style={styles.skipText}>Skip</Text>
       </TouchableOpacity>
 
@@ -116,7 +106,7 @@ const Onboarding = () => {
         >
           {screens.map((Screen, index) => (
             <View key={index} style={styles.slide}>
-              <Screen.component onGetStarted={handleGetStarted} />
+              <Screen.component onGetStarted={completeOnboarding} />
             </View>
           ))}
         </Animated.View>
@@ -165,7 +155,7 @@ const Onboarding = () => {
             <Text style={styles.nextText}>Next</Text>
           </TouchableOpacity>
         ) : (
-          <TouchableOpacity style={styles.nextButton} onPress={handleGetStarted}>
+          <TouchableOpacity style={styles.nextButton} onPress={completeOnboarding}>
             <Text style={styles.nextText}>Get Started</Text>
           </TouchableOpacity>
         )}

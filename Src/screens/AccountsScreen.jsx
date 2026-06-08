@@ -149,7 +149,7 @@ const AccountsScreen = () => {
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {/* Total Assets Card */}
         <LinearGradient
-          colors={['#0D9488', '#0F766E']}
+          colors={['#14B8A6', '#0D9488']}
           style={styles.totalAssetsCard}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}

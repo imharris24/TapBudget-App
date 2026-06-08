@@ -1,137 +1,107 @@
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useState, useCallback } from 'react';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
 import { LinearGradient } from 'expo-linear-gradient';
 import PageHeader from '../components/PageHeader';
+import { getAccounts, getCurrency, CURRENCIES } from '../utils/database';
+import accountTypes from '../data/accountTypes.json';
 
-// Dummy data matching the design
-const dummyAccounts = {
-  cashAndBank: [
-    {
-      id: '1',
-      name: 'Main Savings',
-      bank: 'Chase Bank',
-      lastFour: '4589',
-      balance: 8500.00,
-      type: 'savings',
-      icon: 'business',
-      target: 10000,
-      progress: 85,
-    },
-    {
-      id: '2',
-      name: 'Daily Checking',
-      bank: 'Chase Bank',
-      lastFour: '1204',
-      balance: 1200.00,
-      type: 'checking',
-      icon: 'card',
-    },
-  ],
-  creditCards: [
-    {
-      id: '3',
-      name: 'Platinum Card',
-      bank: 'Amex',
-      lastFour: '9021',
-      balance: -450.00,
-      type: 'credit',
-      icon: 'card',
-      limit: 3000,
-      used: 15,
-    },
-    {
-      id: '4',
-      name: 'Travel Rewards',
-      bank: 'Capital One',
-      lastFour: '3341',
-      balance: 0.00,
-      type: 'credit',
-      icon: 'airplane',
-    },
-  ],
+const formatAmount = (amount, symbol) => {
+  const isNegative = amount < 0;
+  return `${isNegative ? '-' : ''}${symbol}${Math.abs(amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
 };
 
-// Simple icon components
-const MenuIcon = () => (
-  <View style={styles.menuIcon}>
-    <View style={styles.menuLine} />
-    <View style={styles.menuLine} />
-    <View style={styles.menuLineShort} />
-  </View>
-);
-
-const BankIcon = () => (
-  <View style={styles.bankIcon}>
-    <Ionicons name="business" size={24} color="white" />
-  </View>
-);
-
-const AccountCard = ({ account, showProgress = false, isCredit = false, onPress }) => {
+const AccountCard = ({ account, onPress, currencySymbol }) => {
   const isNegative = account.balance < 0;
   const balanceColor = isNegative ? '#DC2626' : Colors.textPrimary;
-  const progressColor = isCredit ? '#DC2626' : Colors.primary;
+  const isCredit = account.type === 'Credit Card';
+  const accentColor = account.accent_color || '#0D9488';
+
+  const accNumber = account.accountNumber || account.account_number;
+  const lastFourVal = account.lastFour && account.lastFour !== '0000' ? account.lastFour : (account.last_four && account.last_four !== '0000' ? account.last_four : '');
+  const showSubtitle = accNumber || account.bank || lastFourVal;
+
+  const subtitleText = accNumber
+    ? accNumber
+    : [account.bank, lastFourVal].filter(Boolean).join(' •••• ');
 
   return (
-    <TouchableOpacity 
+    <TouchableOpacity
       style={[styles.accountCard, isCredit && account.balance < 0 && styles.creditCardNegative]}
       onPress={onPress}
       activeOpacity={0.7}
     >
       <View style={styles.accountHeader}>
-        <View style={styles.iconContainer}>
-          <Ionicons name={account.icon} size={24} color="#0D9488" />
+        <View style={[styles.iconContainer, { backgroundColor: accentColor }]}>
+          <Ionicons name={account.icon || 'wallet-outline'} size={24} color="#FFFFFF" />
         </View>
-        <View style={styles.accountInfo}>
-          <Text style={styles.accountName}>{account.name}</Text>
-          <Text style={styles.accountBank}>{account.bank} •••• {account.lastFour}</Text>
+        <View style={[styles.accountInfo, !showSubtitle && styles.accountInfoCentered]}>
+          <Text style={styles.accountName} numberOfLines={1} ellipsizeMode="tail">{account.name}</Text>
+          {showSubtitle ? (
+            <Text style={styles.accountBank} numberOfLines={1} ellipsizeMode="tail">{subtitleText}</Text>
+          ) : null}
         </View>
-        <Text style={[styles.accountBalance, { color: balanceColor }]}>
-          {isNegative ? '-$' : '$'}{Math.abs(account.balance).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+        <Text style={[styles.accountBalance, { color: balanceColor }]} numberOfLines={1}>
+          {formatAmount(account.balance, currencySymbol)}
         </Text>
       </View>
 
-      {showProgress && account.target && (
-        <View style={styles.progressContainer}>
-          <View style={styles.progressBarBackground}>
-            <View style={[styles.progressBarFill, { width: `${account.progress}%`, backgroundColor: progressColor }]} />
+      {(() => {
+        const target = Number(account.target_amount || account.target || 0);
+        if (target <= 0) return null;
+        const progress = Math.min(100, Math.max(0, (account.balance / target) * 100));
+        return (
+          <View style={styles.progressContainer}>
+            <View style={styles.progressBarBackground}>
+              <View style={[styles.progressBarFill, { width: `${progress}%`, backgroundColor: accentColor }]} />
+            </View>
+            <View style={styles.progressLabels}>
+              <Text style={styles.progressTarget} numberOfLines={1}>Target: {formatAmount(target, currencySymbol)}</Text>
+              <Text style={styles.progressPercent}>{Math.round(progress)}%</Text>
+            </View>
           </View>
-          <View style={styles.progressLabels}>
-            <Text style={styles.progressTarget}>Target: ${account.target.toLocaleString()}</Text>
-            <Text style={styles.progressPercent}>{account.progress}%</Text>
-          </View>
-        </View>
-      )}
-
-      {isCredit && account.limit && (
-        <View style={styles.progressContainer}>
-          <View style={styles.progressBarBackground}>
-            <View style={[styles.progressBarFill, { width: `${account.used}%`, backgroundColor: progressColor }]} />
-          </View>
-          <View style={styles.progressLabels}>
-            <Text style={styles.progressTarget}>Limit: ${account.limit.toLocaleString()}</Text>
-            <Text style={styles.progressPercent}>{account.used}% used</Text>
-          </View>
-        </View>
-      )}
+        );
+      })()}
     </TouchableOpacity>
   );
 };
 
 const AccountsScreen = () => {
   const router = useRouter();
-  const totalAssets = dummyAccounts.cashAndBank.reduce((sum, acc) => sum + acc.balance, 0);
-  const totalAccounts = dummyAccounts.cashAndBank.length + dummyAccounts.creditCards.length;
+  const [accounts, setAccounts] = useState([]);
+  const [currencySymbol, setCurrencySymbol] = useState('$');
+
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [])
+  );
+
+  const loadData = async () => {
+    const [data, currency] = await Promise.all([getAccounts(), getCurrency()]);
+    const cur = CURRENCIES.find(c => c.code === currency);
+    setCurrencySymbol(cur?.symbol || '$');
+    setAccounts(data);
+  };
+
+  const groupedAccounts = accountTypes.reduce((acc, type) => {
+    const filtered = accounts.filter(a => a.type === type);
+    if (filtered.length > 0) acc[type] = filtered;
+    return acc;
+  }, {});
+
+  const totalAssets = accounts.reduce((sum, acc) => sum + acc.balance, 0);
 
   const handleCreateAccount = () => {
     router.push('/screens/AccountFormScreen');
   };
 
-  const handleEditAccount = (account) => {
+  const handleAccountPress = (account) => {
     router.push({
-      pathname: '/screens/AccountFormScreen',
-      params: { account: JSON.stringify(account), mode: 'edit' }
+      pathname: '/screens/AccountDetailScreen',
+      params: { id: account.id }
     });
   };
 
@@ -149,37 +119,36 @@ const AccountsScreen = () => {
         >
           <View style={styles.totalAssetsHeader}>
             <Text style={styles.totalAssetsLabel}>TOTAL ASSETS</Text>
-            <BankIcon />
+            <View style={styles.bankIcon}>
+              <Ionicons name="briefcase" size={24} color="white" />
+            </View>
           </View>
-          <Text style={styles.totalAssetsAmount}>${totalAssets.toLocaleString('en-US', { minimumFractionDigits: 2 })}</Text>
-          <Text style={styles.totalAssetsSubtitle}>Across {totalAccounts} accounts</Text>
+          <Text style={styles.totalAssetsAmount} numberOfLines={1} adjustsFontSizeToFit>{formatAmount(totalAssets, currencySymbol)}</Text>
+          <Text style={styles.totalAssetsSubtitle}>Across {accounts.length} accounts</Text>
         </LinearGradient>
 
-        {/* Cash & Bank Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Cash & Bank</Text>
-          {dummyAccounts.cashAndBank.map((account) => (
-            <AccountCard 
-              key={account.id} 
-              account={account} 
-              showProgress={account.type === 'savings'}
-              onPress={() => handleEditAccount(account)}
-            />
-          ))}
-        </View>
+        {accounts.length === 0 && (
+          <View style={styles.emptyState}>
+            <Ionicons name="wallet-outline" size={48} color="#94A3B8" />
+            <Text style={styles.emptyTitle}>No Accounts Yet</Text>
+            <Text style={styles.emptySubtitle}>Tap + to create your first account</Text>
+          </View>
+        )}
 
-        {/* Credit Cards Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Credit Cards</Text>
-          {dummyAccounts.creditCards.map((account) => (
-            <AccountCard 
-              key={account.id} 
-              account={account} 
-              isCredit={true}
-              onPress={() => handleEditAccount(account)}
-            />
-          ))}
-        </View>
+        {/* Dynamic sections from accountTypes.json */}
+        {Object.entries(groupedAccounts).map(([type, typeAccounts]) => (
+          <View key={type} style={styles.section}>
+            <Text style={styles.sectionTitle}>{type}</Text>
+            {typeAccounts.map((account) => (
+              <AccountCard
+                key={account.id}
+                account={account}
+                currencySymbol={currencySymbol}
+                onPress={() => handleAccountPress(account)}
+              />
+            ))}
+          </View>
+        ))}
 
       </ScrollView>
     </View>
@@ -193,47 +162,6 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
-  },
-
-  // Header
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 60,
-    paddingBottom: 16,
-    backgroundColor: Colors.background,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#0F766E',
-  },
-  headerButton: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  // Menu Icon
-  menuIcon: {
-    width: 20,
-    height: 16,
-    justifyContent: 'space-between',
-  },
-  menuLine: {
-    width: 20,
-    height: 2,
-    backgroundColor: '#0D9488',
-    borderRadius: 1,
-  },
-  menuLineShort: {
-    width: 14,
-    height: 2,
-    backgroundColor: '#0D9488',
-    borderRadius: 1,
   },
 
   // Bank Icon
@@ -274,6 +202,23 @@ const styles = StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.8)',
   },
 
+  // Empty State
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: 48,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  emptySubtitle: {
+    fontSize: 14,
+    color: '#64748B',
+  },
+
   // Sections
   section: {
     marginBottom: 24,
@@ -311,13 +256,16 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#F1F5F9',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
   },
   accountInfo: {
     flex: 1,
+    marginRight: 8,
+  },
+  accountInfoCentered: {
+    justifyContent: 'center',
   },
   accountName: {
     fontSize: 16,
@@ -333,6 +281,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: Colors.textPrimary,
+    flexShrink: 1,
   },
 
   // Progress Bar
@@ -363,7 +312,6 @@ const styles = StyleSheet.create({
     color: '#64748B',
     fontWeight: '500',
   },
-
 });
 
 export default AccountsScreen;

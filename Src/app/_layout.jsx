@@ -11,6 +11,7 @@ export default function RootLayout() {
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         <Stack.Screen name="screens/AccountFormScreen" options={{ headerShown: false }} />
+        <Stack.Screen name="screens/AccountDetailScreen" options={{ headerShown: false }} />
       </Stack>
     </SafeAreaView>
   );

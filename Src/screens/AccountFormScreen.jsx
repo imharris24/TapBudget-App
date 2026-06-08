@@ -72,6 +72,7 @@ const AccountFormScreen = () => {
 
   const [formData, setFormData] = useState({
     name: account?.name || '',
+    accountNumber: account?.accountNumber || account?.account_number || '',
     balance: account?.balance?.toString() || '0',
     targetAmount: account?.target?.toString() || '',
     type: account?.type || 'Checking',
@@ -125,10 +126,11 @@ const AccountFormScreen = () => {
     const accountData = {
       ...formData,
       name: formData.name.trim(),
+      accountNumber: formData.accountNumber.trim(),
       balance: parseFloat(formData.balance) || 0,
       targetAmount: formData.targetAmount.trim() ? parseFloat(formData.targetAmount) : 0,
       bank: account?.bank || '',
-      lastFour: account?.lastFour || '0000',
+      lastFour: account?.lastFour || account?.last_four || '0000',
     };
 
     try {
@@ -209,6 +211,18 @@ const AccountFormScreen = () => {
               placeholderTextColor="#94A3B8"
             />
             {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
+          </View>
+
+          <View style={styles.fieldContainer}>
+            <Text style={styles.fieldLabel}>ACCOUNT NUMBER (OPTIONAL)</Text>
+            <TextInput
+              style={styles.input}
+              value={formData.accountNumber}
+              onChangeText={(text) => setFormData({ ...formData, accountNumber: text })}
+              placeholder="e.g. ****1234"
+              placeholderTextColor="#94A3B8"
+              keyboardType="default"
+            />
           </View>
 
           <View style={styles.fieldContainer}>

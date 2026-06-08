@@ -30,10 +30,15 @@ export const getDatabase = async () => {
       target_amount REAL DEFAULT 0,
       bank TEXT DEFAULT '',
       last_four TEXT DEFAULT '0000',
+      account_number TEXT DEFAULT '',
       created_at TEXT DEFAULT (datetime('now')),
       updated_at TEXT DEFAULT (datetime('now'))
     );
   `);
+
+  try {
+    await db.execAsync(`ALTER TABLE accounts ADD COLUMN account_number TEXT DEFAULT ''`);
+  } catch (_) {}
 
   return db;
 };
@@ -51,8 +56,8 @@ export const getAccountById = async (id) => {
 export const saveAccount = async (accountData) => {
   const database = await getDatabase();
   const result = await database.runAsync(
-    `INSERT INTO accounts (name, balance, type, accent_color, icon, target_amount, bank, last_four)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO accounts (name, balance, type, accent_color, icon, target_amount, bank, last_four, account_number)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       accountData.name,
       accountData.balance || 0,
@@ -62,6 +67,7 @@ export const saveAccount = async (accountData) => {
       accountData.targetAmount || 0,
       accountData.bank || '',
       accountData.lastFour || '0000',
+      accountData.accountNumber || '',
     ]
   );
   return result.lastInsertRowId;
@@ -70,7 +76,7 @@ export const saveAccount = async (accountData) => {
 export const updateAccount = async (id, accountData) => {
   const database = await getDatabase();
   await database.runAsync(
-    `UPDATE accounts SET name = ?, balance = ?, type = ?, accent_color = ?, icon = ?, target_amount = ?, bank = ?, last_four = ?, updated_at = datetime('now')
+    `UPDATE accounts SET name = ?, balance = ?, type = ?, accent_color = ?, icon = ?, target_amount = ?, bank = ?, last_four = ?, account_number = ?, updated_at = datetime('now')
      WHERE id = ?`,
     [
       accountData.name,
@@ -81,6 +87,7 @@ export const updateAccount = async (id, accountData) => {
       accountData.targetAmount || 0,
       accountData.bank || '',
       accountData.lastFour || '0000',
+      accountData.accountNumber || '',
       id,
     ]
   );

@@ -74,9 +74,9 @@ const AccountFormScreen = () => {
     name: account?.name || '',
     accountNumber: account?.accountNumber || account?.account_number || '',
     balance: account?.balance?.toString() || '0',
-    targetAmount: account?.target?.toString() || '',
+    targetAmount: account?.targetAmount || account?.target_amount?.toString() || '',
     type: account?.type || 'Checking',
-    accentColor: account?.accentColor || '#3B82F6',
+    accentColor: account?.accentColor || account?.accent_color || '#3B82F6',
     icon: account?.icon || 'wallet-outline',
   });
 

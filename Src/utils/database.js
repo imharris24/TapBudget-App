@@ -19,7 +19,76 @@ export const getDatabase = async () => {
     );
   `);
   
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS accounts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      balance REAL DEFAULT 0,
+      type TEXT NOT NULL DEFAULT 'Checking',
+      accent_color TEXT DEFAULT '#3B82F6',
+      icon TEXT DEFAULT 'wallet-outline',
+      target_amount REAL DEFAULT 0,
+      bank TEXT DEFAULT '',
+      last_four TEXT DEFAULT '0000',
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+  `);
+
   return db;
+};
+
+export const getAccounts = async () => {
+  const database = await getDatabase();
+  return await database.getAllAsync('SELECT * FROM accounts ORDER BY created_at DESC');
+};
+
+export const getAccountById = async (id) => {
+  const database = await getDatabase();
+  return await database.getFirstAsync('SELECT * FROM accounts WHERE id = ?', [id]);
+};
+
+export const saveAccount = async (accountData) => {
+  const database = await getDatabase();
+  const result = await database.runAsync(
+    `INSERT INTO accounts (name, balance, type, accent_color, icon, target_amount, bank, last_four)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      accountData.name,
+      accountData.balance || 0,
+      accountData.type || 'Checking',
+      accountData.accentColor || '#3B82F6',
+      accountData.icon || 'wallet-outline',
+      accountData.targetAmount || 0,
+      accountData.bank || '',
+      accountData.lastFour || '0000',
+    ]
+  );
+  return result.lastInsertRowId;
+};
+
+export const updateAccount = async (id, accountData) => {
+  const database = await getDatabase();
+  await database.runAsync(
+    `UPDATE accounts SET name = ?, balance = ?, type = ?, accent_color = ?, icon = ?, target_amount = ?, bank = ?, last_four = ?, updated_at = datetime('now')
+     WHERE id = ?`,
+    [
+      accountData.name,
+      accountData.balance || 0,
+      accountData.type || 'Checking',
+      accountData.accentColor || '#3B82F6',
+      accountData.icon || 'wallet-outline',
+      accountData.targetAmount || 0,
+      accountData.bank || '',
+      accountData.lastFour || '0000',
+      id,
+    ]
+  );
+};
+
+export const deleteAccount = async (id) => {
+  const database = await getDatabase();
+  await database.runAsync('DELETE FROM accounts WHERE id = ?', [id]);
 };
 
 export const getCurrency = async () => {

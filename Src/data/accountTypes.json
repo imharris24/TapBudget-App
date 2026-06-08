@@ -1,11 +1,23 @@
 [
-  "Checking",
-  "Bank",
+  "401k",
+  "Asset",
+  "Auto Loan",
+  "Brokerage",
   "Cash",
-  "Savings",
-  "Debit Card",
+  "Certificate of Deposit",
+  "Checking",
   "Credit Card",
+  "Debit Card",
+  "Digital Wallet",
+  "Escrow",
+  "Foreign Currency",
   "Investment",
+  "IRA",
+  "Line of Credit",
   "Loan",
-  "Other"
+  "Money Market",
+  "Mortgage",
+  "Petty Cash",
+  "Retirement",
+  "Savings"
 ]

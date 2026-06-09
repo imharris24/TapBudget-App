@@ -1,13 +1,22 @@
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { useState } from 'react';
-import { useRouter } from 'expo-router';
+import { useState, useCallback } from 'react';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
 import PageHeader from '../components/PageHeader';
-import DUMMY_CATEGORIES from '../data/dummyCategories.json';
+import { getCategoriesByType } from '../data/categoriesStore';
+
+const formatAmount = (amount) => {
+  return `$${Math.abs(amount).toLocaleString('en-US', { minimumFractionDigits: 0 })}`;
+};
 
 const CategoryCard = ({ category, onPress }) => {
   const accentColor = category.accent_color || '#0D9488';
+  const hasBudget = category.monthly_budget > 0;
+  const totalSubBudget = category.subcategories
+    ? category.subcategories.reduce((sum, s) => sum + (s.monthly_budget || 0), 0)
+    : 0;
+  const showSubBudgets = hasBudget && category.subcategories && category.subcategories.some(s => s.monthly_budget > 0);
 
   return (
     <TouchableOpacity
@@ -19,16 +28,38 @@ const CategoryCard = ({ category, onPress }) => {
         <View style={[styles.iconContainer, { backgroundColor: accentColor }]}>
           <Ionicons name={category.icon || 'pricetag-outline'} size={22} color="#FFFFFF" />
         </View>
-        <Text style={styles.categoryName} numberOfLines={1} ellipsizeMode="tail">{category.name}</Text>
+        <View style={styles.categoryInfo}>
+          <Text style={styles.categoryName} numberOfLines={1} ellipsizeMode="tail">{category.name}</Text>
+          {hasBudget && (
+            <Text style={styles.budgetLabel}>
+              Budget: {formatAmount(category.monthly_budget)}
+              {totalSubBudget > 0 && totalSubBudget !== category.monthly_budget && (
+                <Text style={styles.budgetSubNote}>{`  (${formatAmount(totalSubBudget)} in subs)`}</Text>
+              )}
+            </Text>
+          )}
+        </View>
         <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
       </View>
+
+      {hasBudget && (
+        <View style={styles.budgetBarOuter}>
+          <View style={styles.budgetBarTrack}>
+            <View style={[styles.budgetBarFill, { width: '0%', backgroundColor: accentColor }]} />
+          </View>
+          <Text style={styles.budgetBarText}>0% of budget</Text>
+        </View>
+      )}
 
       {category.subcategories && category.subcategories.length > 0 && (
         <View style={styles.subcategoryList}>
           {category.subcategories.map((sub) => (
             <View key={sub.id} style={styles.subcategoryChip}>
               <Ionicons name={sub.icon || 'ellipsis-horizontal-outline'} size={14} color={accentColor} />
-              <Text style={[styles.subcategoryText, { color: accentColor }]} numberOfLines={1}>{sub.name}</Text>
+              <Text style={[styles.subcategoryText, { color: accentColor }]} numberOfLines={1}>
+                {sub.name}
+                {sub.monthly_budget > 0 ? ` $${sub.monthly_budget}` : ''}
+              </Text>
             </View>
           ))}
         </View>
@@ -40,10 +71,17 @@ const CategoryCard = ({ category, onPress }) => {
 const CategoriesScreen = () => {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState('expense');
+  const [categories, setCategories] = useState([]);
 
-  const incomeCategories = DUMMY_CATEGORIES.filter(c => c.type === 'income');
-  const expenseCategories = DUMMY_CATEGORIES.filter(c => c.type === 'expense');
-  const currentCategories = activeTab === 'income' ? incomeCategories : expenseCategories;
+  useFocusEffect(
+    useCallback(() => {
+      setCategories(getCategoriesByType(activeTab));
+    }, [activeTab])
+  );
+
+  const expenseCount = getCategoriesByType('expense').length;
+  const incomeCount = getCategoriesByType('income').length;
+  const currentCategories = categories;
 
   const handleCreate = () => {
     router.push({
@@ -63,7 +101,6 @@ const CategoriesScreen = () => {
     <View style={styles.container}>
       <PageHeader title="Categories" rightIcon="add" onRightPress={handleCreate} />
 
-      {/* Tabs */}
       <View style={styles.tabBar}>
         <TouchableOpacity
           style={[styles.tab, activeTab === 'expense' && styles.tabActive]}
@@ -80,7 +117,7 @@ const CategoriesScreen = () => {
           </Text>
           <View style={[styles.tabCount, { backgroundColor: activeTab === 'expense' ? Colors.primary : '#E2E8F0' }]}>
             <Text style={[styles.tabCountText, { color: activeTab === 'expense' ? '#FFFFFF' : '#64748B' }]}>
-              {expenseCategories.length}
+              {expenseCount}
             </Text>
           </View>
         </TouchableOpacity>
@@ -99,7 +136,7 @@ const CategoriesScreen = () => {
           </Text>
           <View style={[styles.tabCount, { backgroundColor: activeTab === 'income' ? Colors.primary : '#E2E8F0' }]}>
             <Text style={[styles.tabCountText, { color: activeTab === 'income' ? '#FFFFFF' : '#64748B' }]}>
-              {incomeCategories.length}
+              {incomeCount}
             </Text>
           </View>
         </TouchableOpacity>
@@ -141,7 +178,6 @@ const styles = StyleSheet.create({
     height: 24,
   },
 
-  // Tabs
   tabBar: {
     flexDirection: 'row',
     marginHorizontal: 20,
@@ -188,7 +224,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 
-  // Empty State
   emptyState: {
     alignItems: 'center',
     paddingVertical: 48,
@@ -205,7 +240,6 @@ const styles = StyleSheet.create({
     color: '#64748B',
   },
 
-  // Category Card
   categoryCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
@@ -229,14 +263,44 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginRight: 12,
   },
-  categoryName: {
+  categoryInfo: {
     flex: 1,
+    marginRight: 8,
+  },
+  categoryName: {
     fontSize: 16,
     fontWeight: '600',
     color: Colors.textPrimary,
   },
+  budgetLabel: {
+    fontSize: 12,
+    color: '#64748B',
+    marginTop: 2,
+  },
+  budgetSubNote: {
+    fontSize: 11,
+    color: '#94A3B8',
+  },
 
-  // Subcategories
+  budgetBarOuter: {
+    marginTop: 12,
+  },
+  budgetBarTrack: {
+    height: 6,
+    backgroundColor: '#E2E8F0',
+    borderRadius: 3,
+    overflow: 'hidden',
+    marginBottom: 4,
+  },
+  budgetBarFill: {
+    height: '100%',
+    borderRadius: 3,
+  },
+  budgetBarText: {
+    fontSize: 11,
+    color: '#94A3B8',
+  },
+
   subcategoryList: {
     flexDirection: 'row',
     flexWrap: 'wrap',

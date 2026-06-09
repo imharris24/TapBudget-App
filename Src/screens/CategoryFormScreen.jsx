@@ -6,9 +6,7 @@ import Colors from '../constants/colors';
 import PageHeader from '../components/PageHeader';
 import CATEGORY_ICONS from '../data/categoryIcons.json';
 import ACCENT_COLORS from '../data/accentColors.json';
-
-let nextCategoryId = 100;
-let nextSubcategoryId = 1000;
+import { addCategory, updateCategory, deleteCategory as deleteCategoryStore } from '../data/categoriesStore';
 
 const SelectModal = ({ visible, title, options, selectedValue, onSelect, onClose, renderOption }) => (
   <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -53,6 +51,7 @@ const SelectModal = ({ visible, title, options, selectedValue, onSelect, onClose
 const SubcategoryModal = ({ visible, subcategory, onSave, onClose }) => {
   const [name, setName] = useState(subcategory?.name || '');
   const [icon, setIcon] = useState(subcategory?.icon || 'ellipsis-horizontal-outline');
+  const [budget, setBudget] = useState(subcategory?.monthly_budget?.toString() || '');
   const [showIconPicker, setShowIconPicker] = useState(false);
 
   const handleSave = () => {
@@ -60,7 +59,11 @@ const SubcategoryModal = ({ visible, subcategory, onSave, onClose }) => {
       Alert.alert('Error', 'Subcategory name is required');
       return;
     }
-    onSave({ name: name.trim(), icon });
+    onSave({
+      name: name.trim(),
+      icon,
+      monthly_budget: budget.trim() ? parseFloat(budget) : 0,
+    });
   };
 
   return (
@@ -82,6 +85,17 @@ const SubcategoryModal = ({ visible, subcategory, onSave, onClose }) => {
                 onChangeText={setName}
                 placeholder="e.g. Groceries"
                 placeholderTextColor="#94A3B8"
+              />
+            </View>
+            <View style={styles.fieldContainer}>
+              <Text style={styles.fieldLabel}>MONTHLY BUDGET (OPTIONAL)</Text>
+              <TextInput
+                style={styles.input}
+                value={budget}
+                onChangeText={setBudget}
+                placeholder="0"
+                placeholderTextColor="#94A3B8"
+                keyboardType="decimal-pad"
               />
             </View>
             <TouchableOpacity
@@ -142,10 +156,10 @@ const CategoryFormScreen = () => {
     type: category?.type || prefillType,
     icon: category?.icon || 'pricetag-outline',
     accentColor: category?.accent_color || '#3B82F6',
+    monthlyBudget: category?.monthly_budget?.toString() || '',
     subcategories: category?.subcategories ? [...category.subcategories] : [],
   });
 
-  const [showTypeModal, setShowTypeModal] = useState(false);
   const [showIconModal, setShowIconModal] = useState(false);
   const [showColorModal, setShowColorModal] = useState(false);
   const [showSubModal, setShowSubModal] = useState(false);
@@ -157,6 +171,9 @@ const CategoryFormScreen = () => {
     if (!formData.name.trim()) {
       newErrors.name = 'Category name is required';
     }
+    if (formData.monthlyBudget.trim() && !/^\d+(\.\d{1,2})?$/.test(formData.monthlyBudget.trim())) {
+      newErrors.monthlyBudget = 'Enter a valid number';
+    }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -164,14 +181,24 @@ const CategoryFormScreen = () => {
   const handleSave = () => {
     if (!validate()) return;
 
-    const categoryData = {
-      ...formData,
+    const data = {
       name: formData.name.trim(),
-      subcategories: formData.subcategories.filter(s => s.name.trim()),
+      type: formData.type,
+      icon: formData.icon,
+      accentColor: formData.accentColor,
+      monthly_budget: formData.monthlyBudget.trim() ? parseFloat(formData.monthlyBudget) : 0,
+      subcategories: formData.subcategories
+        .filter(s => s.name.trim())
+        .map(s => ({
+          ...s,
+          monthly_budget: s.monthly_budget || 0,
+        })),
     };
 
-    if (isEdit && category) {
-      Object.assign(category, categoryData);
+    if (isEdit && category?.id) {
+      updateCategory(category.id, data);
+    } else {
+      addCategory(data);
     }
 
     Alert.alert(
@@ -182,6 +209,7 @@ const CategoryFormScreen = () => {
   };
 
   const handleDelete = () => {
+    if (!category?.id) return;
     Alert.alert(
       'Delete Category',
       'Are you sure you want to delete this category? This action cannot be undone.',
@@ -190,7 +218,10 @@ const CategoryFormScreen = () => {
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: () => router.back(),
+          onPress: () => {
+            deleteCategoryStore(category.id);
+            router.back();
+          },
         },
       ]
     );
@@ -200,7 +231,7 @@ const CategoryFormScreen = () => {
     if (editingSub) {
       Object.assign(editingSub, subData);
     } else {
-      formData.subcategories.push({ id: nextSubcategoryId++, ...subData });
+      formData.subcategories.push({ id: Date.now(), ...subData });
     }
     setFormData({ ...formData, subcategories: [...formData.subcategories] });
     setEditingSub(null);
@@ -245,7 +276,6 @@ const CategoryFormScreen = () => {
 
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <View style={styles.formContainer}>
-          {/* Category Type */}
           <View style={styles.fieldContainer}>
             <Text style={styles.fieldLabel}>CATEGORY TYPE</Text>
             <View style={styles.typeSelector}>
@@ -280,7 +310,6 @@ const CategoryFormScreen = () => {
             </View>
           </View>
 
-          {/* Category Name */}
           <View style={styles.fieldContainer}>
             <Text style={styles.fieldLabel}>CATEGORY NAME</Text>
             <TextInput
@@ -293,7 +322,30 @@ const CategoryFormScreen = () => {
             {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
           </View>
 
-          {/* Accent Color */}
+          <View style={styles.fieldContainer}>
+            <View style={styles.labelRow}>
+              <Text style={styles.fieldLabel}>MONTHLY BUDGET (OPTIONAL)</Text>
+              <TouchableOpacity
+                onPress={() => Alert.alert(
+                  'Monthly Budget',
+                  'Set a monthly spending target for this category. This helps you track your progress and stay on budget.'
+                )}
+                style={styles.infoIcon}
+              >
+                <Ionicons name="information-circle-outline" size={18} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+            <TextInput
+              style={[styles.input, errors.monthlyBudget && styles.inputError]}
+              value={formData.monthlyBudget}
+              onChangeText={(text) => { setFormData({ ...formData, monthlyBudget: text }); if (errors.monthlyBudget) setErrors({ ...errors, monthlyBudget: null }); }}
+              placeholder="0"
+              placeholderTextColor="#94A3B8"
+              keyboardType="decimal-pad"
+            />
+            {errors.monthlyBudget && <Text style={styles.errorText}>{errors.monthlyBudget}</Text>}
+          </View>
+
           <View style={styles.fieldContainer}>
             <Text style={styles.fieldLabel}>ACCENT COLOR</Text>
             <TouchableOpacity
@@ -309,7 +361,6 @@ const CategoryFormScreen = () => {
             </TouchableOpacity>
           </View>
 
-          {/* Category Icon */}
           <View style={styles.fieldContainer}>
             <Text style={styles.fieldLabel}>CATEGORY ICON</Text>
             <TouchableOpacity
@@ -325,7 +376,6 @@ const CategoryFormScreen = () => {
             </TouchableOpacity>
           </View>
 
-          {/* Subcategories Section */}
           <View style={styles.subsection}>
             <View style={styles.subsectionHeader}>
               <Text style={styles.subsectionTitle}>SUBCATEGORIES</Text>
@@ -351,7 +401,12 @@ const CategoryFormScreen = () => {
                   <View key={sub.id} style={[styles.subItem, index > 0 && styles.subItemBorder]}>
                     <View style={styles.subItemLeft}>
                       <Ionicons name={sub.icon || 'ellipsis-horizontal-outline'} size={20} color={formData.accentColor} />
-                      <Text style={styles.subItemName}>{sub.name}</Text>
+                      <View style={styles.subItemTextWrap}>
+                        <Text style={styles.subItemName}>{sub.name}</Text>
+                        {sub.monthly_budget > 0 && (
+                          <Text style={styles.subItemBudget}>${sub.monthly_budget}/mo</Text>
+                        )}
+                      </View>
                     </View>
                     <View style={styles.subItemActions}>
                       <TouchableOpacity onPress={() => handleEditSub(sub)} style={styles.subActionBtn}>
@@ -368,7 +423,6 @@ const CategoryFormScreen = () => {
           </View>
         </View>
 
-        {/* Action Buttons */}
         <View style={styles.actionsContainer}>
           {isEdit ? (
             <>
@@ -390,7 +444,6 @@ const CategoryFormScreen = () => {
         </View>
       </ScrollView>
 
-      {/* Icon Modal */}
       <SelectModal
         visible={showIconModal}
         title="Select Category Icon"
@@ -412,7 +465,6 @@ const CategoryFormScreen = () => {
         )}
       />
 
-      {/* Color Modal */}
       <SelectModal
         visible={showColorModal}
         title="Select Accent Color"
@@ -434,7 +486,6 @@ const CategoryFormScreen = () => {
         )}
       />
 
-      {/* Subcategory Modal */}
       <SubcategoryModal
         visible={showSubModal}
         subcategory={editingSub}
@@ -459,11 +510,20 @@ const styles = StyleSheet.create({
   fieldContainer: {
     marginBottom: 20,
   },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
   fieldLabel: {
     fontSize: 11,
     fontWeight: '700',
     color: '#64748B',
     letterSpacing: 1,
+    marginBottom: 8,
+  },
+  infoIcon: {
+    marginLeft: 8,
     marginBottom: 8,
   },
   input: {
@@ -520,7 +580,6 @@ const styles = StyleSheet.create({
     marginRight: 10,
   },
 
-  // Type Selector
   typeSelector: {
     flexDirection: 'row',
     gap: 12,
@@ -548,12 +607,12 @@ const styles = StyleSheet.create({
   typeOptionText: {
     fontSize: 15,
     fontWeight: '600',
+    color: '#1E293B',
   },
   typeOptionTextActive: {
     color: '#FFFFFF',
   },
 
-  // Subcategories
   subsection: {
     marginTop: 8,
     marginBottom: 20,
@@ -626,10 +685,18 @@ const styles = StyleSheet.create({
     gap: 10,
     flex: 1,
   },
+  subItemTextWrap: {
+    flex: 1,
+  },
   subItemName: {
     fontSize: 15,
     fontWeight: '500',
     color: '#1E293B',
+  },
+  subItemBudget: {
+    fontSize: 11,
+    color: '#64748B',
+    marginTop: 1,
   },
   subItemActions: {
     flexDirection: 'row',
@@ -640,7 +707,6 @@ const styles = StyleSheet.create({
     padding: 6,
   },
 
-  // Buttons
   actionsContainer: {
     paddingHorizontal: 24,
     paddingBottom: 32,
@@ -701,7 +767,6 @@ const styles = StyleSheet.create({
     color: '#DC2626',
   },
 
-  // Subcategory Form Modal
   subFormScroll: {
     paddingHorizontal: 24,
     paddingBottom: Platform.OS === 'ios' ? 40 : 24,
@@ -723,7 +788,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
 
-  // Modal styles
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',

@@ -31,7 +31,7 @@ const CategoryCard = ({ category, onPress, currencySymbol }) => {
         <View style={styles.categoryInfo}>
           <Text style={styles.categoryName} numberOfLines={1} ellipsizeMode="tail">{category.name}</Text>
           {hasBudget && (
-            <Text style={styles.budgetLabel}>
+            <Text style={styles.budgetLabel} numberOfLines={1} ellipsizeMode="tail">
               Budget: {formatAmount(category.monthly_budget, currencySymbol)}
               {totalSubBudget > 0 && totalSubBudget !== category.monthly_budget && (
                 <Text style={styles.budgetSubNote}>{`  (${formatAmount(totalSubBudget, currencySymbol)} in subs)`}</Text>
@@ -157,8 +157,8 @@ const CategoriesScreen = () => {
         {currentCategories.length === 0 && (
           <View style={styles.emptyState}>
             <Ionicons name="pricetag-outline" size={48} color="#94A3B8" />
-            <Text style={styles.emptyTitle}>No {activeTab === 'income' ? 'Income' : 'Expense'} Categories</Text>
-            <Text style={styles.emptySubtitle}>Tap + to create your first category</Text>
+            <Text style={styles.emptyTitle} numberOfLines={2} ellipsizeMode="tail">No {activeTab === 'income' ? 'Income' : 'Expense'} Categories</Text>
+            <Text style={styles.emptySubtitle} numberOfLines={2} ellipsizeMode="tail">Tap + to create your first category</Text>
           </View>
         )}
 
@@ -335,10 +335,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#F1F5F9',
     gap: 4,
+    maxWidth: '90%',
   },
   subcategoryText: {
     fontSize: 12,
     fontWeight: '500',
+    flexShrink: 1,
   },
 });
 

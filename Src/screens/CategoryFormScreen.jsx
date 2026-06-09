@@ -13,7 +13,7 @@ const SelectModal = ({ visible, title, options, selectedValue, onSelect, onClose
     <Pressable style={styles.modalOverlay} onPress={onClose}>
       <Pressable style={styles.modalContent} onPress={() => {}}>
         <View style={styles.modalHeader}>
-          <Text style={styles.modalTitle}>{title}</Text>
+          <Text style={styles.modalTitle} numberOfLines={1} ellipsizeMode="tail">{title}</Text>
           <TouchableOpacity onPress={onClose} style={styles.modalCloseBtn}>
             <Ionicons name="close" size={24} color="#64748B" />
           </TouchableOpacity>
@@ -415,9 +415,9 @@ const CategoryFormScreen = () => {
                     <View style={styles.subItemLeft}>
                       <Ionicons name={sub.icon || 'ellipsis-horizontal-outline'} size={20} color={formData.accentColor} />
                       <View style={styles.subItemTextWrap}>
-                        <Text style={styles.subItemName}>{sub.name}</Text>
+                        <Text style={styles.subItemName} numberOfLines={1} ellipsizeMode="tail">{sub.name}</Text>
                         {sub.monthly_budget > 0 && (
-                          <Text style={styles.subItemBudget}>${sub.monthly_budget}/mo</Text>
+                          <Text style={styles.subItemBudget} numberOfLines={1} ellipsizeMode="tail">${sub.monthly_budget}/mo</Text>
                         )}
                       </View>
                     </View>
@@ -706,6 +706,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '500',
     color: '#1E293B',
+    flexShrink: 1,
   },
   subItemBudget: {
     fontSize: 11,
@@ -827,6 +828,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: '#1E293B',
+    flexShrink: 1,
   },
   modalCloseBtn: {
     padding: 4,

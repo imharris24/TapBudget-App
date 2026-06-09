@@ -36,13 +36,6 @@ const Home = () => {
                 return <TransactionsScreen />;
             case 'accounts':
                 return <AccountsScreen />;
-            case 'categories':
-                return (
-                    <View style={styles.container}>
-                        <Text style={styles.title}>Categories</Text>
-                        <Text style={styles.subtitle}>Manage your transaction categories</Text>
-                    </View>
-                );
             case 'stats':
                 return <StatsScreen />;
             case 'settings':

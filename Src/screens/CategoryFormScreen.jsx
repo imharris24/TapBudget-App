@@ -1,0 +1,795 @@
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Modal, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
+import { useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import Colors from '../constants/colors';
+import PageHeader from '../components/PageHeader';
+import CATEGORY_ICONS from '../data/categoryIcons.json';
+import ACCENT_COLORS from '../data/accentColors.json';
+
+let nextCategoryId = 100;
+let nextSubcategoryId = 1000;
+
+const SelectModal = ({ visible, title, options, selectedValue, onSelect, onClose, renderOption }) => (
+  <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Pressable style={styles.modalOverlay} onPress={onClose}>
+      <Pressable style={styles.modalContent} onPress={() => {}}>
+        <View style={styles.modalHeader}>
+          <Text style={styles.modalTitle}>{title}</Text>
+          <TouchableOpacity onPress={onClose} style={styles.modalCloseBtn}>
+            <Ionicons name="close" size={24} color="#64748B" />
+          </TouchableOpacity>
+        </View>
+        <ScrollView showsVerticalScrollIndicator={false}>
+          {options.map((option, index) => (
+            <TouchableOpacity
+              key={option.value || option.name || option}
+              style={[
+                styles.modalOption,
+                index < options.length - 1 && styles.modalOptionBorder,
+                (selectedValue === (option.value || option.name || option)) && styles.modalOptionActive,
+              ]}
+              onPress={() => {
+                onSelect(option);
+                onClose();
+              }}
+            >
+              {renderOption ? renderOption(option, selectedValue) : (
+                <Text style={[
+                  styles.modalOptionText,
+                  (selectedValue === (option.value || option.name || option)) && styles.modalOptionTextActive,
+                ]}>
+                  {option.label || option.name || option}
+                </Text>
+              )}
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </Pressable>
+    </Pressable>
+  </Modal>
+);
+
+const SubcategoryModal = ({ visible, subcategory, onSave, onClose }) => {
+  const [name, setName] = useState(subcategory?.name || '');
+  const [icon, setIcon] = useState(subcategory?.icon || 'ellipsis-horizontal-outline');
+  const [showIconPicker, setShowIconPicker] = useState(false);
+
+  const handleSave = () => {
+    if (!name.trim()) {
+      Alert.alert('Error', 'Subcategory name is required');
+      return;
+    }
+    onSave({ name: name.trim(), icon });
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.modalOverlay} onPress={onClose}>
+        <Pressable style={styles.modalContent} onPress={() => {}}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>{subcategory ? 'Edit Subcategory' : 'Add Subcategory'}</Text>
+            <TouchableOpacity onPress={onClose} style={styles.modalCloseBtn}>
+              <Ionicons name="close" size={24} color="#64748B" />
+            </TouchableOpacity>
+          </View>
+          <ScrollView showsVerticalScrollIndicator={false} style={styles.subFormScroll}>
+            <View style={styles.fieldContainer}>
+              <Text style={styles.fieldLabel}>NAME</Text>
+              <TextInput
+                style={styles.input}
+                value={name}
+                onChangeText={setName}
+                placeholder="e.g. Groceries"
+                placeholderTextColor="#94A3B8"
+              />
+            </View>
+            <TouchableOpacity
+              style={styles.selectInput}
+              onPress={() => setShowIconPicker(true)}
+              activeOpacity={0.7}
+            >
+              <View style={styles.previewRow}>
+                <Ionicons name={icon} size={22} color="#64748B" style={styles.iconPreview} />
+                <Text style={[styles.selectInputText, !icon && styles.selectPlaceholder]}>
+                  {CATEGORY_ICONS.find(i => i.name === icon)?.label || 'Select icon...'}
+                </Text>
+              </View>
+              <Ionicons name="chevron-down" size={20} color="#94A3B8" />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.saveSubButton} onPress={handleSave} activeOpacity={0.8}>
+              <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
+              <Text style={styles.saveSubButtonText}>{subcategory ? 'Update' : 'Add'} Subcategory</Text>
+            </TouchableOpacity>
+          </ScrollView>
+        </Pressable>
+      </Pressable>
+
+      <SelectModal
+        visible={showIconPicker}
+        title="Select Icon"
+        options={CATEGORY_ICONS}
+        selectedValue={icon}
+        onSelect={(option) => { setIcon(option.name); setShowIconPicker(false); }}
+        onClose={() => setShowIconPicker(false)}
+        renderOption={(option, selected) => (
+          <View style={styles.modalOptionRow}>
+            <Ionicons name={option.name} size={24} color="#64748B" style={styles.modalIcon} />
+            <Text style={[
+              styles.modalOptionText,
+              selected === option.name && styles.modalOptionTextActive,
+            ]}>{option.label}</Text>
+            {selected === option.name && (
+              <Ionicons name="checkmark-circle" size={22} color={Colors.primary} />
+            )}
+          </View>
+        )}
+      />
+    </Modal>
+  );
+};
+
+const CategoryFormScreen = () => {
+  const router = useRouter();
+  const params = useLocalSearchParams();
+  const category = params.category ? JSON.parse(params.category) : null;
+  const mode = params.mode || 'create';
+  const prefillType = params.type || 'expense';
+  const isEdit = mode === 'edit';
+
+  const [formData, setFormData] = useState({
+    name: category?.name || '',
+    type: category?.type || prefillType,
+    icon: category?.icon || 'pricetag-outline',
+    accentColor: category?.accent_color || '#3B82F6',
+    subcategories: category?.subcategories ? [...category.subcategories] : [],
+  });
+
+  const [showTypeModal, setShowTypeModal] = useState(false);
+  const [showIconModal, setShowIconModal] = useState(false);
+  const [showColorModal, setShowColorModal] = useState(false);
+  const [showSubModal, setShowSubModal] = useState(false);
+  const [editingSub, setEditingSub] = useState(null);
+  const [errors, setErrors] = useState({});
+
+  const validate = () => {
+    const newErrors = {};
+    if (!formData.name.trim()) {
+      newErrors.name = 'Category name is required';
+    }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSave = () => {
+    if (!validate()) return;
+
+    const categoryData = {
+      ...formData,
+      name: formData.name.trim(),
+      subcategories: formData.subcategories.filter(s => s.name.trim()),
+    };
+
+    if (isEdit && category) {
+      Object.assign(category, categoryData);
+    }
+
+    Alert.alert(
+      isEdit ? 'Category Updated' : 'Category Created',
+      isEdit ? 'Your category has been updated successfully.' : 'Your category has been created successfully.',
+      [{ text: 'OK', onPress: () => router.back() }]
+    );
+  };
+
+  const handleDelete = () => {
+    Alert.alert(
+      'Delete Category',
+      'Are you sure you want to delete this category? This action cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => router.back(),
+        },
+      ]
+    );
+  };
+
+  const handleAddSubcategory = (subData) => {
+    if (editingSub) {
+      Object.assign(editingSub, subData);
+    } else {
+      formData.subcategories.push({ id: nextSubcategoryId++, ...subData });
+    }
+    setFormData({ ...formData, subcategories: [...formData.subcategories] });
+    setEditingSub(null);
+    setShowSubModal(false);
+  };
+
+  const handleEditSub = (sub) => {
+    setEditingSub(sub);
+    setShowSubModal(true);
+  };
+
+  const handleRemoveSub = (sub) => {
+    Alert.alert(
+      'Remove Subcategory',
+      `Remove "${sub.name}" from this category?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: () => {
+            setFormData({
+              ...formData,
+              subcategories: formData.subcategories.filter(s => s.id !== sub.id),
+            });
+          },
+        },
+      ]
+    );
+  };
+
+  const selectedIcon = CATEGORY_ICONS.find(i => i.name === formData.icon);
+  const selectedColor = ACCENT_COLORS.find(c => c.value === formData.accentColor);
+
+  return (
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <PageHeader
+        title={isEdit ? 'Edit Category' : 'Create Category'}
+        showBackArrow={true}
+        onBackPress={() => router.back()}
+      />
+
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <View style={styles.formContainer}>
+          {/* Category Type */}
+          <View style={styles.fieldContainer}>
+            <Text style={styles.fieldLabel}>CATEGORY TYPE</Text>
+            <View style={styles.typeSelector}>
+              <TouchableOpacity
+                style={[styles.typeOption, formData.type === 'expense' && styles.typeOptionActiveExpense]}
+                onPress={() => setFormData({ ...formData, type: 'expense' })}
+                activeOpacity={0.7}
+              >
+                <Ionicons
+                  name="trending-down-outline"
+                  size={18}
+                  color={formData.type === 'expense' ? '#FFFFFF' : '#EF4444'}
+                />
+                <Text style={[styles.typeOptionText, formData.type === 'expense' && styles.typeOptionTextActive]}>
+                  Expense
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.typeOption, formData.type === 'income' && styles.typeOptionActiveIncome]}
+                onPress={() => setFormData({ ...formData, type: 'income' })}
+                activeOpacity={0.7}
+              >
+                <Ionicons
+                  name="trending-up-outline"
+                  size={18}
+                  color={formData.type === 'income' ? '#FFFFFF' : '#10B981'}
+                />
+                <Text style={[styles.typeOptionText, formData.type === 'income' && styles.typeOptionTextActive]}>
+                  Income
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Category Name */}
+          <View style={styles.fieldContainer}>
+            <Text style={styles.fieldLabel}>CATEGORY NAME</Text>
+            <TextInput
+              style={[styles.input, errors.name && styles.inputError]}
+              value={formData.name}
+              onChangeText={(text) => { setFormData({ ...formData, name: text }); if (errors.name) setErrors({ ...errors, name: null }); }}
+              placeholder="e.g. Food & Dining"
+              placeholderTextColor="#94A3B8"
+            />
+            {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
+          </View>
+
+          {/* Accent Color */}
+          <View style={styles.fieldContainer}>
+            <Text style={styles.fieldLabel}>ACCENT COLOR</Text>
+            <TouchableOpacity
+              style={styles.selectInput}
+              onPress={() => setShowColorModal(true)}
+              activeOpacity={0.7}
+            >
+              <View style={styles.previewRow}>
+                <View style={[styles.colorPreviewDot, { backgroundColor: formData.accentColor }]} />
+                <Text style={styles.selectInputText}>{selectedColor?.name || formData.accentColor}</Text>
+              </View>
+              <Ionicons name="chevron-down" size={20} color="#94A3B8" />
+            </TouchableOpacity>
+          </View>
+
+          {/* Category Icon */}
+          <View style={styles.fieldContainer}>
+            <Text style={styles.fieldLabel}>CATEGORY ICON</Text>
+            <TouchableOpacity
+              style={styles.selectInput}
+              onPress={() => setShowIconModal(true)}
+              activeOpacity={0.7}
+            >
+              <View style={styles.previewRow}>
+                <Ionicons name={formData.icon} size={22} color={formData.accentColor} style={styles.iconPreview} />
+                <Text style={styles.selectInputText}>{selectedIcon?.label || formData.icon}</Text>
+              </View>
+              <Ionicons name="chevron-down" size={20} color="#94A3B8" />
+            </TouchableOpacity>
+          </View>
+
+          {/* Subcategories Section */}
+          <View style={styles.subsection}>
+            <View style={styles.subsectionHeader}>
+              <Text style={styles.subsectionTitle}>SUBCATEGORIES</Text>
+              <TouchableOpacity
+                style={styles.addSubBtn}
+                onPress={() => { setEditingSub(null); setShowSubModal(true); }}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="add-circle" size={20} color={Colors.primary} />
+                <Text style={styles.addSubBtnText}>Add</Text>
+              </TouchableOpacity>
+            </View>
+
+            {formData.subcategories.length === 0 ? (
+              <View style={styles.noSubs}>
+                <Ionicons name="layers-outline" size={32} color="#CBD5E1" />
+                <Text style={styles.noSubsText}>No subcategories yet</Text>
+                <Text style={styles.noSubsSubtext}>Add subcategories to organize your transactions</Text>
+              </View>
+            ) : (
+              <View style={styles.subList}>
+                {formData.subcategories.map((sub, index) => (
+                  <View key={sub.id} style={[styles.subItem, index > 0 && styles.subItemBorder]}>
+                    <View style={styles.subItemLeft}>
+                      <Ionicons name={sub.icon || 'ellipsis-horizontal-outline'} size={20} color={formData.accentColor} />
+                      <Text style={styles.subItemName}>{sub.name}</Text>
+                    </View>
+                    <View style={styles.subItemActions}>
+                      <TouchableOpacity onPress={() => handleEditSub(sub)} style={styles.subActionBtn}>
+                        <Ionicons name="create-outline" size={18} color="#64748B" />
+                      </TouchableOpacity>
+                      <TouchableOpacity onPress={() => handleRemoveSub(sub)} style={styles.subActionBtn}>
+                        <Ionicons name="trash-outline" size={18} color="#EF4444" />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+        </View>
+
+        {/* Action Buttons */}
+        <View style={styles.actionsContainer}>
+          {isEdit ? (
+            <>
+              <TouchableOpacity style={styles.updateButton} onPress={handleSave} activeOpacity={0.8}>
+                <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
+                <Text style={styles.updateButtonText}>Update Category</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.deleteButton} onPress={handleDelete} activeOpacity={0.8}>
+                <Ionicons name="trash-outline" size={20} color="#DC2626" />
+                <Text style={styles.deleteButtonText}>Delete Category</Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <TouchableOpacity style={styles.createButton} onPress={handleSave} activeOpacity={0.8}>
+              <Ionicons name="add-circle" size={20} color="#FFFFFF" />
+              <Text style={styles.createButtonText}>Create Category</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </ScrollView>
+
+      {/* Icon Modal */}
+      <SelectModal
+        visible={showIconModal}
+        title="Select Category Icon"
+        options={CATEGORY_ICONS}
+        selectedValue={formData.icon}
+        onSelect={(option) => setFormData({ ...formData, icon: option.name })}
+        onClose={() => setShowIconModal(false)}
+        renderOption={(option, selected) => (
+          <View style={styles.modalOptionRow}>
+            <Ionicons name={option.name} size={24} color={formData.accentColor || '#64748B'} style={styles.modalIcon} />
+            <Text style={[
+              styles.modalOptionText,
+              selected === option.name && styles.modalOptionTextActive,
+            ]}>{option.label}</Text>
+            {selected === option.name && (
+              <Ionicons name="checkmark-circle" size={22} color={Colors.primary} />
+            )}
+          </View>
+        )}
+      />
+
+      {/* Color Modal */}
+      <SelectModal
+        visible={showColorModal}
+        title="Select Accent Color"
+        options={ACCENT_COLORS}
+        selectedValue={formData.accentColor}
+        onSelect={(option) => setFormData({ ...formData, accentColor: option.value })}
+        onClose={() => setShowColorModal(false)}
+        renderOption={(option, selected) => (
+          <View style={styles.modalOptionRow}>
+            <View style={[styles.colorDot, { backgroundColor: option.value }]} />
+            <Text style={[
+              styles.modalOptionText,
+              selected === option.value && styles.modalOptionTextActive,
+            ]}>{option.name}</Text>
+            {selected === option.value && (
+              <Ionicons name="checkmark-circle" size={22} color={Colors.primary} />
+            )}
+          </View>
+        )}
+      />
+
+      {/* Subcategory Modal */}
+      <SubcategoryModal
+        visible={showSubModal}
+        subcategory={editingSub}
+        onSave={handleAddSubcategory}
+        onClose={() => { setShowSubModal(false); setEditingSub(null); }}
+      />
+    </KeyboardAvoidingView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  formContainer: {
+    padding: 24,
+  },
+  fieldContainer: {
+    marginBottom: 20,
+  },
+  fieldLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#64748B',
+    letterSpacing: 1,
+    marginBottom: 8,
+  },
+  input: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 16,
+    fontSize: 16,
+    color: '#1E293B',
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+  },
+  inputError: {
+    borderColor: '#EF4444',
+    backgroundColor: '#FEF2F2',
+  },
+  errorText: {
+    fontSize: 12,
+    color: '#EF4444',
+    marginTop: 6,
+    marginLeft: 2,
+  },
+  selectInput: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 16,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  selectInputText: {
+    fontSize: 16,
+    color: '#1E293B',
+    flex: 1,
+  },
+  selectPlaceholder: {
+    color: '#94A3B8',
+  },
+  previewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  colorPreviewDot: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    marginRight: 10,
+    borderWidth: 2,
+    borderColor: '#E2E8F0',
+  },
+  iconPreview: {
+    marginRight: 10,
+  },
+
+  // Type Selector
+  typeSelector: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  typeOption: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+    gap: 8,
+  },
+  typeOptionActiveExpense: {
+    backgroundColor: '#EF4444',
+    borderColor: '#EF4444',
+  },
+  typeOptionActiveIncome: {
+    backgroundColor: '#10B981',
+    borderColor: '#10B981',
+  },
+  typeOptionText: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  typeOptionTextActive: {
+    color: '#FFFFFF',
+  },
+
+  // Subcategories
+  subsection: {
+    marginTop: 8,
+    marginBottom: 20,
+  },
+  subsectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  subsectionTitle: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#64748B',
+    letterSpacing: 1,
+  },
+  addSubBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: '#F0FDFA',
+  },
+  addSubBtnText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: Colors.primary,
+  },
+  noSubs: {
+    alignItems: 'center',
+    paddingVertical: 32,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    borderStyle: 'dashed',
+  },
+  noSubsText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#94A3B8',
+    marginTop: 12,
+  },
+  noSubsSubtext: {
+    fontSize: 13,
+    color: '#CBD5E1',
+    marginTop: 4,
+  },
+  subList: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  subItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 14,
+    paddingHorizontal: 16,
+  },
+  subItemBorder: {
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
+  subItemLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  subItemName: {
+    fontSize: 15,
+    fontWeight: '500',
+    color: '#1E293B',
+  },
+  subItemActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  subActionBtn: {
+    padding: 6,
+  },
+
+  // Buttons
+  actionsContainer: {
+    paddingHorizontal: 24,
+    paddingBottom: 32,
+    gap: 12,
+  },
+  createButton: {
+    backgroundColor: Colors.primary,
+    borderRadius: 14,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    shadowColor: '#0D9488',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  createButtonText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  updateButton: {
+    backgroundColor: Colors.primary,
+    borderRadius: 14,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    shadowColor: '#0D9488',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  updateButtonText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  deleteButton: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderWidth: 1.5,
+    borderColor: '#FECACA',
+  },
+  deleteButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#DC2626',
+  },
+
+  // Subcategory Form Modal
+  subFormScroll: {
+    paddingHorizontal: 24,
+    paddingBottom: Platform.OS === 'ios' ? 40 : 24,
+  },
+  saveSubButton: {
+    backgroundColor: Colors.primary,
+    borderRadius: 14,
+    padding: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 20,
+    marginBottom: 16,
+  },
+  saveSubButtonText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+
+  // Modal styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 24,
+    paddingBottom: Platform.OS === 'ios' ? 40 : 24,
+    maxHeight: '70%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#1E293B',
+  },
+  modalCloseBtn: {
+    padding: 4,
+  },
+  modalOption: {
+    paddingVertical: 14,
+  },
+  modalOptionBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: '#F8FAFC',
+  },
+  modalOptionActive: {
+    backgroundColor: '#F0FDFA',
+    marginHorizontal: -12,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+  },
+  modalOptionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  modalOptionText: {
+    fontSize: 16,
+    color: '#1E293B',
+    flex: 1,
+  },
+  modalOptionTextActive: {
+    color: Colors.primary,
+    fontWeight: '600',
+  },
+  colorDot: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    marginRight: 12,
+    borderWidth: 2,
+    borderColor: '#E2E8F0',
+  },
+  modalIcon: {
+    marginRight: 12,
+  },
+});
+
+export default CategoryFormScreen;

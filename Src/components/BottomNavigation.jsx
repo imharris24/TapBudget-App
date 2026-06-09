@@ -11,7 +11,6 @@ const BottomNavigation = ({ activeTab, onTabPress }) => {
   const tabs = [
     { id: 'transactions', label: 'Transactions', icon: 'list-outline', iconActive: 'list' },
     { id: 'accounts',     label: 'Accounts',     icon: 'wallet-outline', iconActive: 'wallet' },
-    { id: 'categories',   label: 'Categories',   icon: 'pricetag-outline', iconActive: 'pricetag' },
     { id: 'stats',        label: 'Stats',         icon: 'bar-chart-outline', iconActive: 'bar-chart' },
     { id: 'settings',     label: 'Settings',      icon: 'settings-outline', iconActive: 'settings' },
   ];

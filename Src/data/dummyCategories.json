@@ -1,0 +1,166 @@
+[
+  {
+    "id": 1,
+    "name": "Food & Dining",
+    "type": "expense",
+    "icon": "fast-food-outline",
+    "accent_color": "#EF4444",
+    "subcategories": [
+      { "id": 101, "name": "Groceries", "icon": "cart-outline" },
+      { "id": 102, "name": "Restaurants", "icon": "restaurant-outline" },
+      { "id": 103, "name": "Coffee & Snacks", "icon": "cafe-outline" }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Transportation",
+    "type": "expense",
+    "icon": "car-outline",
+    "accent_color": "#F97316",
+    "subcategories": [
+      { "id": 201, "name": "Fuel", "icon": "car-outline" },
+      { "id": 202, "name": "Public Transit", "icon": "train-outline" },
+      { "id": 203, "name": "Parking", "icon": "pencil-outline" },
+      { "id": 204, "name": "Ride Share", "icon": "car-outline" }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "Housing",
+    "type": "expense",
+    "icon": "home-outline",
+    "accent_color": "#6366F1",
+    "subcategories": [
+      { "id": 301, "name": "Rent", "icon": "key-outline" },
+      { "id": 302, "name": "Electricity", "icon": "water-outline" },
+      { "id": 303, "name": "Water", "icon": "water-outline" },
+      { "id": 304, "name": "Internet", "icon": "globe-outline" }
+    ]
+  },
+  {
+    "id": 4,
+    "name": "Entertainment",
+    "type": "expense",
+    "icon": "game-controller-outline",
+    "accent_color": "#D946EF",
+    "subcategories": [
+      { "id": 401, "name": "Movies", "icon": "film-outline" },
+      { "id": 402, "name": "Music", "icon": "musical-notes-outline" },
+      { "id": 403, "name": "Games", "icon": "game-controller-outline" }
+    ]
+  },
+  {
+    "id": 5,
+    "name": "Shopping",
+    "type": "expense",
+    "icon": "shirt-outline",
+    "accent_color": "#EC4899",
+    "subcategories": [
+      { "id": 501, "name": "Clothing", "icon": "shirt-outline" },
+      { "id": 502, "name": "Electronics", "icon": "phone-portrait-outline" },
+      { "id": 503, "name": "Home Decor", "icon": "home-outline" }
+    ]
+  },
+  {
+    "id": 6,
+    "name": "Health & Medical",
+    "type": "expense",
+    "icon": "medkit-outline",
+    "accent_color": "#10B981",
+    "subcategories": [
+      { "id": 601, "name": "Doctor", "icon": "medkit-outline" },
+      { "id": 602, "name": "Pharmacy", "icon": "medkit-outline" },
+      { "id": 603, "name": "Gym", "icon": "barbell-outline" }
+    ]
+  },
+  {
+    "id": 7,
+    "name": "Education",
+    "type": "expense",
+    "icon": "school-outline",
+    "accent_color": "#3B82F6",
+    "subcategories": [
+      { "id": 701, "name": "Tuition", "icon": "school-outline" },
+      { "id": 702, "name": "Books", "icon": "book-outline" },
+      { "id": 703, "name": "Courses", "icon": "school-outline" }
+    ]
+  },
+  {
+    "id": 8,
+    "name": "Bills & Utilities",
+    "type": "expense",
+    "icon": "receipt-outline",
+    "accent_color": "#64748B",
+    "subcategories": [
+      { "id": 801, "name": "Phone", "icon": "phone-portrait-outline" },
+      { "id": 802, "name": "Insurance", "icon": "shield-checkmark-outline" },
+      { "id": 803, "name": "Subscriptions", "icon": "phone-portrait-outline" }
+    ]
+  },
+  {
+    "id": 9,
+    "name": "Pets",
+    "type": "expense",
+    "icon": "paw-outline",
+    "accent_color": "#A855F7",
+    "subcategories": [
+      { "id": 901, "name": "Pet Food", "icon": "paw-outline" },
+      { "id": 902, "name": "Veterinary", "icon": "medkit-outline" }
+    ]
+  },
+  {
+    "id": 10,
+    "name": "Other Expenses",
+    "type": "expense",
+    "icon": "ellipsis-horizontal-outline",
+    "accent_color": "#6B7280",
+    "subcategories": [
+      { "id": 1001, "name": "Miscellaneous", "icon": "ellipsis-horizontal-outline" }
+    ]
+  },
+  {
+    "id": 11,
+    "name": "Salary",
+    "type": "income",
+    "icon": "cash-outline",
+    "accent_color": "#059669",
+    "subcategories": [
+      { "id": 1101, "name": "Primary Job", "icon": "business-outline" },
+      { "id": 1102, "name": "Bonus", "icon": "star-outline" }
+    ]
+  },
+  {
+    "id": 12,
+    "name": "Freelance",
+    "type": "income",
+    "icon": "pencil-outline",
+    "accent_color": "#0EA5E9",
+    "subcategories": [
+      { "id": 1201, "name": "Consulting", "icon": "pencil-outline" },
+      { "id": 1202, "name": "Project Work", "icon": "rocket-outline" }
+    ]
+  },
+  {
+    "id": 13,
+    "name": "Investments",
+    "type": "income",
+    "icon": "trending-up-outline",
+    "accent_color": "#8B5CF6",
+    "subcategories": [
+      { "id": 1301, "name": "Dividends", "icon": "trending-up-outline" },
+      { "id": 1302, "name": "Capital Gains", "icon": "diamond-outline" }
+    ]
+  },
+  {
+    "id": 14,
+    "name": "Other Income",
+    "type": "income",
+    "icon": "wallet-outline",
+    "accent_color": "#14B8A6",
+    "subcategories": [
+      { "id": 1401, "name": "Gifts", "icon": "gift-outline" },
+      { "id": 1402, "name": "Refunds", "icon": "refresh-outline" },
+      { "id": 1403, "name": "Miscellaneous", "icon": "ellipsis-horizontal-outline" }
+    ]
+  }
+]

@@ -1,12 +1,14 @@
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState, useEffect } from 'react';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
 import { getCurrency, setCurrency, CURRENCIES } from '../utils/database';
 import PageHeader from '../components/PageHeader';
 
 const SettingsScreen = () => {
+  const router = useRouter();
   const [selectedCurrency, setSelectedCurrency] = useState('USD');
   const [loading, setLoading] = useState(true);
   const [showCurrencyModal, setShowCurrencyModal] = useState(false);
@@ -98,6 +100,14 @@ const SettingsScreen = () => {
             value={getCurrencyDisplay()}
             showChevron
             onPress={() => setShowCurrencyModal(true)}
+          />
+          <View style={styles.divider} />
+          <SettingItem
+            icon="pricetag-outline"
+            title="Manage Categories"
+            description="Organize income & expense categories"
+            showChevron
+            onPress={() => router.push('/screens/CategoriesScreen')}
           />
         </View>
 

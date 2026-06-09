@@ -5,11 +5,11 @@
     "type": "expense",
     "icon": "fast-food-outline",
     "accent_color": "#EF4444",
-    "monthly_budget": 600,
+    "monthly_budget": 0,
     "subcategories": [
-      { "id": 101, "name": "Groceries", "icon": "cart-outline", "monthly_budget": 350 },
-      { "id": 102, "name": "Restaurants", "icon": "restaurant-outline", "monthly_budget": 150 },
-      { "id": 103, "name": "Coffee & Snacks", "icon": "cafe-outline", "monthly_budget": 100 }
+      { "id": 101, "name": "Groceries", "icon": "cart-outline", "monthly_budget": 0 },
+      { "id": 102, "name": "Restaurants", "icon": "restaurant-outline", "monthly_budget": 0 },
+      { "id": 103, "name": "Coffee & Snacks", "icon": "cafe-outline", "monthly_budget": 0 }
     ]
   },
   {
@@ -18,12 +18,12 @@
     "type": "expense",
     "icon": "car-outline",
     "accent_color": "#F97316",
-    "monthly_budget": 300,
+    "monthly_budget": 0,
     "subcategories": [
-      { "id": 201, "name": "Fuel", "icon": "car-outline", "monthly_budget": 150 },
-      { "id": 202, "name": "Public Transit", "icon": "train-outline", "monthly_budget": 80 },
-      { "id": 203, "name": "Parking", "icon": "pencil-outline", "monthly_budget": 40 },
-      { "id": 204, "name": "Ride Share", "icon": "car-outline", "monthly_budget": 30 }
+      { "id": 201, "name": "Fuel", "icon": "car-outline", "monthly_budget": 0 },
+      { "id": 202, "name": "Public Transit", "icon": "train-outline", "monthly_budget": 0 },
+      { "id": 203, "name": "Parking", "icon": "pencil-outline", "monthly_budget": 0 },
+      { "id": 204, "name": "Ride Share", "icon": "car-outline", "monthly_budget": 0 }
     ]
   },
   {
@@ -32,12 +32,12 @@
     "type": "expense",
     "icon": "home-outline",
     "accent_color": "#6366F1",
-    "monthly_budget": 1500,
+    "monthly_budget": 0,
     "subcategories": [
-      { "id": 301, "name": "Rent", "icon": "key-outline", "monthly_budget": 1000 },
-      { "id": 302, "name": "Electricity", "icon": "water-outline", "monthly_budget": 200 },
-      { "id": 303, "name": "Water", "icon": "water-outline", "monthly_budget": 100 },
-      { "id": 304, "name": "Internet", "icon": "globe-outline", "monthly_budget": 200 }
+      { "id": 301, "name": "Rent", "icon": "key-outline", "monthly_budget": 0 },
+      { "id": 302, "name": "Electricity", "icon": "water-outline", "monthly_budget": 0 },
+      { "id": 303, "name": "Water", "icon": "water-outline", "monthly_budget": 0 },
+      { "id": 304, "name": "Internet", "icon": "globe-outline", "monthly_budget": 0 }
     ]
   },
   {
@@ -46,11 +46,11 @@
     "type": "expense",
     "icon": "game-controller-outline",
     "accent_color": "#D946EF",
-    "monthly_budget": 200,
+    "monthly_budget": 0,
     "subcategories": [
-      { "id": 401, "name": "Movies", "icon": "film-outline", "monthly_budget": 60 },
-      { "id": 402, "name": "Music", "icon": "musical-notes-outline", "monthly_budget": 40 },
-      { "id": 403, "name": "Games", "icon": "game-controller-outline", "monthly_budget": 100 }
+      { "id": 401, "name": "Movies", "icon": "film-outline", "monthly_budget": 0 },
+      { "id": 402, "name": "Music", "icon": "musical-notes-outline", "monthly_budget": 0 },
+      { "id": 403, "name": "Games", "icon": "game-controller-outline", "monthly_budget": 0 }
     ]
   },
   {
@@ -59,11 +59,11 @@
     "type": "expense",
     "icon": "shirt-outline",
     "accent_color": "#EC4899",
-    "monthly_budget": 400,
+    "monthly_budget": 0,
     "subcategories": [
-      { "id": 501, "name": "Clothing", "icon": "shirt-outline", "monthly_budget": 200 },
-      { "id": 502, "name": "Electronics", "icon": "phone-portrait-outline", "monthly_budget": 100 },
-      { "id": 503, "name": "Home Decor", "icon": "home-outline", "monthly_budget": 100 }
+      { "id": 501, "name": "Clothing", "icon": "shirt-outline", "monthly_budget": 0 },
+      { "id": 502, "name": "Electronics", "icon": "phone-portrait-outline", "monthly_budget": 0 },
+      { "id": 503, "name": "Home Decor", "icon": "home-outline", "monthly_budget": 0 }
     ]
   },
   {
@@ -72,11 +72,11 @@
     "type": "expense",
     "icon": "medkit-outline",
     "accent_color": "#10B981",
-    "monthly_budget": 250,
+    "monthly_budget": 0,
     "subcategories": [
-      { "id": 601, "name": "Doctor", "icon": "medkit-outline", "monthly_budget": 100 },
-      { "id": 602, "name": "Pharmacy", "icon": "medkit-outline", "monthly_budget": 100 },
-      { "id": 603, "name": "Gym", "icon": "barbell-outline", "monthly_budget": 50 }
+      { "id": 601, "name": "Doctor", "icon": "medkit-outline", "monthly_budget": 0 },
+      { "id": 602, "name": "Pharmacy", "icon": "medkit-outline", "monthly_budget": 0 },
+      { "id": 603, "name": "Gym", "icon": "barbell-outline", "monthly_budget": 0 }
     ]
   },
   {
@@ -85,11 +85,11 @@
     "type": "expense",
     "icon": "school-outline",
     "accent_color": "#3B82F6",
-    "monthly_budget": 300,
+    "monthly_budget": 0,
     "subcategories": [
-      { "id": 701, "name": "Tuition", "icon": "school-outline", "monthly_budget": 200 },
-      { "id": 702, "name": "Books", "icon": "book-outline", "monthly_budget": 50 },
-      { "id": 703, "name": "Courses", "icon": "school-outline", "monthly_budget": 50 }
+      { "id": 701, "name": "Tuition", "icon": "school-outline", "monthly_budget": 0 },
+      { "id": 702, "name": "Books", "icon": "book-outline", "monthly_budget": 0 },
+      { "id": 703, "name": "Courses", "icon": "school-outline", "monthly_budget": 0 }
     ]
   },
   {
@@ -98,11 +98,11 @@
     "type": "expense",
     "icon": "receipt-outline",
     "accent_color": "#64748B",
-    "monthly_budget": 350,
+    "monthly_budget": 0,
     "subcategories": [
-      { "id": 801, "name": "Phone", "icon": "phone-portrait-outline", "monthly_budget": 100 },
-      { "id": 802, "name": "Insurance", "icon": "shield-checkmark-outline", "monthly_budget": 200 },
-      { "id": 803, "name": "Subscriptions", "icon": "phone-portrait-outline", "monthly_budget": 50 }
+      { "id": 801, "name": "Phone", "icon": "phone-portrait-outline", "monthly_budget": 0 },
+      { "id": 802, "name": "Insurance", "icon": "shield-checkmark-outline", "monthly_budget": 0 },
+      { "id": 803, "name": "Subscriptions", "icon": "phone-portrait-outline", "monthly_budget": 0 }
     ]
   },
   {
@@ -111,10 +111,10 @@
     "type": "expense",
     "icon": "paw-outline",
     "accent_color": "#A855F7",
-    "monthly_budget": 150,
+    "monthly_budget": 0,
     "subcategories": [
-      { "id": 901, "name": "Pet Food", "icon": "paw-outline", "monthly_budget": 100 },
-      { "id": 902, "name": "Veterinary", "icon": "medkit-outline", "monthly_budget": 50 }
+      { "id": 901, "name": "Pet Food", "icon": "paw-outline", "monthly_budget": 0 },
+      { "id": 902, "name": "Veterinary", "icon": "medkit-outline", "monthly_budget": 0 }
     ]
   },
   {
@@ -123,9 +123,9 @@
     "type": "expense",
     "icon": "ellipsis-horizontal-outline",
     "accent_color": "#6B7280",
-    "monthly_budget": 100,
+    "monthly_budget": 0,
     "subcategories": [
-      { "id": 1001, "name": "Miscellaneous", "icon": "ellipsis-horizontal-outline", "monthly_budget": 100 }
+      { "id": 1001, "name": "Miscellaneous", "icon": "ellipsis-horizontal-outline", "monthly_budget": 0 }
     ]
   },
   {
@@ -134,10 +134,10 @@
     "type": "income",
     "icon": "cash-outline",
     "accent_color": "#059669",
-    "monthly_budget": 5000,
+    "monthly_budget": 0,
     "subcategories": [
-      { "id": 1101, "name": "Primary Job", "icon": "business-outline", "monthly_budget": 4500 },
-      { "id": 1102, "name": "Bonus", "icon": "star-outline", "monthly_budget": 500 }
+      { "id": 1101, "name": "Primary Job", "icon": "business-outline", "monthly_budget": 0 },
+      { "id": 1102, "name": "Bonus", "icon": "star-outline", "monthly_budget": 0 }
     ]
   },
   {
@@ -146,10 +146,10 @@
     "type": "income",
     "icon": "pencil-outline",
     "accent_color": "#0EA5E9",
-    "monthly_budget": 1000,
+    "monthly_budget": 0,
     "subcategories": [
-      { "id": 1201, "name": "Consulting", "icon": "pencil-outline", "monthly_budget": 600 },
-      { "id": 1202, "name": "Project Work", "icon": "rocket-outline", "monthly_budget": 400 }
+      { "id": 1201, "name": "Consulting", "icon": "pencil-outline", "monthly_budget": 0 },
+      { "id": 1202, "name": "Project Work", "icon": "rocket-outline", "monthly_budget": 0 }
     ]
   },
   {
@@ -158,10 +158,10 @@
     "type": "income",
     "icon": "trending-up-outline",
     "accent_color": "#8B5CF6",
-    "monthly_budget": 500,
+    "monthly_budget": 0,
     "subcategories": [
-      { "id": 1301, "name": "Dividends", "icon": "trending-up-outline", "monthly_budget": 300 },
-      { "id": 1302, "name": "Capital Gains", "icon": "diamond-outline", "monthly_budget": 200 }
+      { "id": 1301, "name": "Dividends", "icon": "trending-up-outline", "monthly_budget": 0 },
+      { "id": 1302, "name": "Capital Gains", "icon": "diamond-outline", "monthly_budget": 0 }
     ]
   },
   {
@@ -170,11 +170,11 @@
     "type": "income",
     "icon": "wallet-outline",
     "accent_color": "#14B8A6",
-    "monthly_budget": 200,
+    "monthly_budget": 0,
     "subcategories": [
-      { "id": 1401, "name": "Gifts", "icon": "gift-outline", "monthly_budget": 100 },
-      { "id": 1402, "name": "Refunds", "icon": "refresh-outline", "monthly_budget": 50 },
-      { "id": 1403, "name": "Miscellaneous", "icon": "ellipsis-horizontal-outline", "monthly_budget": 50 }
+      { "id": 1401, "name": "Gifts", "icon": "gift-outline", "monthly_budget": 0 },
+      { "id": 1402, "name": "Refunds", "icon": "refresh-outline", "monthly_budget": 0 },
+      { "id": 1403, "name": "Miscellaneous", "icon": "ellipsis-horizontal-outline", "monthly_budget": 0 }
     ]
   }
 ]

@@ -256,4 +256,78 @@ export const deleteCategory = async (id) => {
   await database.runAsync('DELETE FROM categories WHERE id = ?', [id]);
 };
 
+const subMatchesDefault = (dbSub, defaultSub) => {
+  return dbSub.name === defaultSub.name
+    && (dbSub.icon || 'ellipsis-horizontal-outline') === (defaultSub.icon || 'ellipsis-horizontal-outline')
+    && (dbSub.monthly_budget || 0) === (defaultSub.monthly_budget || 0);
+};
+
+const categoryIsUneditedDefault = (dbCat, dbSubs, defaultCat) => {
+  if (dbCat.name !== defaultCat.name) return false;
+  if (dbCat.type !== defaultCat.type) return false;
+  if ((dbCat.icon || 'ellipsis-horizontal-outline') !== (defaultCat.icon || 'ellipsis-horizontal-outline')) return false;
+  if ((dbCat.accent_color || '#3B82F6') !== (defaultCat.accent_color || '#3B82F6')) return false;
+  if ((dbCat.monthly_budget || 0) !== (defaultCat.monthly_budget || 0)) return false;
+
+  const defaults = defaultCat.subcategories || [];
+  if (dbSubs.length !== defaults.length) return false;
+
+  for (let i = 0; i < defaults.length; i++) {
+    if (!subMatchesDefault(dbSubs[i], defaults[i])) return false;
+  }
+
+  return true;
+};
+
+export const restoreDefaultCategories = async () => {
+  const database = await getDatabase();
+  const existing = await database.getAllAsync('SELECT name, type FROM categories');
+  const existingKeyed = new Set(existing.map(r => `${r.name}|${r.type}`));
+  let restored = 0;
+
+  for (const cat of DEFAULT_CATEGORIES) {
+    if (existingKeyed.has(`${cat.name}|${cat.type}`)) continue;
+
+    const result = await database.runAsync(
+      `INSERT INTO categories (name, type, icon, accent_color, monthly_budget) VALUES (?, ?, ?, ?, ?)`,
+      [cat.name, cat.type, cat.icon, cat.accent_color, cat.monthly_budget || 0]
+    );
+    const catId = result.lastInsertRowId;
+
+    for (const sub of (cat.subcategories || [])) {
+      await database.runAsync(
+        `INSERT INTO subcategories (category_id, name, icon, monthly_budget) VALUES (?, ?, ?, ?)`,
+        [catId, sub.name, sub.icon || 'ellipsis-horizontal-outline', sub.monthly_budget || 0]
+      );
+    }
+    restored++;
+  }
+
+  return restored;
+};
+
+export const deleteDefaultCategories = async () => {
+  const database = await getDatabase();
+  const allCats = await database.getAllAsync('SELECT * FROM categories');
+  let deleted = 0;
+
+  for (const dbCat of allCats) {
+    const defaultCat = DEFAULT_CATEGORIES.find(d => d.name === dbCat.name && d.type === dbCat.type);
+    if (!defaultCat) continue;
+
+    const dbSubs = await database.getAllAsync(
+      'SELECT * FROM subcategories WHERE category_id = ? ORDER BY id',
+      [dbCat.id]
+    );
+
+    if (!categoryIsUneditedDefault(dbCat, dbSubs, defaultCat)) continue;
+
+    await database.runAsync('DELETE FROM subcategories WHERE category_id = ?', [dbCat.id]);
+    await database.runAsync('DELETE FROM categories WHERE id = ?', [dbCat.id]);
+    deleted++;
+  }
+
+  return deleted;
+};
+
 export const CURRENCIES = currenciesData.currencies;

@@ -5,18 +5,18 @@ import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
 import PageHeader from '../components/PageHeader';
 import { getCategoriesByType, getCategories } from '../data/categoriesStore';
+import { getCurrency, CURRENCIES } from '../utils/database';
 
-const formatAmount = (amount) => {
-  return `$${Math.abs(amount).toLocaleString('en-US', { minimumFractionDigits: 0 })}`;
+const formatAmount = (amount, symbol) => {
+  return `${symbol}${Math.abs(amount).toLocaleString('en-US', { minimumFractionDigits: 0 })}`;
 };
 
-const CategoryCard = ({ category, onPress }) => {
+const CategoryCard = ({ category, onPress, currencySymbol }) => {
   const accentColor = category.accent_color || '#0D9488';
   const hasBudget = category.monthly_budget > 0;
   const totalSubBudget = category.subcategories
     ? category.subcategories.reduce((sum, s) => sum + (s.monthly_budget || 0), 0)
     : 0;
-  const showSubBudgets = hasBudget && category.subcategories && category.subcategories.some(s => s.monthly_budget > 0);
 
   return (
     <TouchableOpacity
@@ -32,9 +32,9 @@ const CategoryCard = ({ category, onPress }) => {
           <Text style={styles.categoryName} numberOfLines={1} ellipsizeMode="tail">{category.name}</Text>
           {hasBudget && (
             <Text style={styles.budgetLabel}>
-              Budget: {formatAmount(category.monthly_budget)}
+              Budget: {formatAmount(category.monthly_budget, currencySymbol)}
               {totalSubBudget > 0 && totalSubBudget !== category.monthly_budget && (
-                <Text style={styles.budgetSubNote}>{`  (${formatAmount(totalSubBudget)} in subs)`}</Text>
+                <Text style={styles.budgetSubNote}>{`  (${formatAmount(totalSubBudget, currencySymbol)} in subs)`}</Text>
               )}
             </Text>
           )}
@@ -58,7 +58,7 @@ const CategoryCard = ({ category, onPress }) => {
               <Ionicons name={sub.icon || 'ellipsis-horizontal-outline'} size={14} color={accentColor} />
               <Text style={[styles.subcategoryText, { color: accentColor }]} numberOfLines={1}>
                 {sub.name}
-                {sub.monthly_budget > 0 ? ` $${sub.monthly_budget}` : ''}
+                {sub.monthly_budget > 0 ? ` ${formatAmount(sub.monthly_budget, currencySymbol)}` : ''}
               </Text>
             </View>
           ))}
@@ -74,6 +74,7 @@ const CategoriesScreen = () => {
   const [categories, setCategories] = useState([]);
   const [expenseCount, setExpenseCount] = useState(0);
   const [incomeCount, setIncomeCount] = useState(0);
+  const [currencySymbol, setCurrencySymbol] = useState('$');
 
   useFocusEffect(
     useCallback(() => {
@@ -83,6 +84,9 @@ const CategoriesScreen = () => {
 
   const loadData = async () => {
     const all = await getCategories();
+    const currency = await getCurrency();
+    const found = CURRENCIES.find(c => c.code === currency);
+    setCurrencySymbol(found ? found.symbol : '$');
     setExpenseCount(all.filter(c => c.type === 'expense').length);
     setIncomeCount(all.filter(c => c.type === 'income').length);
     setCategories(all.filter(c => c.type === activeTab));
@@ -106,7 +110,7 @@ const CategoriesScreen = () => {
 
   return (
     <View style={styles.container}>
-      <PageHeader title="Categories" rightIcon="add" onRightPress={handleCreate} />
+      <PageHeader title="Categories" showBackArrow={true} onBackPress={() => router.back()} rightIcon="add" onRightPress={handleCreate} />
 
       <View style={styles.tabBar}>
         <TouchableOpacity
@@ -163,6 +167,7 @@ const CategoriesScreen = () => {
             key={category.id}
             category={category}
             onPress={handleCategoryPress}
+            currencySymbol={currencySymbol}
           />
         ))}
 

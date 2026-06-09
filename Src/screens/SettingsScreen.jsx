@@ -1,10 +1,11 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
 import { getCurrency, setCurrency, CURRENCIES } from '../utils/database';
+import { restoreDefaultCategories, deleteDefaultCategories } from '../data/categoriesStore';
 import PageHeader from '../components/PageHeader';
 
 const SettingsScreen = () => {
@@ -101,13 +102,64 @@ const SettingsScreen = () => {
             showChevron
             onPress={() => setShowCurrencyModal(true)}
           />
-          <View style={styles.divider} />
+        </View>
+
+        {/* Category Management Section */}
+        <Text style={styles.sectionTitle}>Category Management</Text>
+        <View style={styles.sectionCard}>
           <SettingItem
             icon="pricetag-outline"
             title="Manage Categories"
             description="Organize income & expense categories"
             showChevron
             onPress={() => router.push('/screens/CategoriesScreen')}
+          />
+          <View style={styles.divider} />
+          <SettingItem
+            icon="refresh-outline"
+            title="Restore Default Categories"
+            description="Add missing default categories back"
+            showChevron
+            onPress={() => {
+              Alert.alert(
+                'Restore Default Categories',
+                'This will add any default categories that are missing. Your existing categories will not be affected.',
+                [
+                  { text: 'Cancel', style: 'cancel' },
+                  {
+                    text: 'Restore',
+                    onPress: async () => {
+                      const count = await restoreDefaultCategories();
+                      Alert.alert('Restored', `${count} default categor${count === 1 ? 'y' : 'ies'} added.`);
+                    },
+                  },
+                ]
+              );
+            }}
+          />
+          <View style={styles.divider} />
+          <SettingItem
+            icon="trash-outline"
+            title="Delete Default Categories"
+            description="Remove unedited default categories only"
+            showChevron
+            onPress={() => {
+              Alert.alert(
+                'Delete Default Categories',
+                'This will remove default categories that you haven\'t modified. Edited or custom categories will be kept.',
+                [
+                  { text: 'Cancel', style: 'cancel' },
+                  {
+                    text: 'Delete',
+                    style: 'destructive',
+                    onPress: async () => {
+                      const count = await deleteDefaultCategories();
+                      Alert.alert('Deleted', `${count} default categor${count === 1 ? 'y' : 'ies'} removed.`);
+                    },
+                  },
+                ]
+              );
+            }}
           />
         </View>
 

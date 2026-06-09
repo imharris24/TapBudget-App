@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Modal, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
@@ -154,13 +154,13 @@ const CategoryFormScreen = () => {
   const [formData, setFormData] = useState({
     name: category?.name || '',
     type: category?.type || prefillType,
-    icon: category?.icon || 'pricetag-outline',
+    icon: category?.icon || 'ellipsis-horizontal-outline',
     accentColor: category?.accent_color || '#3B82F6',
     monthlyBudget: category?.monthly_budget?.toString() || '',
   });
-  const [subcategories, setSubcategories] = useState(
-    category?.subcategories ? [...category.subcategories] : []
-  );
+
+  const subRef = useRef(category?.subcategories ? [...category.subcategories] : []);
+  const [subVersion, setSubVersion] = useState(0);
 
   const [showIconModal, setShowIconModal] = useState(false);
   const [showColorModal, setShowColorModal] = useState(false);
@@ -190,7 +190,7 @@ const CategoryFormScreen = () => {
       icon: formData.icon,
       accentColor: formData.accentColor,
       monthly_budget: formData.monthlyBudget.trim() ? parseFloat(formData.monthlyBudget) : 0,
-      subcategories: subcategories
+      subcategories: subRef.current
         .filter(s => s.name.trim())
         .map(s => ({
           ...s,
@@ -241,13 +241,13 @@ const CategoryFormScreen = () => {
 
   const handleAddSubcategory = (subData) => {
     if (editingSub) {
-      setSubcategories(prev =>
-        prev.map(s => (s.id === editingSub.id ? { ...s, ...subData } : s))
+      subRef.current = subRef.current.map(s =>
+        s.id === editingSub.id ? { ...s, ...subData } : s
       );
     } else {
-      const subId = Date.now() + Math.random();
-      setSubcategories(prev => [...prev, { id: subId, ...subData }]);
+      subRef.current = [...subRef.current, { id: Date.now() + Math.random(), ...subData }];
     }
+    setSubVersion(v => v + 1);
     setEditingSub(null);
     setShowSubModal(false);
   };
@@ -268,7 +268,8 @@ const CategoryFormScreen = () => {
           text: 'Remove',
           style: 'destructive',
           onPress: () => {
-            setSubcategories(prev => prev.filter(s => s.id !== sub.id));
+            subRef.current = subRef.current.filter(s => s.id !== sub.id);
+            setSubVersion(v => v + 1);
           },
         },
       ]
@@ -401,15 +402,15 @@ const CategoryFormScreen = () => {
               </TouchableOpacity>
             </View>
 
-            {subcategories.length === 0 ? (
-              <View style={styles.noSubs}>
+            {subRef.current.length === 0 ? (
+              <View key={`empty-${subVersion}`} style={styles.noSubs}>
                 <Ionicons name="layers-outline" size={32} color="#CBD5E1" />
                 <Text style={styles.noSubsText}>No subcategories yet</Text>
                 <Text style={styles.noSubsSubtext}>Add subcategories to organize your transactions</Text>
               </View>
             ) : (
-              <View style={styles.subList}>
-                {subcategories.map((sub, index) => (
+              <View key={`list-${subVersion}`} style={styles.subList}>
+                {subRef.current.map((sub, index) => (
                   <View key={sub.id} style={[styles.subItem, index > 0 && styles.subItemBorder]}>
                     <View style={styles.subItemLeft}>
                       <Ionicons name={sub.icon || 'ellipsis-horizontal-outline'} size={20} color={formData.accentColor} />

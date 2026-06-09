@@ -215,7 +215,7 @@ export const saveCategory = async (data) => {
   const database = await getDatabase();
   const result = await database.runAsync(
     `INSERT INTO categories (name, type, icon, accent_color, monthly_budget) VALUES (?, ?, ?, ?, ?)`,
-    [data.name, data.type, data.icon, data.accentColor || '#3B82F6', data.monthly_budget || 0]
+    [data.name, data.type, data.icon || 'ellipsis-horizontal-outline', data.accentColor || '#3B82F6', data.monthly_budget || 0]
   );
   const categoryId = result.lastInsertRowId;
 
@@ -235,7 +235,7 @@ export const updateCategory = async (id, data) => {
   const database = await getDatabase();
   await database.runAsync(
     `UPDATE categories SET name = ?, type = ?, icon = ?, accent_color = ?, monthly_budget = ?, updated_at = datetime('now') WHERE id = ?`,
-    [data.name, data.type, data.icon, data.accentColor || '#3B82F6', data.monthly_budget || 0, id]
+    [data.name, data.type, data.icon || 'ellipsis-horizontal-outline', data.accentColor || '#3B82F6', data.monthly_budget || 0, id]
   );
 
   await database.runAsync('DELETE FROM subcategories WHERE category_id = ?', [id]);

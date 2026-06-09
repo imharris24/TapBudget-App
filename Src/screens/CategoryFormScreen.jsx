@@ -157,13 +157,16 @@ const CategoryFormScreen = () => {
     icon: category?.icon || 'pricetag-outline',
     accentColor: category?.accent_color || '#3B82F6',
     monthlyBudget: category?.monthly_budget?.toString() || '',
-    subcategories: category?.subcategories ? [...category.subcategories] : [],
   });
+  const [subcategories, setSubcategories] = useState(
+    category?.subcategories ? [...category.subcategories] : []
+  );
 
   const [showIconModal, setShowIconModal] = useState(false);
   const [showColorModal, setShowColorModal] = useState(false);
   const [showSubModal, setShowSubModal] = useState(false);
   const [editingSub, setEditingSub] = useState(null);
+  const [subModalKey, setSubModalKey] = useState(0);
   const [errors, setErrors] = useState({});
 
   const validate = () => {
@@ -178,7 +181,7 @@ const CategoryFormScreen = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!validate()) return;
 
     const data = {
@@ -187,7 +190,7 @@ const CategoryFormScreen = () => {
       icon: formData.icon,
       accentColor: formData.accentColor,
       monthly_budget: formData.monthlyBudget.trim() ? parseFloat(formData.monthlyBudget) : 0,
-      subcategories: formData.subcategories
+      subcategories: subcategories
         .filter(s => s.name.trim())
         .map(s => ({
           ...s,
@@ -195,10 +198,15 @@ const CategoryFormScreen = () => {
         })),
     };
 
-    if (isEdit && category?.id) {
-      updateCategory(category.id, data);
-    } else {
-      addCategory(data);
+    try {
+      if (isEdit && category?.id) {
+        await updateCategory(category.id, data);
+      } else {
+        await addCategory(data);
+      }
+    } catch (error) {
+      Alert.alert('Error', 'Failed to save category. Please try again.');
+      return;
     }
 
     Alert.alert(
@@ -218,9 +226,13 @@ const CategoryFormScreen = () => {
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: () => {
-            deleteCategoryStore(category.id);
-            router.back();
+          onPress: async () => {
+            try {
+              await deleteCategoryStore(category.id);
+              router.back();
+            } catch (error) {
+              Alert.alert('Error', 'Failed to delete category.');
+            }
           },
         },
       ]
@@ -229,17 +241,20 @@ const CategoryFormScreen = () => {
 
   const handleAddSubcategory = (subData) => {
     if (editingSub) {
-      Object.assign(editingSub, subData);
+      setSubcategories(prev =>
+        prev.map(s => (s.id === editingSub.id ? { ...s, ...subData } : s))
+      );
     } else {
-      formData.subcategories.push({ id: Date.now(), ...subData });
+      const subId = Date.now() + Math.random();
+      setSubcategories(prev => [...prev, { id: subId, ...subData }]);
     }
-    setFormData({ ...formData, subcategories: [...formData.subcategories] });
     setEditingSub(null);
     setShowSubModal(false);
   };
 
   const handleEditSub = (sub) => {
     setEditingSub(sub);
+    setSubModalKey(k => k + 1);
     setShowSubModal(true);
   };
 
@@ -253,10 +268,7 @@ const CategoryFormScreen = () => {
           text: 'Remove',
           style: 'destructive',
           onPress: () => {
-            setFormData({
-              ...formData,
-              subcategories: formData.subcategories.filter(s => s.id !== sub.id),
-            });
+            setSubcategories(prev => prev.filter(s => s.id !== sub.id));
           },
         },
       ]
@@ -381,7 +393,7 @@ const CategoryFormScreen = () => {
               <Text style={styles.subsectionTitle}>SUBCATEGORIES</Text>
               <TouchableOpacity
                 style={styles.addSubBtn}
-                onPress={() => { setEditingSub(null); setShowSubModal(true); }}
+                onPress={() => { setEditingSub(null); setSubModalKey(k => k + 1); setShowSubModal(true); }}
                 activeOpacity={0.7}
               >
                 <Ionicons name="add-circle" size={20} color={Colors.primary} />
@@ -389,7 +401,7 @@ const CategoryFormScreen = () => {
               </TouchableOpacity>
             </View>
 
-            {formData.subcategories.length === 0 ? (
+            {subcategories.length === 0 ? (
               <View style={styles.noSubs}>
                 <Ionicons name="layers-outline" size={32} color="#CBD5E1" />
                 <Text style={styles.noSubsText}>No subcategories yet</Text>
@@ -397,7 +409,7 @@ const CategoryFormScreen = () => {
               </View>
             ) : (
               <View style={styles.subList}>
-                {formData.subcategories.map((sub, index) => (
+                {subcategories.map((sub, index) => (
                   <View key={sub.id} style={[styles.subItem, index > 0 && styles.subItemBorder]}>
                     <View style={styles.subItemLeft}>
                       <Ionicons name={sub.icon || 'ellipsis-horizontal-outline'} size={20} color={formData.accentColor} />
@@ -487,6 +499,7 @@ const CategoryFormScreen = () => {
       />
 
       <SubcategoryModal
+        key={editingSub?.id || `new-${subModalKey}`}
         visible={showSubModal}
         subcategory={editingSub}
         onSave={handleAddSubcategory}

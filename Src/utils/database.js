@@ -1,5 +1,6 @@
 import * as SQLite from 'expo-sqlite';
 import currenciesData from '../data/currencies.json';
+import DEFAULT_CATEGORIES from '../data/dummyCategories.json';
 
 const DB_NAME = 'tapbudget.db';
 
@@ -40,7 +41,56 @@ export const getDatabase = async () => {
     await db.execAsync(`ALTER TABLE accounts ADD COLUMN account_number TEXT DEFAULT ''`);
   } catch (_) {}
 
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS categories (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      type TEXT NOT NULL CHECK(type IN ('income', 'expense')),
+      icon TEXT DEFAULT 'pricetag-outline',
+      accent_color TEXT DEFAULT '#3B82F6',
+      monthly_budget REAL DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+  `);
+
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS subcategories (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      category_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      icon TEXT DEFAULT 'ellipsis-horizontal-outline',
+      monthly_budget REAL DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+    );
+  `);
+
+  await seedDefaultCategories(db);
+
   return db;
+};
+
+const seedDefaultCategories = async (database) => {
+  const count = await database.getFirstAsync('SELECT COUNT(*) as count FROM categories');
+  if (count.count > 0) return;
+
+  for (const cat of DEFAULT_CATEGORIES) {
+    const result = await database.runAsync(
+      `INSERT INTO categories (name, type, icon, accent_color, monthly_budget) VALUES (?, ?, ?, ?, ?)`,
+      [cat.name, cat.type, cat.icon, cat.accent_color, cat.monthly_budget || 0]
+    );
+    const categoryId = result.lastInsertRowId;
+
+    if (cat.subcategories) {
+      for (const sub of cat.subcategories) {
+        await database.runAsync(
+          `INSERT INTO subcategories (category_id, name, icon, monthly_budget) VALUES (?, ?, ?, ?)`,
+          [categoryId, sub.name, sub.icon, sub.monthly_budget || 0]
+        );
+      }
+    }
+  }
 };
 
 export const getAccounts = async () => {
@@ -130,6 +180,80 @@ export const setOnboardingStatus = async () => {
     'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)',
     ['hasCompletedOnboarding', 'true']
   );
+};
+
+export const getCategories = async () => {
+  const database = await getDatabase();
+  const rows = await database.getAllAsync('SELECT * FROM categories ORDER BY type, name');
+  for (const row of rows) {
+    row.subcategories = await database.getAllAsync(
+      'SELECT * FROM subcategories WHERE category_id = ? ORDER BY id',
+      [row.id]
+    );
+  }
+  return rows;
+};
+
+export const getCategoriesByType = async (type) => {
+  const all = await getCategories();
+  return all.filter(c => c.type === type);
+};
+
+export const getCategoryById = async (id) => {
+  const database = await getDatabase();
+  const category = await database.getFirstAsync('SELECT * FROM categories WHERE id = ?', [id]);
+  if (category) {
+    category.subcategories = await database.getAllAsync(
+      'SELECT * FROM subcategories WHERE category_id = ? ORDER BY id',
+      [id]
+    );
+  }
+  return category;
+};
+
+export const saveCategory = async (data) => {
+  const database = await getDatabase();
+  const result = await database.runAsync(
+    `INSERT INTO categories (name, type, icon, accent_color, monthly_budget) VALUES (?, ?, ?, ?, ?)`,
+    [data.name, data.type, data.icon, data.accentColor || '#3B82F6', data.monthly_budget || 0]
+  );
+  const categoryId = result.lastInsertRowId;
+
+  if (data.subcategories) {
+    for (const sub of data.subcategories) {
+      await database.runAsync(
+        `INSERT INTO subcategories (category_id, name, icon, monthly_budget) VALUES (?, ?, ?, ?)`,
+        [categoryId, sub.name, sub.icon || 'ellipsis-horizontal-outline', sub.monthly_budget || 0]
+      );
+    }
+  }
+
+  return categoryId;
+};
+
+export const updateCategory = async (id, data) => {
+  const database = await getDatabase();
+  await database.runAsync(
+    `UPDATE categories SET name = ?, type = ?, icon = ?, accent_color = ?, monthly_budget = ?, updated_at = datetime('now') WHERE id = ?`,
+    [data.name, data.type, data.icon, data.accentColor || '#3B82F6', data.monthly_budget || 0, id]
+  );
+
+  await database.runAsync('DELETE FROM subcategories WHERE category_id = ?', [id]);
+
+  if (data.subcategories) {
+    for (const sub of data.subcategories) {
+      await database.runAsync(
+        `INSERT INTO subcategories (category_id, name, icon, monthly_budget) VALUES (?, ?, ?, ?)`,
+        [id, sub.name, sub.icon || 'ellipsis-horizontal-outline', sub.monthly_budget || 0]
+      );
+    }
+  }
+};
+
+export const deleteCategory = async (id) => {
+  const database = await getDatabase();
+  await database.runAsync('DELETE FROM subcategories WHERE category_id = ?', [id]);
+  await database.runAsync('DELETE FROM categories WHERE id = ?', [id]);
 };
 
 export const CURRENCIES = currenciesData.currencies;

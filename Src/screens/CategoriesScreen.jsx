@@ -4,7 +4,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
 import PageHeader from '../components/PageHeader';
-import { getCategoriesByType } from '../data/categoriesStore';
+import { getCategoriesByType, getCategories } from '../data/categoriesStore';
 
 const formatAmount = (amount) => {
   return `$${Math.abs(amount).toLocaleString('en-US', { minimumFractionDigits: 0 })}`;
@@ -72,15 +72,22 @@ const CategoriesScreen = () => {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState('expense');
   const [categories, setCategories] = useState([]);
+  const [expenseCount, setExpenseCount] = useState(0);
+  const [incomeCount, setIncomeCount] = useState(0);
 
   useFocusEffect(
     useCallback(() => {
-      setCategories(getCategoriesByType(activeTab));
+      loadData();
     }, [activeTab])
   );
 
-  const expenseCount = getCategoriesByType('expense').length;
-  const incomeCount = getCategoriesByType('income').length;
+  const loadData = async () => {
+    const all = await getCategories();
+    setExpenseCount(all.filter(c => c.type === 'expense').length);
+    setIncomeCount(all.filter(c => c.type === 'income').length);
+    setCategories(all.filter(c => c.type === activeTab));
+  };
+
   const currentCategories = categories;
 
   const handleCreate = () => {
@@ -103,39 +110,39 @@ const CategoriesScreen = () => {
 
       <View style={styles.tabBar}>
         <TouchableOpacity
-          style={[styles.tab, activeTab === 'expense' && styles.tabActive]}
+          style={[styles.tab, activeTab === 'expense' && styles.tabActiveExpense]}
           onPress={() => setActiveTab('expense')}
           activeOpacity={0.7}
         >
           <Ionicons
             name="trending-down-outline"
             size={18}
-            color={activeTab === 'expense' ? Colors.primary : '#94A3B8'}
+            color={activeTab === 'expense' ? '#FFFFFF' : '#EF4444'}
           />
-          <Text style={[styles.tabText, activeTab === 'expense' && styles.tabTextActive]}>
+          <Text style={[styles.tabText, activeTab === 'expense' && styles.tabTextActiveExpense]}>
             Expense
           </Text>
-          <View style={[styles.tabCount, { backgroundColor: activeTab === 'expense' ? Colors.primary : '#E2E8F0' }]}>
-            <Text style={[styles.tabCountText, { color: activeTab === 'expense' ? '#FFFFFF' : '#64748B' }]}>
+          <View style={[styles.tabCount, { backgroundColor: activeTab === 'expense' ? '#FFFFFF' : '#E2E8F0' }]}>
+            <Text style={[styles.tabCountText, { color: activeTab === 'expense' ? '#EF4444' : '#64748B' }]}>
               {expenseCount}
             </Text>
           </View>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[styles.tab, activeTab === 'income' && styles.tabActive]}
+          style={[styles.tab, activeTab === 'income' && styles.tabActiveIncome]}
           onPress={() => setActiveTab('income')}
           activeOpacity={0.7}
         >
           <Ionicons
             name="trending-up-outline"
             size={18}
-            color={activeTab === 'income' ? Colors.primary : '#94A3B8'}
+            color={activeTab === 'income' ? '#FFFFFF' : '#10B981'}
           />
-          <Text style={[styles.tabText, activeTab === 'income' && styles.tabTextActive]}>
+          <Text style={[styles.tabText, activeTab === 'income' && styles.tabTextActiveIncome]}>
             Income
           </Text>
-          <View style={[styles.tabCount, { backgroundColor: activeTab === 'income' ? Colors.primary : '#E2E8F0' }]}>
-            <Text style={[styles.tabCountText, { color: activeTab === 'income' ? '#FFFFFF' : '#64748B' }]}>
+          <View style={[styles.tabCount, { backgroundColor: activeTab === 'income' ? '#FFFFFF' : '#E2E8F0' }]}>
+            <Text style={[styles.tabCountText, { color: activeTab === 'income' ? '#10B981' : '#64748B' }]}>
               {incomeCount}
             </Text>
           </View>
@@ -200,16 +207,22 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     gap: 6,
   },
-  tabActive: {
-    backgroundColor: '#F0FDFA',
+  tabActiveExpense: {
+    backgroundColor: '#EF4444',
+  },
+  tabActiveIncome: {
+    backgroundColor: '#10B981',
   },
   tabText: {
     fontSize: 14,
     fontWeight: '600',
     color: '#94A3B8',
   },
-  tabTextActive: {
-    color: Colors.primary,
+  tabTextActiveExpense: {
+    color: '#FFFFFF',
+  },
+  tabTextActiveIncome: {
+    color: '#FFFFFF',
   },
   tabCount: {
     minWidth: 22,

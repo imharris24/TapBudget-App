@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform, Alert, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'expo-router';
@@ -13,6 +13,7 @@ const SettingsScreen = () => {
   const [selectedCurrency, setSelectedCurrency] = useState('USD');
   const [loading, setLoading] = useState(true);
   const [showCurrencyModal, setShowCurrencyModal] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const [pushNotifications, setPushNotifications] = useState(true);
   const [biometricLogin, setBiometricLogin] = useState(false);
 
@@ -100,7 +101,7 @@ const SettingsScreen = () => {
             description="Base currency for budgets"
             value={getCurrencyDisplay()}
             showChevron
-            onPress={() => setShowCurrencyModal(true)}
+            onPress={() => { setShowCurrencyModal(true); setSearchQuery(''); }}
           />
         </View>
 
@@ -245,8 +246,20 @@ const SettingsScreen = () => {
                 <Ionicons name="close" size={24} color={Colors.textPrimary} />
               </TouchableOpacity>
             </View>
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search currencies..."
+              placeholderTextColor={Colors.textSecondary}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
             <ScrollView style={styles.currencyList}>
-              {CURRENCIES.map((currency) => (
+              {CURRENCIES.filter(c => 
+                c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                c.code.toLowerCase().includes(searchQuery.toLowerCase())
+              ).map((currency) => (
                 <TouchableOpacity
                   key={currency.code}
                   style={[
@@ -438,6 +451,16 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: '600',
+    color: Colors.textPrimary,
+  },
+  searchInput: {
+    margin: 12,
+    marginBottom: 4,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: Colors.background,
+    borderRadius: 12,
+    fontSize: 15,
     color: Colors.textPrimary,
   },
   currencyList: {

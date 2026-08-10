@@ -519,6 +519,16 @@ export const deleteDefaultCategories = async () => {
 
 export const CURRENCIES = currenciesData.currencies;
 
+export const resetDatabase = async () => {
+  try {
+    if (db) {
+      await db.closeAsync();
+      db = null;
+    }
+    await SQLite.deleteDatabaseAsync(DB_NAME);
+  } catch (_) {}
+};
+
 export const getReminderSettings = async () => {
   const database = await getDatabase();
   const result = await database.getFirstAsync(

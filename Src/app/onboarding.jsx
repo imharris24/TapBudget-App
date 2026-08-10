@@ -48,10 +48,10 @@ const Onboarding = () => {
   const completeOnboarding = async () => {
     try {
       await setOnboardingStatus();
-      router.replace('/');
+      router.replace('/screens/SecuritySetupScreen');
     } catch (error) {
       console.error('Error saving onboarding status:', error);
-      router.replace('/');
+      router.replace('/screens/SecuritySetupScreen');
     }
   };
 

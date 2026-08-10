@@ -1,0 +1,225 @@
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Alert, Animated } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import Colors from '../constants/colors';
+import PinPad from './PinPad';
+import { useSecurity } from '../context/SecurityContext';
+import { verifyPin, authenticateBiometric, isBiometricEnabled, getBiometricLabel, clearPin } from '../utils/security';
+import { resetDatabase } from '../utils/database';
+
+const MAX_ATTEMPTS = 5;
+const LOCKOUT_SECONDS = 30;
+
+const SecurityLock = () => {
+  const { isLocked, pinLength, unlock, onSecurityDisabled } = useSecurity();
+  const [error, setError] = useState(null);
+  const [attempts, setAttempts] = useState(0);
+  const [lockoutSeconds, setLockoutSeconds] = useState(0);
+  const [biometricOn, setBiometricOn] = useState(false);
+  const [biometricLabel, setBiometricLabel] = useState('Biometrics');
+  const [verifying, setVerifying] = useState(false);
+  const entrance = useRef(new Animated.Value(0)).current;
+  const shakeRef = useRef(new Animated.Value(0)).current;
+  const lockedRef = useRef(false);
+
+  useEffect(() => {
+    if (isLocked && !lockedRef.current) {
+      lockedRef.current = true;
+      setError(null);
+      setAttempts(0);
+      setLockoutSeconds(0);
+      Animated.spring(entrance, {
+        toValue: 1,
+        tension: 60,
+        friction: 10,
+        useNativeDriver: true,
+      }).start();
+    } else if (!isLocked) {
+      lockedRef.current = false;
+    }
+  }, [isLocked, entrance]);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      const [biometric, label] = await Promise.all([isBiometricEnabled(), getBiometricLabel()]);
+      if (!mounted) return;
+      setBiometricOn(biometric);
+      setBiometricLabel(label);
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, [isLocked]);
+
+  useEffect(() => {
+    if (lockoutSeconds <= 0) return;
+    const interval = setInterval(() => {
+      setLockoutSeconds((s) => {
+        if (s <= 1) {
+          clearInterval(interval);
+          setAttempts(0);
+          setError(null);
+          return 0;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [lockoutSeconds]);
+
+  const handleComplete = useCallback(
+    async (entered) => {
+      if (verifying) return;
+      setVerifying(true);
+      setError(null);
+      const ok = await verifyPin(entered);
+      if (ok) {
+        setAttempts(0);
+        lockedRef.current = false;
+        setVerifying(false);
+        unlock();
+        return;
+      }
+      const nextAttempts = attempts + 1;
+      setAttempts(nextAttempts);
+      setError('Incorrect PIN. Please try again.');
+      if (nextAttempts >= MAX_ATTEMPTS) {
+        setError(`Too many attempts. Locked for ${LOCKOUT_SECONDS}s.`);
+        setLockoutSeconds(LOCKOUT_SECONDS);
+      }
+      Animated.sequence([
+        Animated.timing(shakeRef, { toValue: 10, duration: 60, useNativeDriver: true }),
+        Animated.timing(shakeRef, { toValue: -10, duration: 60, useNativeDriver: true }),
+        Animated.timing(shakeRef, { toValue: 6, duration: 60, useNativeDriver: true }),
+        Animated.timing(shakeRef, { toValue: -6, duration: 60, useNativeDriver: true }),
+        Animated.timing(shakeRef, { toValue: 0, duration: 60, useNativeDriver: true }),
+      ]).start();
+      setVerifying(false);
+    },
+    [verifying, attempts, unlock]
+  );
+
+  const handleBiometric = useCallback(async () => {
+    if (verifying) return;
+    setVerifying(true);
+    const ok = await authenticateBiometric();
+    if (ok) {
+      setError(null);
+      lockedRef.current = false;
+      unlock();
+    }
+    setVerifying(false);
+  }, [verifying, unlock]);
+
+  const handleForgot = useCallback(() => {
+    Alert.alert(
+      'Forgot PIN?',
+      'For your security, the only way to recover access to TapBudget is to erase all data stored on this device. This action cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Erase All Data',
+          style: 'destructive',
+          onPress: async () => {
+            await clearPin();
+            await resetDatabase();
+            lockedRef.current = false;
+            onSecurityDisabled();
+          },
+        },
+      ]
+    );
+  }, [onSecurityDisabled]);
+
+  if (!isLocked) return null;
+
+  const lockedOut = lockoutSeconds > 0;
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <Animated.View
+        style={[
+          styles.content,
+          {
+            opacity: entrance,
+            transform: [
+              { scale: entrance.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) },
+            ],
+          },
+        ]}
+      >
+        <Animated.View style={[styles.hero, { transform: [{ translateX: shakeRef }] }]}>
+          <View style={styles.iconBadge}>
+            <Ionicons name="shield-checkmark" size={44} color={Colors.primary} />
+          </View>
+          <Text style={styles.appName}>TapBudget</Text>
+          <Text style={styles.subtitle}>
+            {lockedOut
+              ? `Too many attempts. Try again in ${lockoutSeconds}s.`
+              : 'Enter your PIN to unlock'}
+          </Text>
+        </Animated.View>
+
+        <PinPad
+          pinLength={pinLength}
+          onComplete={handleComplete}
+          error={lockedOut ? null : error}
+          disabled={lockedOut || verifying}
+          biometricEnabled={biometricOn}
+          biometricLabel={biometricLabel}
+          onBiometricPress={handleBiometric}
+          onForgotPress={lockedOut ? undefined : handleForgot}
+        />
+      </Animated.View>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: Colors.background,
+    justifyContent: 'center',
+  },
+  content: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 56,
+    paddingHorizontal: 16,
+  },
+  hero: {
+    alignItems: 'center',
+    marginTop: 40,
+  },
+  iconBadge: {
+    width: 96,
+    height: 96,
+    borderRadius: 32,
+    backgroundColor: 'rgba(13,148,136,0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  appName: {
+    fontSize: 26,
+    fontWeight: '800',
+    color: Colors.textPrimary,
+    letterSpacing: -0.5,
+    marginBottom: 8,
+  },
+  subtitle: {
+    fontSize: 15,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+  },
+});
+
+export default SecurityLock;

@@ -37,7 +37,8 @@
           "color": "#0D9488",
           "sounds": []
         }
-      ]
+      ],
+      "expo-secure-store"
     ]
   }
 }

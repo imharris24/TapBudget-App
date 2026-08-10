@@ -9,6 +9,15 @@ import { getCurrency, setCurrency, CURRENCIES, getReminderSettings, setReminderS
 import { restoreDefaultCategories, deleteDefaultCategories } from '../data/categoriesStore';
 import { requestPermissions, scheduleReminder, cancelReminder } from '../utils/notifications';
 import PageHeader from '../components/PageHeader';
+import { useSecurity } from '../context/SecurityContext';
+import {
+  isBiometricAvailable,
+  authenticateBiometric,
+  enableBiometric,
+  disableBiometric,
+  getBiometricLabel,
+  clearPin,
+} from '../utils/security';
 
 const WHEEL_ITEM_HEIGHT = 48;
 const WHEEL_COLUMN_HEIGHT = WHEEL_ITEM_HEIGHT * 3;
@@ -96,7 +105,9 @@ const SettingsScreen = () => {
   const [tempHour12, setTempHour12] = useState(8);
   const [tempMinute, setTempMinute] = useState(0);
   const [tempPeriod, setTempPeriod] = useState('AM');
-  const [biometricLogin, setBiometricLogin] = useState(false);
+  const [biometricAvailable, setBiometricAvailable] = useState(false);
+  const [biometricLabel, setBiometricLabel] = useState('biometrics');
+  const { pinEnabled, biometricEnabled, onSecuritySettingsChanged, onSecurityDisabled } = useSecurity();
 
   useEffect(() => {
     loadSettings();
@@ -104,8 +115,15 @@ const SettingsScreen = () => {
 
   const loadSettings = async () => {
     try {
-      const [currency, reminder] = await Promise.all([getCurrency(), getReminderSettings()]);
+      const [currency, reminder, available, label] = await Promise.all([
+        getCurrency(),
+        getReminderSettings(),
+        isBiometricAvailable(),
+        getBiometricLabel(),
+      ]);
       setSelectedCurrency(currency);
+      setBiometricAvailable(available);
+      setBiometricLabel(label);
       if (reminder) {
         setReminderEnabled(reminder.enabled);
         setReminderHour(reminder.hour);
@@ -211,13 +229,50 @@ const SettingsScreen = () => {
     }
   };
 
+  const handleBiometricToggle = async (value) => {
+    if (value) {
+      const ok = await authenticateBiometric();
+      if (!ok) {
+        Alert.alert(
+          'Biometric Authentication',
+          'Authentication was not successful. Please try again.'
+        );
+        return;
+      }
+      await enableBiometric();
+    } else {
+      await disableBiometric();
+    }
+    await onSecuritySettingsChanged();
+  };
+
+  const handleDisablePin = () => {
+    Alert.alert(
+      'Disable PIN',
+      'Your app will no longer be locked with a PIN. Are you sure you want to continue?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Disable',
+          style: 'destructive',
+          onPress: async () => {
+            await clearPin();
+            await onSecurityDisabled();
+          },
+        },
+      ]
+    );
+  };
+
   const getCurrencyDisplay = () => {
     const currency = CURRENCIES.find(c => c.code === selectedCurrency);
     return currency ? `${currency.code} (${currency.symbol})` : 'USD ($)';
   };
 
-  const SettingItem = ({ icon, title, description, value, showToggle, toggleValue, onToggle, onPress, showChevron }) => (
-    <TouchableOpacity style={styles.settingItem} onPress={onPress} disabled={!onPress && !showToggle}>
+  const SettingItem = ({ icon, title, description, value, showToggle, toggleValue, onToggle, onPress, showChevron, disabled }) => {
+    const isDisabled = disabled || (!onPress && !showToggle);
+    return (
+    <TouchableOpacity style={[styles.settingItem, isDisabled && styles.settingItemDisabled]} onPress={onPress} disabled={isDisabled}>
       <View style={styles.settingItemLeft}>
         <View style={styles.iconContainer}>
           <Ionicons name={icon} size={24} color={Colors.primary} />
@@ -230,8 +285,9 @@ const SettingsScreen = () => {
       <View style={styles.settingItemRight}>
         {showToggle ? (
           <TouchableOpacity 
-            style={[styles.toggle, toggleValue && styles.toggleActive]} 
+            style={[styles.toggle, toggleValue && styles.toggleActive, isDisabled && styles.toggleDisabled]} 
             onPress={onToggle}
+            disabled={isDisabled}
           >
             <View style={[styles.toggleKnob, toggleValue && styles.toggleKnobActive]} />
           </TouchableOpacity>
@@ -245,7 +301,8 @@ const SettingsScreen = () => {
         ) : null}
       </View>
     </TouchableOpacity>
-  );
+    );
+  };
 
   if (loading) {
     return (
@@ -401,19 +458,38 @@ const SettingsScreen = () => {
         <Text style={styles.sectionTitle}>Security</Text>
         <View style={styles.sectionCard}>
           <SettingItem
-            icon="finger-print-outline"
-            title="Biometric Login"
-            description="Use fingerprint or face ID"
-            showToggle
-            toggleValue={biometricLogin}
-            onToggle={() => setBiometricLogin(!biometricLogin)}
-          />
-          <View style={styles.divider} />
-          <SettingItem
             icon="lock-closed-outline"
-            title="Change PIN"
+            title={pinEnabled ? 'Change PIN' : 'Set Up PIN'}
+            description={pinEnabled ? 'Update your security PIN' : 'Protect your app with a PIN'}
             showChevron
+            onPress={() => router.push(pinEnabled ? '/screens/ChangePinScreen' : '/screens/PinSetupScreen')}
           />
+          {pinEnabled && (
+            <>
+              <View style={styles.divider} />
+              <SettingItem
+                icon="finger-print-outline"
+                title="Biometric Login"
+                description={
+                  biometricAvailable
+                    ? `Use ${biometricLabel} to unlock`
+                    : 'Biometrics not available on this device'
+                }
+                showToggle
+                toggleValue={biometricEnabled}
+                onToggle={() => handleBiometricToggle(!biometricEnabled)}
+                disabled={!biometricAvailable}
+              />
+              <View style={styles.divider} />
+              <SettingItem
+                icon="lock-open-outline"
+                title="Disable PIN"
+                description="Remove the app lock"
+                showChevron
+                onPress={handleDisablePin}
+              />
+            </>
+          )}
         </View>
 
         {/* About Section */}
@@ -634,6 +710,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     padding: 16,
   },
+  settingItemDisabled: {
+    opacity: 0.45,
+  },
   settingItemLeft: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -682,6 +761,9 @@ const styles = StyleSheet.create({
   },
   toggleActive: {
     backgroundColor: Colors.primary,
+  },
+  toggleDisabled: {
+    opacity: 0.5,
   },
   toggleKnob: {
     width: 24,

@@ -66,6 +66,29 @@ export const getDatabase = async () => {
     );
   `);
 
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS transactions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      type TEXT NOT NULL CHECK(type IN ('debit', 'credit', 'transfer')),
+      amount REAL NOT NULL DEFAULT 0,
+      account_id INTEGER NOT NULL,
+      to_account_id INTEGER,
+      category_id INTEGER,
+      subcategory_id INTEGER,
+      note TEXT DEFAULT '',
+      date TEXT NOT NULL,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE,
+      FOREIGN KEY (to_account_id) REFERENCES accounts(id) ON DELETE CASCADE,
+      FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL,
+      FOREIGN KEY (subcategory_id) REFERENCES subcategories(id) ON DELETE SET NULL
+    );
+  `);
+
+  await db.execAsync(`CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions(date)`);
+  await db.execAsync(`CREATE INDEX IF NOT EXISTS idx_transactions_account ON transactions(account_id)`);
+
   await seedDefaultCategories(db);
 
   return db;
@@ -254,6 +277,170 @@ export const deleteCategory = async (id) => {
   const database = await getDatabase();
   await database.runAsync('DELETE FROM subcategories WHERE category_id = ?', [id]);
   await database.runAsync('DELETE FROM categories WHERE id = ?', [id]);
+};
+
+const TRANSACTION_SELECT = `
+  SELECT t.*,
+    a.name AS account_name, a.icon AS account_icon, a.accent_color AS account_accent_color,
+    ta.name AS to_account_name, ta.icon AS to_account_icon,
+    c.name AS category_name, c.icon AS category_icon, c.accent_color AS category_accent_color,
+    s.name AS subcategory_name
+  FROM transactions t
+  LEFT JOIN accounts a ON a.id = t.account_id
+  LEFT JOIN accounts ta ON ta.id = t.to_account_id
+  LEFT JOIN categories c ON c.id = t.category_id
+  LEFT JOIN subcategories s ON s.id = t.subcategory_id
+`;
+
+const applyTransactionImpact = async (transaction, multiplier) => {
+  const database = await getDatabase();
+  const amount = Number(transaction.amount) || 0;
+  if (amount === 0) return;
+
+  if (transaction.type === 'debit') {
+    await database.runAsync(
+      `UPDATE accounts SET balance = balance - (? * ?), updated_at = datetime('now') WHERE id = ?`,
+      [amount, multiplier, transaction.account_id]
+    );
+  } else if (transaction.type === 'credit') {
+    await database.runAsync(
+      `UPDATE accounts SET balance = balance + (? * ?), updated_at = datetime('now') WHERE id = ?`,
+      [amount, multiplier, transaction.account_id]
+    );
+  } else if (transaction.type === 'transfer') {
+    await database.runAsync(
+      `UPDATE accounts SET balance = balance - (? * ?), updated_at = datetime('now') WHERE id = ?`,
+      [amount, multiplier, transaction.account_id]
+    );
+    if (transaction.to_account_id) {
+      await database.runAsync(
+        `UPDATE accounts SET balance = balance + (? * ?), updated_at = datetime('now') WHERE id = ?`,
+        [amount, multiplier, transaction.to_account_id]
+      );
+    }
+  }
+};
+
+const transactionToImpact = (data) => ({
+  type: data.type,
+  amount: Number(data.amount) || 0,
+  account_id: data.account_id || data.accountId,
+  to_account_id: data.to_account_id || data.toAccountId || null,
+});
+
+export const getTransactions = async (filters = {}) => {
+  const database = await getDatabase();
+  const conditions = [];
+  const params = [];
+
+  if (filters.accountId) {
+    conditions.push('(t.account_id = ? OR t.to_account_id = ?)');
+    params.push(filters.accountId, filters.accountId);
+  }
+  if (filters.type) {
+    conditions.push('t.type = ?');
+    params.push(filters.type);
+  }
+  if (filters.search) {
+    conditions.push(
+      '(t.note LIKE ? OR c.name LIKE ? OR s.name LIKE ? OR a.name LIKE ? OR ta.name LIKE ?)'
+    );
+    const like = `%${filters.search}%`;
+    params.push(like, like, like, like, like);
+  }
+  if (filters.monthKey) {
+    conditions.push('substr(t.date, 1, 7) = ?');
+    params.push(filters.monthKey);
+  }
+
+  let sql = TRANSACTION_SELECT;
+  if (conditions.length) sql += ' WHERE ' + conditions.join(' AND ');
+  sql += ' ORDER BY t.date DESC, t.id DESC';
+  if (filters.limit) {
+    sql += ' LIMIT ?';
+    params.push(filters.limit);
+  }
+
+  return await database.getAllAsync(sql, params);
+};
+
+export const getTransactionById = async (id) => {
+  const database = await getDatabase();
+  return await database.getFirstAsync(
+    `${TRANSACTION_SELECT} WHERE t.id = ?`,
+    [id]
+  );
+};
+
+export const getMonthSummary = async (monthKey) => {
+  const database = await getDatabase();
+  const rows = await database.getAllAsync(
+    `SELECT type, SUM(amount) AS total FROM transactions WHERE substr(date, 1, 7) = ? GROUP BY type`,
+    [monthKey]
+  );
+  let income = 0;
+  let expense = 0;
+  for (const row of rows) {
+    if (row.type === 'credit') income = row.total || 0;
+    else if (row.type === 'debit') expense = row.total || 0;
+  }
+  return { income, expense, net: income - expense };
+};
+
+export const saveTransaction = async (data) => {
+  const database = await getDatabase();
+  const result = await database.runAsync(
+    `INSERT INTO transactions (type, amount, account_id, to_account_id, category_id, subcategory_id, note, date)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      data.type,
+      Number(data.amount) || 0,
+      data.accountId,
+      data.toAccountId || null,
+      data.categoryId || null,
+      data.subcategoryId || null,
+      data.note || '',
+      data.date,
+    ]
+  );
+  const id = result.lastInsertRowId;
+  await applyTransactionImpact(transactionToImpact({ ...data, id }), 1);
+  return id;
+};
+
+export const updateTransaction = async (id, data) => {
+  const database = await getDatabase();
+  const old = await database.getFirstAsync('SELECT * FROM transactions WHERE id = ?', [id]);
+  if (!old) throw new Error('Transaction not found');
+
+  await applyTransactionImpact(old, -1);
+
+  await database.runAsync(
+    `UPDATE transactions
+     SET type = ?, amount = ?, account_id = ?, to_account_id = ?, category_id = ?, subcategory_id = ?, note = ?, date = ?, updated_at = datetime('now')
+     WHERE id = ?`,
+    [
+      data.type,
+      Number(data.amount) || 0,
+      data.accountId,
+      data.toAccountId || null,
+      data.categoryId || null,
+      data.subcategoryId || null,
+      data.note || '',
+      data.date,
+      id,
+    ]
+  );
+
+  await applyTransactionImpact(transactionToImpact(data), 1);
+};
+
+export const deleteTransaction = async (id) => {
+  const database = await getDatabase();
+  const old = await database.getFirstAsync('SELECT * FROM transactions WHERE id = ?', [id]);
+  if (!old) return;
+  await applyTransactionImpact(old, -1);
+  await database.runAsync('DELETE FROM transactions WHERE id = ?', [id]);
 };
 
 const subMatchesDefault = (dbSub, defaultSub) => {

@@ -6,7 +6,8 @@ import * as Clipboard from 'expo-clipboard';
 import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '../constants/colors';
 import PageHeader from '../components/PageHeader';
-import { getAccountById, deleteAccount as deleteAccountDB, getCurrency, CURRENCIES } from '../utils/database';
+import { getAccountById, deleteAccount as deleteAccountDB, getCurrency, CURRENCIES, getTransactions } from '../utils/database';
+import TransactionItem from '../components/TransactionItem';
 
 const darkenColor = (hex, amount = 30) => {
   const col = hex.replace('#', '');
@@ -27,6 +28,7 @@ const AccountDetailScreen = () => {
   const params = useLocalSearchParams();
   const [account, setAccount] = useState(null);
   const [currencySymbol, setCurrencySymbol] = useState('$');
+  const [transactions, setTransactions] = useState([]);
   const [activeTab, setActiveTab] = useState('info');
   const [copied, setCopied] = useState(false);
   const copyTimeout = useRef(null);
@@ -40,11 +42,20 @@ const AccountDetailScreen = () => {
 
   const loadAccount = async () => {
     if (accountId) {
-      const [acc, currency] = await Promise.all([getAccountById(Number(accountId)), getCurrency()]);
+      const [acc, currency, txns] = await Promise.all([
+        getAccountById(Number(accountId)),
+        getCurrency(),
+        getTransactions({ accountId: Number(accountId), limit: 20 }),
+      ]);
       const cur = CURRENCIES.find(c => c.code === currency);
       setCurrencySymbol(cur?.symbol || '$');
       setAccount(acc);
+      setTransactions(txns);
     }
+  };
+
+  const handleTransactionPress = (transaction) => {
+    router.push({ pathname: '/screens/TransactionDetailScreen', params: { id: transaction.id } });
   };
 
   const handleEdit = () => {
@@ -196,18 +207,32 @@ const AccountDetailScreen = () => {
         ) : (
           /* Recent Transactions */
           <View style={styles.transactionsSection}>
-            <View style={styles.transactionsCard}>
-              <View style={styles.transactionsHeader}>
-                <Ionicons name="time-outline" size={18} color="#64748B" />
-                <Text style={styles.transactionsHeaderText}>Recent Transactions</Text>
-              </View>
-              <View style={styles.txList}>
-                <View style={styles.emptyTx}>
-                  <Ionicons name="receipt-outline" size={40} color="#CBD5E1" />
-                  <Text style={styles.emptyTxText}>No recent transactions</Text>
-                </View>
-              </View>
+            <View style={styles.transactionsHeader}>
+              <Ionicons name="time-outline" size={18} color="#64748B" />
+              <Text style={styles.transactionsHeaderText}>Recent Transactions</Text>
             </View>
+            {transactions.length === 0 ? (
+              <View style={styles.emptyTx}>
+                <Ionicons name="receipt-outline" size={40} color="#CBD5E1" />
+                <Text style={styles.emptyTxText}>No transactions for this account</Text>
+              </View>
+            ) : (
+              <>
+                {transactions.map((transaction) => (
+                  <TransactionItem
+                    key={transaction.id}
+                    transaction={transaction}
+                    currencySymbol={currencySymbol}
+                    showAccount={false}
+                    onPress={() => handleTransactionPress(transaction)}
+                  />
+                ))}
+                <TouchableOpacity style={styles.viewAllBtn} onPress={() => router.navigate('/')} activeOpacity={0.7}>
+                  <Text style={styles.viewAllText}>View All Transactions</Text>
+                  <Ionicons name="arrow-forward" size={16} color={Colors.primary} />
+                </TouchableOpacity>
+              </>
+            )}
           </View>
         )}
       </ScrollView>
@@ -375,43 +400,40 @@ const styles = StyleSheet.create({
   // Transactions
   transactionsSection: {
     paddingHorizontal: 16,
-    marginTop: 16,
-  },
-  transactionsCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 2,
+    marginTop: 20,
   },
   transactionsHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    marginBottom: 12,
   },
   transactionsHeaderText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#64748B',
-  },
-  txList: {
-    padding: 16,
+    fontSize: 15,
+    fontWeight: '700',
+    color: Colors.textPrimary,
   },
   emptyTx: {
     alignItems: 'center',
-    paddingVertical: 24,
+    paddingVertical: 32,
     gap: 8,
   },
   emptyTxText: {
     fontSize: 14,
     color: '#94A3B8',
+  },
+  viewAllBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    marginTop: 4,
+  },
+  viewAllText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.primary,
   },
 });
 

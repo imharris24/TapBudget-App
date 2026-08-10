@@ -3,11 +3,84 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '../constants/colors';
 import { getCurrency, setCurrency, CURRENCIES, getReminderSettings, setReminderSettings } from '../utils/database';
 import { restoreDefaultCategories, deleteDefaultCategories } from '../data/categoriesStore';
 import { requestPermissions, scheduleReminder, cancelReminder } from '../utils/notifications';
 import PageHeader from '../components/PageHeader';
+
+const WHEEL_ITEM_HEIGHT = 48;
+const WHEEL_COLUMN_HEIGHT = WHEEL_ITEM_HEIGHT * 3;
+
+const WheelColumn = ({ items, value, onChange, format, visible }) => {
+  const scrollRef = useRef(null);
+  const [offsetY, setOffsetY] = useState(0);
+
+  useEffect(() => {
+    if (visible && scrollRef.current) {
+      const idx = Math.max(0, items.indexOf(value));
+      scrollRef.current.scrollTo({ y: idx * WHEEL_ITEM_HEIGHT, animated: false });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
+
+  const snap = (e) => {
+    const y = e.nativeEvent.contentOffset.y;
+    const idx = Math.round(y / WHEEL_ITEM_HEIGHT);
+    const clamped = Math.max(0, Math.min(items.length - 1, idx));
+    if (items[clamped] !== value) onChange(items[clamped]);
+    if (scrollRef.current) {
+      scrollRef.current.scrollTo({ y: clamped * WHEEL_ITEM_HEIGHT, animated: true });
+    }
+  };
+
+  const center = WHEEL_COLUMN_HEIGHT / 2;
+
+  return (
+    <View style={styles.wheelColumn}>
+      <ScrollView
+        ref={scrollRef}
+        style={styles.wheelScroll}
+        contentContainerStyle={{ paddingVertical: WHEEL_ITEM_HEIGHT }}
+        showsVerticalScrollIndicator={false}
+        snapToInterval={WHEEL_ITEM_HEIGHT}
+        decelerationRate="fast"
+        onScroll={(e) => setOffsetY(e.nativeEvent.contentOffset.y)}
+        onScrollEndDrag={snap}
+        onMomentumScrollEnd={snap}
+        scrollEventThrottle={16}
+      >
+        {items.map((item, i) => {
+          const itemCenter = i * WHEEL_ITEM_HEIGHT + WHEEL_ITEM_HEIGHT / 2;
+          const distance = Math.abs(itemCenter - (offsetY + center)) / WHEEL_ITEM_HEIGHT;
+          const scale = Math.max(0.82, 1 - distance * 0.12);
+          const opacity = Math.max(0.35, 1 - distance * 0.32);
+          const selected = item === value;
+          return (
+            <TouchableOpacity
+              key={item}
+              style={[styles.wheelItem, { transform: [{ scale }], opacity }]}
+              onPress={() => {
+                onChange(item);
+                if (scrollRef.current) scrollRef.current.scrollTo({ y: i * WHEEL_ITEM_HEIGHT, animated: true });
+              }}
+              activeOpacity={0.6}
+            >
+              <Text style={[styles.wheelItemText, selected && styles.wheelItemTextSelected]}>
+                {format(item)}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+
+      <View style={styles.wheelSelectionBar} pointerEvents="none" />
+      <LinearGradient pointerEvents="none" colors={['#F8FAFC', 'rgba(248,250,252,0)']} style={styles.wheelFadeTop} />
+      <LinearGradient pointerEvents="none" colors={['rgba(248,250,252,0)', '#F8FAFC']} style={styles.wheelFadeBottom} />
+    </View>
+  );
+};
 
 const SettingsScreen = () => {
   const router = useRouter();
@@ -20,8 +93,9 @@ const SettingsScreen = () => {
   const [reminderMinute, setReminderMinute] = useState(0);
   const [reminderDays, setReminderDays] = useState([0, 1, 2, 3, 4, 5, 6]);
   const [showTimePicker, setShowTimePicker] = useState(false);
-  const [tempHour, setTempHour] = useState(20);
+  const [tempHour12, setTempHour12] = useState(8);
   const [tempMinute, setTempMinute] = useState(0);
+  const [tempPeriod, setTempPeriod] = useState('AM');
   const [biometricLogin, setBiometricLogin] = useState(false);
 
   useEffect(() => {
@@ -55,7 +129,7 @@ const SettingsScreen = () => {
     }
   };
 
-  const HOURS = Array.from({ length: 24 }, (_, i) => i);
+  const HOURS_12 = Array.from({ length: 12 }, (_, i) => i + 1);
   const MINUTES = Array.from({ length: 12 }, (_, i) => i * 5);
   const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
@@ -64,6 +138,9 @@ const SettingsScreen = () => {
     const h = hour % 12 || 12;
     return `${h}:${minute.toString().padStart(2, '0')} ${period}`;
   };
+
+  const formatTimePreview = (hour12, minute, period) =>
+    `${hour12}:${minute.toString().padStart(2, '0')}`;
 
   const getDaysSummary = (days) => {
     if (days.length === 7) return 'Every day';
@@ -116,18 +193,21 @@ const SettingsScreen = () => {
   }, [reminderDays]);
 
   const openTimePicker = () => {
-    setTempHour(reminderHour);
+    setTempHour12(reminderHour % 12 || 12);
     setTempMinute(reminderMinute);
+    setTempPeriod(reminderHour >= 12 ? 'PM' : 'AM');
     setShowTimePicker(true);
   };
 
   const handleSaveTime = async () => {
-    setReminderHour(tempHour);
+    let hour24 = tempHour12 % 12;
+    if (tempPeriod === 'PM') hour24 += 12;
+    setReminderHour(hour24);
     setReminderMinute(tempMinute);
     setShowTimePicker(false);
     if (reminderEnabled) {
-      await setReminderSettings({ enabled: true, hour: tempHour, minute: tempMinute, days: reminderDays });
-      await scheduleReminder(tempHour, tempMinute, reminderDays);
+      await setReminderSettings({ enabled: true, hour: hour24, minute: tempMinute, days: reminderDays });
+      await scheduleReminder(hour24, tempMinute, reminderDays);
     }
   };
 
@@ -430,66 +510,77 @@ const SettingsScreen = () => {
         animationType="slide"
         onRequestClose={() => setShowTimePicker(false)}
       >
-        <TouchableOpacity
-          style={styles.modalOverlay}
-          activeOpacity={1}
-          onPress={() => setShowTimePicker(false)}
-        >
+        <View style={styles.timePickerOverlay}>
+          <TouchableOpacity
+            style={styles.timePickerBackdrop}
+            activeOpacity={1}
+            onPress={() => setShowTimePicker(false)}
+          />
           <View style={styles.timePickerModal}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Reminder Time</Text>
-              <TouchableOpacity onPress={() => setShowTimePicker(false)}>
-                <Ionicons name="close" size={24} color={Colors.textPrimary} />
+            <View style={styles.sheetGrabber} />
+            <View style={styles.timePickerHeader}>
+              <View style={styles.timePickerHeaderLeft}>
+                <View style={styles.timeIconBadge}>
+                  <Ionicons name="time-outline" size={20} color={Colors.primary} />
+                </View>
+                <View>
+                  <Text style={styles.timePickerTitle}>Reminder Time</Text>
+                  <Text style={styles.timePickerSubtitle}>When should we remind you?</Text>
+                </View>
+              </View>
+              <TouchableOpacity style={styles.closeButton} onPress={() => setShowTimePicker(false)}>
+                <Ionicons name="close" size={20} color={Colors.textPrimary} />
               </TouchableOpacity>
             </View>
-            <View style={styles.timePickerBody}>
-              <View style={styles.timePickerColumn}>
-                <Text style={styles.timePickerLabel}>Hour</Text>
-                <ScrollView
-                  style={styles.timePickerList}
-                  showsVerticalScrollIndicator={false}
-                  ref={ref => { if (ref) { const idx = tempHour; ref.scrollTo({ y: idx * 44 - 88, animated: false }); }}}
-                >
-                  {HOURS.map(h => (
-                    <TouchableOpacity
-                      key={h}
-                      style={[styles.timeOption, tempHour === h && styles.timeOptionSelected]}
-                      onPress={() => setTempHour(h)}
-                    >
-                      <Text style={[styles.timeOptionText, tempHour === h && styles.timeOptionTextSelected]}>
-                        {h.toString().padStart(2, '0')}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              </View>
-              <Text style={styles.timeSeparator}>:</Text>
-              <View style={styles.timePickerColumn}>
-                <Text style={styles.timePickerLabel}>Min</Text>
-                <ScrollView
-                  style={styles.timePickerList}
-                  showsVerticalScrollIndicator={false}
-                  ref={ref => { if (ref) { const idx = MINUTES.indexOf(tempMinute); ref.scrollTo({ y: idx * 44 - 88, animated: false }); }}}
-                >
-                  {MINUTES.map(m => (
-                    <TouchableOpacity
-                      key={m}
-                      style={[styles.timeOption, tempMinute === m && styles.timeOptionSelected]}
-                      onPress={() => setTempMinute(m)}
-                    >
-                      <Text style={[styles.timeOptionText, tempMinute === m && styles.timeOptionTextSelected]}>
-                        {m.toString().padStart(2, '0')}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
+
+            <View style={styles.timeHero}>
+              <Text style={styles.timeHeroText}>
+                {formatTimePreview(tempHour12, tempMinute, tempPeriod)}
+                <Text style={styles.timeHeroPeriod}> {tempPeriod}</Text>
+              </Text>
+            </View>
+
+            <View style={styles.wheelsContainer}>
+              <View style={styles.wheelsRow}>
+                <WheelColumn
+                  items={HOURS_12}
+                  value={tempHour12}
+                  onChange={setTempHour12}
+                  format={(h) => h.toString().padStart(2, '0')}
+                  visible={showTimePicker}
+                />
+                <Text style={styles.wheelColon}>:</Text>
+                <WheelColumn
+                  items={MINUTES}
+                  value={tempMinute}
+                  onChange={setTempMinute}
+                  format={(m) => m.toString().padStart(2, '0')}
+                  visible={showTimePicker}
+                />
               </View>
             </View>
+
+            <View style={styles.periodToggle}>
+              {['AM', 'PM'].map((period) => (
+                <TouchableOpacity
+                  key={period}
+                  style={[styles.periodButton, tempPeriod === period && styles.periodButtonActive]}
+                  onPress={() => setTempPeriod(period)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[styles.periodButtonText, tempPeriod === period && styles.periodButtonTextActive]}>
+                    {period}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
             <TouchableOpacity style={styles.saveButton} onPress={handleSaveTime}>
+              <Ionicons name="checkmark" size={18} color="#FFFFFF" />
               <Text style={styles.saveButtonText}>Set Time</Text>
             </TouchableOpacity>
           </View>
-        </TouchableOpacity>
+        </View>
       </Modal>
     </SafeAreaView>
   );
@@ -743,69 +834,198 @@ const styles = StyleSheet.create({
   },
 
   // Time Picker Modal
+  timePickerOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  timePickerBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(15,23,42,0.55)',
+  },
   timePickerModal: {
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
   },
-  timePickerBody: {
+  sheetGrabber: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'rgba(30,41,59,0.12)',
+    marginTop: 12,
+    marginBottom: 4,
+  },
+  timePickerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 8,
+  },
+  timePickerHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  timeIconBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: 'rgba(13,148,136,0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  timePickerTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+  },
+  timePickerSubtitle: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    marginTop: 2,
+  },
+  closeButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: Colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  timeHero: {
+    alignItems: 'center',
+    paddingVertical: 16,
+  },
+  timeHeroText: {
+    fontSize: 52,
+    fontWeight: '800',
+    letterSpacing: -1,
+    color: Colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  timeHeroPeriod: {
+    fontSize: 26,
+    fontWeight: '700',
+    color: Colors.primary,
+  },
+  wheelsContainer: {
+    marginHorizontal: 20,
+    backgroundColor: Colors.background,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(13,148,136,0.08)',
+    paddingVertical: 12,
+  },
+  wheelsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 24,
-    paddingHorizontal: 40,
+    gap: 4,
   },
-  timePickerColumn: {
+  wheelColumn: {
+    height: WHEEL_COLUMN_HEIGHT,
+    width: 84,
     alignItems: 'center',
+  },
+  wheelScroll: {
     flex: 1,
-  },
-  timePickerLabel: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-    marginBottom: 8,
-    fontWeight: '500',
-  },
-  timePickerList: {
-    maxHeight: 220,
     width: '100%',
   },
-  timeSeparator: {
-    fontSize: 28,
-    fontWeight: '600',
-    color: Colors.textPrimary,
-    marginHorizontal: 8,
-    marginTop: 24,
-  },
-  timeOption: {
-    height: 44,
+  wheelItem: {
+    height: WHEEL_ITEM_HEIGHT,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 10,
-    marginVertical: 2,
   },
-  timeOptionSelected: {
-    backgroundColor: Colors.primary,
-  },
-  timeOptionText: {
-    fontSize: 20,
-    fontWeight: '500',
-    color: Colors.textPrimary,
-  },
-  timeOptionTextSelected: {
-    color: '#FFFFFF',
+  wheelItemText: {
+    fontSize: 22,
     fontWeight: '600',
+    color: Colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  wheelItemTextSelected: {
+    color: Colors.primary,
+    fontWeight: '700',
+  },
+  wheelSelectionBar: {
+    position: 'absolute',
+    top: WHEEL_ITEM_HEIGHT,
+    left: 6,
+    right: 6,
+    height: WHEEL_ITEM_HEIGHT,
+    backgroundColor: 'rgba(13,148,136,0.08)',
+    borderRadius: 12,
+  },
+  wheelFadeTop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 28,
+  },
+  wheelFadeBottom: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 28,
+  },
+  wheelColon: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: Colors.textSecondary,
+  },
+  periodToggle: {
+    flexDirection: 'row',
+    alignSelf: 'center',
+    marginTop: 20,
+    backgroundColor: Colors.background,
+    borderRadius: 14,
+    padding: 4,
+  },
+  periodButton: {
+    paddingHorizontal: 34,
+    paddingVertical: 10,
+    borderRadius: 11,
+  },
+  periodButtonActive: {
+    backgroundColor: Colors.primary,
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  periodButtonText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+  },
+  periodButtonTextActive: {
+    color: '#FFFFFF',
   },
   saveButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
     marginHorizontal: 20,
+    marginTop: 24,
     marginBottom: 34,
     backgroundColor: Colors.primary,
     paddingVertical: 16,
-    borderRadius: 14,
-    alignItems: 'center',
+    borderRadius: 28,
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    elevation: 4,
   },
   saveButtonText: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '700',
     color: '#FFFFFF',
   },
 });

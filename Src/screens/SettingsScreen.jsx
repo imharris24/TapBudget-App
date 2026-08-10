@@ -1,11 +1,12 @@
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform, Alert, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
-import { getCurrency, setCurrency, CURRENCIES } from '../utils/database';
+import { getCurrency, setCurrency, CURRENCIES, getReminderSettings, setReminderSettings } from '../utils/database';
 import { restoreDefaultCategories, deleteDefaultCategories } from '../data/categoriesStore';
+import { requestPermissions, scheduleReminder, cancelReminder } from '../utils/notifications';
 import PageHeader from '../components/PageHeader';
 
 const SettingsScreen = () => {
@@ -14,19 +15,31 @@ const SettingsScreen = () => {
   const [loading, setLoading] = useState(true);
   const [showCurrencyModal, setShowCurrencyModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [pushNotifications, setPushNotifications] = useState(true);
+  const [reminderEnabled, setReminderEnabled] = useState(false);
+  const [reminderHour, setReminderHour] = useState(20);
+  const [reminderMinute, setReminderMinute] = useState(0);
+  const [reminderDays, setReminderDays] = useState([0, 1, 2, 3, 4, 5, 6]);
+  const [showTimePicker, setShowTimePicker] = useState(false);
+  const [tempHour, setTempHour] = useState(20);
+  const [tempMinute, setTempMinute] = useState(0);
   const [biometricLogin, setBiometricLogin] = useState(false);
 
   useEffect(() => {
-    loadCurrency();
+    loadSettings();
   }, []);
 
-  const loadCurrency = async () => {
+  const loadSettings = async () => {
     try {
-      const currency = await getCurrency();
+      const [currency, reminder] = await Promise.all([getCurrency(), getReminderSettings()]);
       setSelectedCurrency(currency);
+      if (reminder) {
+        setReminderEnabled(reminder.enabled);
+        setReminderHour(reminder.hour);
+        setReminderMinute(reminder.minute);
+        setReminderDays(reminder.days);
+      }
     } catch (error) {
-      console.error('Error loading currency:', error);
+      console.error('Error loading settings:', error);
     } finally {
       setLoading(false);
     }
@@ -39,6 +52,82 @@ const SettingsScreen = () => {
       setShowCurrencyModal(false);
     } catch (error) {
       console.error('Error saving currency:', error);
+    }
+  };
+
+  const HOURS = Array.from({ length: 24 }, (_, i) => i);
+  const MINUTES = Array.from({ length: 12 }, (_, i) => i * 5);
+  const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
+  const formatTime = (hour, minute) => {
+    const period = hour >= 12 ? 'PM' : 'AM';
+    const h = hour % 12 || 12;
+    return `${h}:${minute.toString().padStart(2, '0')} ${period}`;
+  };
+
+  const getDaysSummary = (days) => {
+    if (days.length === 7) return 'Every day';
+    if (days.length === 5 && days.every(d => d >= 1 && d <= 5)) return 'Weekdays';
+    if (days.length === 2 && days.includes(0) && days.includes(6)) return 'Weekends';
+    return days.map(d => DAY_LABELS[d]).join(', ');
+  };
+
+  const handleReminderToggle = async (value) => {
+    if (value) {
+      const granted = await requestPermissions();
+      if (!granted) {
+        Alert.alert(
+          'Permission Required',
+          'Please enable notifications in your device settings to receive reminders.'
+        );
+        return;
+      }
+      setReminderEnabled(true);
+      await setReminderSettings({ enabled: true, hour: reminderHour, minute: reminderMinute, days: reminderDays });
+      await scheduleReminder(reminderHour, reminderMinute, reminderDays);
+    } else {
+      setReminderEnabled(false);
+      await setReminderSettings({ enabled: false, hour: reminderHour, minute: reminderMinute, days: reminderDays });
+      await cancelReminder();
+    }
+  };
+
+  const toggleDay = (index) => {
+    setReminderDays(prev => {
+      const next = prev.includes(index)
+        ? prev.filter(d => d !== index)
+        : [...prev, index].sort();
+      if (next.length === 0) return prev;
+      return next;
+    });
+  };
+
+  const isFirstRender = useRef(true);
+
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    if (reminderEnabled) {
+      setReminderSettings({ enabled: true, hour: reminderHour, minute: reminderMinute, days: reminderDays });
+      scheduleReminder(reminderHour, reminderMinute, reminderDays).catch(() => {});
+    }
+  }, [reminderDays]);
+
+  const openTimePicker = () => {
+    setTempHour(reminderHour);
+    setTempMinute(reminderMinute);
+    setShowTimePicker(true);
+  };
+
+  const handleSaveTime = async () => {
+    setReminderHour(tempHour);
+    setReminderMinute(tempMinute);
+    setShowTimePicker(false);
+    if (reminderEnabled) {
+      await setReminderSettings({ enabled: true, hour: tempHour, minute: tempMinute, days: reminderDays });
+      await scheduleReminder(tempHour, tempMinute, reminderDays);
     }
   };
 
@@ -164,17 +253,68 @@ const SettingsScreen = () => {
           />
         </View>
 
-        {/* Notifications Section */}
-        <Text style={styles.sectionTitle}>Notifications</Text>
+        {/* Daily Reminder Section */}
+        <Text style={styles.sectionTitle}>Daily Reminder</Text>
         <View style={styles.sectionCard}>
           <SettingItem
             icon="notifications-outline"
-            title="Push Notifications"
-            description="Alerts for transactions & budgets"
+            title="Daily Reminder"
+            description="Remind me to record expenses & income"
             showToggle
-            toggleValue={pushNotifications}
-            onToggle={() => setPushNotifications(!pushNotifications)}
+            toggleValue={reminderEnabled}
+            onToggle={() => handleReminderToggle(!reminderEnabled)}
           />
+          {reminderEnabled && (
+            <>
+              <View style={styles.divider} />
+              <TouchableOpacity style={styles.settingItem} onPress={openTimePicker}>
+                <View style={styles.settingItemLeft}>
+                  <View style={styles.iconContainer}>
+                    <Ionicons name="time-outline" size={24} color={Colors.primary} />
+                  </View>
+                  <View style={styles.settingTextContainer}>
+                    <Text style={styles.settingTitle}>Reminder Time</Text>
+                    <Text style={styles.settingDescription}>Time of day for the reminder</Text>
+                  </View>
+                </View>
+                <View style={styles.settingItemRight}>
+                  <View style={styles.valueContainer}>
+                    <Text style={styles.settingValue}>{formatTime(reminderHour, reminderMinute)}</Text>
+                    <Ionicons name="chevron-forward" size={20} color={Colors.textSecondary} />
+                  </View>
+                </View>
+              </TouchableOpacity>
+              <View style={styles.divider} />
+              <View style={styles.reminderDaysSection}>
+                <View style={styles.reminderDaysHeader}>
+                  <View style={styles.iconContainer}>
+                    <Ionicons name="calendar-outline" size={24} color={Colors.primary} />
+                  </View>
+                  <View style={styles.settingTextContainer}>
+                    <Text style={styles.settingTitle}>Repeat On</Text>
+                    <Text style={styles.settingDescription}>{getDaysSummary(reminderDays)}</Text>
+                  </View>
+                </View>
+                <View style={styles.daysRow}>
+                  {DAY_LABELS.map((label, index) => (
+                    <TouchableOpacity
+                      key={index}
+                      style={[
+                        styles.dayButton,
+                        reminderDays.includes(index) && styles.dayButtonActive,
+                      ]}
+                      onPress={() => toggleDay(index)}
+                    >
+                      <Text style={[
+                        styles.dayButtonText,
+                        reminderDays.includes(index) && styles.dayButtonTextActive,
+                      ]}>{label}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            </>
+          )}
         </View>
 
         {/* Security Section */}
@@ -279,6 +419,75 @@ const SettingsScreen = () => {
                 </TouchableOpacity>
               ))}
             </ScrollView>
+          </View>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* Time Picker Modal */}
+      <Modal
+        visible={showTimePicker}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowTimePicker(false)}
+      >
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setShowTimePicker(false)}
+        >
+          <View style={styles.timePickerModal}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Select Reminder Time</Text>
+              <TouchableOpacity onPress={() => setShowTimePicker(false)}>
+                <Ionicons name="close" size={24} color={Colors.textPrimary} />
+              </TouchableOpacity>
+            </View>
+            <View style={styles.timePickerBody}>
+              <View style={styles.timePickerColumn}>
+                <Text style={styles.timePickerLabel}>Hour</Text>
+                <ScrollView
+                  style={styles.timePickerList}
+                  showsVerticalScrollIndicator={false}
+                  ref={ref => { if (ref) { const idx = tempHour; ref.scrollTo({ y: idx * 44 - 88, animated: false }); }}}
+                >
+                  {HOURS.map(h => (
+                    <TouchableOpacity
+                      key={h}
+                      style={[styles.timeOption, tempHour === h && styles.timeOptionSelected]}
+                      onPress={() => setTempHour(h)}
+                    >
+                      <Text style={[styles.timeOptionText, tempHour === h && styles.timeOptionTextSelected]}>
+                        {h.toString().padStart(2, '0')}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              </View>
+              <Text style={styles.timeSeparator}>:</Text>
+              <View style={styles.timePickerColumn}>
+                <Text style={styles.timePickerLabel}>Min</Text>
+                <ScrollView
+                  style={styles.timePickerList}
+                  showsVerticalScrollIndicator={false}
+                  ref={ref => { if (ref) { const idx = MINUTES.indexOf(tempMinute); ref.scrollTo({ y: idx * 44 - 88, animated: false }); }}}
+                >
+                  {MINUTES.map(m => (
+                    <TouchableOpacity
+                      key={m}
+                      style={[styles.timeOption, tempMinute === m && styles.timeOptionSelected]}
+                      onPress={() => setTempMinute(m)}
+                    >
+                      <Text style={[styles.timeOptionText, tempMinute === m && styles.timeOptionTextSelected]}>
+                        {m.toString().padStart(2, '0')}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              </View>
+            </View>
+            <TouchableOpacity style={styles.saveButton} onPress={handleSaveTime}>
+              <Text style={styles.saveButtonText}>Set Time</Text>
+            </TouchableOpacity>
           </View>
         </TouchableOpacity>
       </Modal>
@@ -497,6 +706,107 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: Colors.textSecondary,
     marginRight: 8,
+  },
+
+  // Reminder Days
+  reminderDaysSection: {
+    padding: 16,
+  },
+  reminderDaysHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  daysRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 4,
+  },
+  dayButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dayButtonActive: {
+    backgroundColor: Colors.primary,
+  },
+  dayButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+  },
+  dayButtonTextActive: {
+    color: '#FFFFFF',
+  },
+
+  // Time Picker Modal
+  timePickerModal: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+  },
+  timePickerBody: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 24,
+    paddingHorizontal: 40,
+  },
+  timePickerColumn: {
+    alignItems: 'center',
+    flex: 1,
+  },
+  timePickerLabel: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    marginBottom: 8,
+    fontWeight: '500',
+  },
+  timePickerList: {
+    maxHeight: 220,
+    width: '100%',
+  },
+  timeSeparator: {
+    fontSize: 28,
+    fontWeight: '600',
+    color: Colors.textPrimary,
+    marginHorizontal: 8,
+    marginTop: 24,
+  },
+  timeOption: {
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 10,
+    marginVertical: 2,
+  },
+  timeOptionSelected: {
+    backgroundColor: Colors.primary,
+  },
+  timeOptionText: {
+    fontSize: 20,
+    fontWeight: '500',
+    color: Colors.textPrimary,
+  },
+  timeOptionTextSelected: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+  },
+  saveButton: {
+    marginHorizontal: 20,
+    marginBottom: 34,
+    backgroundColor: Colors.primary,
+    paddingVertical: 16,
+    borderRadius: 14,
+    alignItems: 'center',
+  },
+  saveButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFFFFF',
   },
 });
 

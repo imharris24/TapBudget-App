@@ -331,3 +331,25 @@ export const deleteDefaultCategories = async () => {
 };
 
 export const CURRENCIES = currenciesData.currencies;
+
+export const getReminderSettings = async () => {
+  const database = await getDatabase();
+  const result = await database.getFirstAsync(
+    'SELECT value FROM settings WHERE key = ?',
+    ['reminderSettings']
+  );
+  if (!result) return null;
+  try {
+    return JSON.parse(result.value);
+  } catch {
+    return null;
+  }
+};
+
+export const setReminderSettings = async (settings) => {
+  const database = await getDatabase();
+  await database.runAsync(
+    'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)',
+    ['reminderSettings', JSON.stringify(settings)]
+  );
+};

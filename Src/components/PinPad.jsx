@@ -1,9 +1,25 @@
 import { useState, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+
+const Key = ({ children, onPress, onLongPress, disabled }) => (
+  <Pressable
+    style={({ pressed }) => [
+      styles.key,
+      pressed && !disabled && styles.keyPressed,
+      disabled && styles.keyDisabled,
+    ]}
+    onPress={onPress}
+    onLongPress={onLongPress}
+    disabled={disabled}
+    android_ripple={{ color: 'rgba(15,23,42,0.08)', borderless: true }}
+  >
+    {children}
+  </Pressable>
+);
 
 const PinPad = ({
   pinLength = 4,
@@ -27,11 +43,11 @@ const PinPad = ({
   useEffect(() => {
     if (error) {
       Animated.sequence([
-        Animated.timing(shakeAnim, { toValue: 12, duration: 60, useNativeDriver: true }),
-        Animated.timing(shakeAnim, { toValue: -12, duration: 60, useNativeDriver: true }),
-        Animated.timing(shakeAnim, { toValue: 8, duration: 60, useNativeDriver: true }),
-        Animated.timing(shakeAnim, { toValue: -8, duration: 60, useNativeDriver: true }),
-        Animated.timing(shakeAnim, { toValue: 0, duration: 60, useNativeDriver: true }),
+        Animated.timing(shakeAnim, { toValue: 12, duration: 55, useNativeDriver: true }),
+        Animated.timing(shakeAnim, { toValue: -12, duration: 55, useNativeDriver: true }),
+        Animated.timing(shakeAnim, { toValue: 8, duration: 55, useNativeDriver: true }),
+        Animated.timing(shakeAnim, { toValue: -8, duration: 55, useNativeDriver: true }),
+        Animated.timing(shakeAnim, { toValue: 0, duration: 55, useNativeDriver: true }),
       ]).start();
     }
   }, [error, shakeAnim]);
@@ -44,7 +60,7 @@ const PinPad = ({
       setTimeout(() => {
         updatePin('');
         onComplete && onComplete(next);
-      }, 120);
+      }, 140);
     }
   };
 
@@ -62,27 +78,9 @@ const PinPad = ({
     return Array.from({ length: pinLength }).map((_, i) => (
       <View
         key={i}
-        style={[
-          styles.dot,
-          i < pin.length ? styles.dotFilled : styles.dotEmpty,
-        ]}
+        style={[styles.dot, i < pin.length ? styles.dotFilled : styles.dotEmpty]}
       />
     ));
-  };
-
-  const bottomLeft = () => {
-    if (biometricEnabled) {
-      return (
-        <TouchableOpacity
-          style={styles.key}
-          onPress={onBiometricPress}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="finger-print" size={30} color={Colors.primary} />
-        </TouchableOpacity>
-      );
-    }
-    return <View style={styles.key} />;
   };
 
   return (
@@ -93,51 +91,44 @@ const PinPad = ({
         {renderDots()}
       </Animated.View>
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : <Text style={styles.errorText} />}
+      {error ? <Text style={styles.errorText}>{error}</Text> : <View style={styles.errorPlaceholder} />}
 
       <View style={styles.keypad}>
         {KEYS.map((key) => (
-          <TouchableOpacity
-            key={key}
-            style={styles.key}
-            onPress={() => pressKey(key)}
-            activeOpacity={0.6}
-            disabled={disabled}
-          >
+          <Key key={key} onPress={() => pressKey(key)} disabled={disabled}>
             <Text style={styles.keyText}>{key}</Text>
-          </TouchableOpacity>
+          </Key>
         ))}
 
-        {bottomLeft()}
+        {biometricEnabled ? (
+          <Key onPress={onBiometricPress} disabled={disabled}>
+            <Ionicons name="finger-print" size={30} color={Colors.primary} />
+          </Key>
+        ) : (
+          <View style={[styles.key, styles.keyBlank]} />
+        )}
 
-        <TouchableOpacity
-          style={styles.key}
-          onPress={() => pressKey('0')}
-          activeOpacity={0.6}
-          disabled={disabled}
-        >
+        <Key onPress={() => pressKey('0')} disabled={disabled}>
           <Text style={styles.keyText}>0</Text>
-        </TouchableOpacity>
+        </Key>
 
-        <TouchableOpacity
-          style={styles.key}
+        <Key
           onPress={pin.length > 0 ? pressDelete : undefined}
           onLongPress={clearAll}
-          activeOpacity={0.6}
           disabled={disabled}
         >
-          {pin.length > 0 ? (
-            <Ionicons name="backspace-outline" size={26} color={Colors.textPrimary} />
-          ) : (
-            <Ionicons name="backspace-outline" size={26} color={Colors.textSecondary} style={styles.invisibleIcon} />
-          )}
-        </TouchableOpacity>
+          <Ionicons
+            name="backspace-outline"
+            size={26}
+            color={pin.length > 0 ? Colors.textPrimary : '#CBD5E1'}
+          />
+        </Key>
       </View>
 
       {onForgotPress && (
-        <TouchableOpacity style={styles.forgotButton} onPress={onForgotPress} activeOpacity={0.7}>
+        <Pressable style={styles.forgotButton} onPress={onForgotPress} hitSlop={8}>
           <Text style={styles.forgotText}>Forgot PIN?</Text>
-        </TouchableOpacity>
+        </Pressable>
       )}
     </View>
   );
@@ -152,20 +143,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    height: 24,
-    marginBottom: 6,
+    height: 26,
+    marginBottom: 16,
   },
   dot: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
     marginHorizontal: 8,
   },
   dotFilled: {
     backgroundColor: Colors.primary,
     shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.35,
     shadowRadius: 4,
     elevation: 3,
   },
@@ -177,43 +168,63 @@ const styles = StyleSheet.create({
   errorText: {
     color: Colors.error,
     fontSize: 14,
-    fontWeight: '500',
-    marginBottom: 12,
+    fontWeight: '600',
+    marginBottom: 14,
     minHeight: 20,
+    textAlign: 'center',
+  },
+  errorPlaceholder: {
+    height: 20,
+    marginBottom: 14,
   },
   keypad: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
     width: '100%',
-    maxWidth: 340,
+    maxWidth: 320,
   },
   key: {
-    width: 96,
-    height: 68,
-    marginHorizontal: 8,
+    width: 92,
+    height: 64,
+    marginHorizontal: 4,
     marginVertical: 6,
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#FFFFFF',
-    shadowColor: '#000',
+    borderWidth: 1,
+    borderColor: 'rgba(15,23,42,0.05)',
+    shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 6,
     elevation: 2,
   },
+  keyPressed: {
+    backgroundColor: '#F1F5F9',
+    borderColor: 'rgba(15,23,42,0.1)',
+    transform: [{ scale: 0.96 }],
+    shadowOpacity: 0.02,
+    elevation: 0,
+  },
+  keyDisabled: {
+    opacity: 0.6,
+  },
+  keyBlank: {
+    backgroundColor: 'transparent',
+    borderWidth: 0,
+    shadowOpacity: 0,
+    elevation: 0,
+  },
   keyText: {
-    fontSize: 28,
+    fontSize: 26,
     fontWeight: '600',
     color: Colors.textPrimary,
     fontVariant: ['tabular-nums'],
   },
-  invisibleIcon: {
-    opacity: 0,
-  },
   forgotButton: {
-    marginTop: 18,
+    marginTop: 20,
     padding: 10,
   },
   forgotText: {

@@ -16,8 +16,12 @@ const SecuritySetupScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
-        <View style={styles.iconBadge}>
-          <Ionicons name="shield-checkmark" size={64} color={Colors.primary} />
+        <View style={styles.heroWrap}>
+          <View style={styles.heroGlow} />
+          <View style={styles.heroGlowOuter} />
+          <View style={styles.iconBadge}>
+            <Ionicons name="shield-checkmark" size={64} color={Colors.primary} />
+          </View>
         </View>
 
         <Text style={styles.title}>Protect your budget</Text>
@@ -25,7 +29,7 @@ const SecuritySetupScreen = () => {
           TapBudget keeps your finances private. Add a quick lock so only you can see your money.
         </Text>
 
-        <View style={styles.benefits}>
+        <View style={styles.benefitsCard}>
           {BENEFITS.map((item) => (
             <View key={item.text} style={styles.benefitRow}>
               <View style={styles.benefitIcon}>
@@ -70,19 +74,41 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 32,
   },
-  iconBadge: {
-    width: 128,
-    height: 128,
-    borderRadius: 40,
-    backgroundColor: 'rgba(13,148,136,0.12)',
+  heroWrap: {
+    width: 168,
+    height: 168,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 28,
+  },
+  heroGlowOuter: {
+    position: 'absolute',
+    width: 168,
+    height: 168,
+    borderRadius: 84,
+    backgroundColor: 'rgba(13,148,136,0.06)',
+  },
+  heroGlow: {
+    position: 'absolute',
+    width: 132,
+    height: 132,
+    borderRadius: 66,
+    backgroundColor: 'rgba(13,148,136,0.12)',
+  },
+  iconBadge: {
+    width: 96,
+    height: 96,
+    borderRadius: 30,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
     shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.22,
-    shadowRadius: 16,
-    elevation: 6,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.2,
+    shadowRadius: 20,
+    elevation: 7,
+    borderWidth: 1,
+    borderColor: 'rgba(13,148,136,0.12)',
   },
   title: {
     fontSize: 30,
@@ -97,13 +123,24 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     textAlign: 'center',
     lineHeight: 24,
-    marginBottom: 36,
+    marginBottom: 32,
     maxWidth: 340,
   },
-  benefits: {
+  benefitsCard: {
     width: '100%',
     maxWidth: 340,
-    gap: 16,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    paddingVertical: 20,
+    paddingHorizontal: 18,
+    gap: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(15,23,42,0.04)',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 2,
   },
   benefitRow: {
     flexDirection: 'row',
@@ -114,14 +151,9 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'rgba(13,148,136,0.1)',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 2,
   },
   benefitText: {
     flex: 1,

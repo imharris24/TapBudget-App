@@ -14,9 +14,7 @@ import {
   isBiometricAvailable,
   authenticateBiometric,
   enableBiometric,
-  disableBiometric,
   getBiometricLabel,
-  clearPin,
 } from '../utils/security';
 
 const WHEEL_ITEM_HEIGHT = 48;
@@ -107,7 +105,7 @@ const SettingsScreen = () => {
   const [tempPeriod, setTempPeriod] = useState('AM');
   const [biometricAvailable, setBiometricAvailable] = useState(false);
   const [biometricLabel, setBiometricLabel] = useState('biometrics');
-  const { pinEnabled, biometricEnabled, onSecuritySettingsChanged, onSecurityDisabled } = useSecurity();
+  const { pinEnabled, biometricEnabled, onSecuritySettingsChanged } = useSecurity();
 
   useEffect(() => {
     loadSettings();
@@ -240,28 +238,14 @@ const SettingsScreen = () => {
         return;
       }
       await enableBiometric();
+      await onSecuritySettingsChanged();
     } else {
-      await disableBiometric();
+      router.push({ pathname: '/screens/VerifyPinScreen', params: { action: 'disableBiometric' } });
     }
-    await onSecuritySettingsChanged();
   };
 
   const handleDisablePin = () => {
-    Alert.alert(
-      'Disable PIN',
-      'Your app will no longer be locked with a PIN. Are you sure you want to continue?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Disable',
-          style: 'destructive',
-          onPress: async () => {
-            await clearPin();
-            await onSecurityDisabled();
-          },
-        },
-      ]
-    );
+    router.push({ pathname: '/screens/VerifyPinScreen', params: { action: 'disablePin' } });
   };
 
   const getCurrencyDisplay = () => {

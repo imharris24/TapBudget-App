@@ -88,56 +88,60 @@ const PinSetupScreen = () => {
 
       <View style={styles.content}>
         <Animated.View style={[styles.body, { opacity: fadeAnim }]}>
-          <View style={styles.iconBadge}>
-            <Ionicons
-              name={isConfirm ? 'shield-checkmark' : 'shield-outline'}
-              size={36}
-              color={Colors.primary}
-            />
+          <View style={styles.header}>
+            <View style={styles.iconBadge}>
+              <Ionicons
+                name={isConfirm ? 'shield-checkmark' : 'shield-outline'}
+                size={36}
+                color={Colors.primary}
+              />
+            </View>
+
+            <Text style={styles.title}>{isConfirm ? 'Confirm your PIN' : 'Choose a PIN'}</Text>
+            <Text style={styles.subtitle}>
+              {isConfirm
+                ? 'Enter the same PIN again to confirm it.'
+                : 'Your PIN is used to unlock TapBudget. Keep it private.'}
+            </Text>
+
+            {!isConfirm && (
+              <View style={styles.lengthSelector}>
+                {LENGTH_OPTIONS.map((option) => (
+                  <TouchableOpacity
+                    key={option}
+                    style={[styles.lengthOption, length === option && styles.lengthOptionActive]}
+                    onPress={() => handleLengthChange(option)}
+                    activeOpacity={0.7}
+                  >
+                    <Text
+                      style={[
+                        styles.lengthOptionText,
+                        length === option && styles.lengthOptionTextActive,
+                      ]}
+                    >
+                      {option} digits
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+
+            {!isConfirm && (
+              <Text style={styles.lengthHint}>
+                You&apos;ll enter {length} digits each time you unlock.
+              </Text>
+            )}
           </View>
 
-          <Text style={styles.title}>{isConfirm ? 'Confirm your PIN' : 'Choose a PIN'}</Text>
-          <Text style={styles.subtitle}>
-            {isConfirm
-              ? 'Enter the same PIN again to confirm it.'
-              : 'Your PIN is used to unlock TapBudget. Keep it private.'}
-          </Text>
-
-          {!isConfirm && (
-            <View style={styles.lengthSelector}>
-              {LENGTH_OPTIONS.map((option) => (
-                <TouchableOpacity
-                  key={option}
-                  style={[styles.lengthOption, length === option && styles.lengthOptionActive]}
-                  onPress={() => handleLengthChange(option)}
-                  activeOpacity={0.7}
-                >
-                  <Text
-                    style={[
-                      styles.lengthOptionText,
-                      length === option && styles.lengthOptionTextActive,
-                    ]}
-                  >
-                    {option} digits
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          )}
-
-          {!isConfirm && (
-            <Text style={styles.lengthHint}>
-              You&apos;ll enter {length} digits each time you unlock.
-            </Text>
-          )}
-
-          <PinPad
-            key={`${step}-${length}`}
-            pinLength={length}
-            onComplete={handleComplete}
-            error={error}
-            disabled={saving}
-          />
+          <View style={styles.keypadWrap}>
+            <PinPad
+              key={`${step}-${length}`}
+              pinLength={length}
+              onComplete={handleComplete}
+              error={error}
+              disabled={saving}
+            />
+          </View>
         </Animated.View>
 
         <View style={styles.stepIndicator}>
@@ -156,22 +160,26 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    justifyContent: 'space-between',
   },
   body: {
     flex: 1,
     alignItems: 'center',
-    paddingTop: 16,
+    justifyContent: 'center',
     paddingHorizontal: 16,
+  },
+  header: {
+    alignItems: 'center',
   },
   iconBadge: {
     width: 76,
     height: 76,
     borderRadius: 24,
-    backgroundColor: 'rgba(13,148,136,0.12)',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(13,148,136,0.12)',
     shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.18,
@@ -190,8 +198,13 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     textAlign: 'center',
     lineHeight: 21,
-    marginBottom: 24,
+    marginBottom: 20,
     maxWidth: 320,
+  },
+  keypadWrap: {
+    marginTop: 36,
+    alignItems: 'center',
+    paddingHorizontal: 4,
   },
   lengthSelector: {
     flexDirection: 'row',
@@ -224,7 +237,6 @@ const styles = StyleSheet.create({
   lengthHint: {
     fontSize: 13,
     color: Colors.textSecondary,
-    marginBottom: 16,
   },
   stepIndicator: {
     flexDirection: 'row',

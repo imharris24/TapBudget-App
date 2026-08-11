@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
+import { View, Text, StyleSheet, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,6 +14,7 @@ const ChangePinScreen = () => {
   const { pinLength, onSecuritySettingsChanged } = useSecurity();
 
   const [step, setStep] = useState('verify');
+  const [currentPin, setCurrentPin] = useState('');
   const [newPin, setNewPin] = useState('');
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -47,11 +48,17 @@ const ChangePinScreen = () => {
         setError('Incorrect PIN. Please try again.');
         return;
       }
+      setCurrentPin(entered);
+      setNewPin('');
       transition('create');
       return;
     }
 
     if (step === 'create') {
+      if (entered === currentPin) {
+        setError('New PIN must be different from your current PIN.');
+        return;
+      }
       setNewPin(entered);
       transition('confirm');
       return;
@@ -87,7 +94,7 @@ const ChangePinScreen = () => {
   const getSubtitle = () => {
     if (isVerify) return 'Verify your identity before changing the PIN.';
     if (isConfirm) return 'Enter the new PIN again to confirm it.';
-    return `Your new PIN will have ${pinLength} digits.`;
+    return `Choose ${pinLength} digits different from your current PIN.`;
   };
 
   return (
@@ -96,24 +103,28 @@ const ChangePinScreen = () => {
 
       <View style={styles.content}>
         <Animated.View style={[styles.body, { opacity: fadeAnim }]}>
-          <View style={styles.iconBadge}>
-            <Ionicons
-              name={isVerify ? 'lock-closed' : 'key'}
-              size={36}
-              color={Colors.primary}
-            />
+          <View style={styles.header}>
+            <View style={styles.iconBadge}>
+              <Ionicons
+                name={isVerify ? 'lock-closed' : 'key'}
+                size={36}
+                color={Colors.primary}
+              />
+            </View>
+
+            <Text style={styles.title}>{getTitle()}</Text>
+            <Text style={styles.subtitle}>{getSubtitle()}</Text>
           </View>
 
-          <Text style={styles.title}>{getTitle()}</Text>
-          <Text style={styles.subtitle}>{getSubtitle()}</Text>
-
-          <PinPad
-            key={`${step}-${pinLength}`}
-            pinLength={pinLength}
-            onComplete={handleComplete}
-            error={error}
-            disabled={saving}
-          />
+          <View style={styles.keypadWrap}>
+            <PinPad
+              key={`${step}-${pinLength}`}
+              pinLength={pinLength}
+              onComplete={handleComplete}
+              error={error}
+              disabled={saving}
+            />
+          </View>
         </Animated.View>
 
         <View style={styles.stepIndicator}>
@@ -139,22 +150,26 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    justifyContent: 'space-between',
   },
   body: {
     flex: 1,
     alignItems: 'center',
-    paddingTop: 16,
+    justifyContent: 'center',
     paddingHorizontal: 16,
+  },
+  header: {
+    alignItems: 'center',
   },
   iconBadge: {
     width: 76,
     height: 76,
     borderRadius: 24,
-    backgroundColor: 'rgba(13,148,136,0.12)',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(13,148,136,0.12)',
     shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.18,
@@ -173,8 +188,12 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     textAlign: 'center',
     lineHeight: 21,
-    marginBottom: 32,
     maxWidth: 320,
+  },
+  keypadWrap: {
+    marginTop: 36,
+    alignItems: 'center',
+    paddingHorizontal: 4,
   },
   stepIndicator: {
     flexDirection: 'row',

@@ -151,8 +151,11 @@ const SecurityLock = () => {
         ]}
       >
         <Animated.View style={[styles.hero, { transform: [{ translateX: shakeRef }] }]}>
-          <View style={styles.iconBadge}>
-            <Ionicons name="shield-checkmark" size={44} color={Colors.primary} />
+          <View style={styles.heroWrap}>
+            <View style={styles.heroGlow} />
+            <View style={styles.iconBadge}>
+              <Ionicons name="shield-checkmark" size={40} color={Colors.primary} />
+            </View>
           </View>
           <Text style={styles.appName}>TapBudget</Text>
           <Text style={styles.subtitle}>
@@ -162,16 +165,18 @@ const SecurityLock = () => {
           </Text>
         </Animated.View>
 
-        <PinPad
-          pinLength={pinLength}
-          onComplete={handleComplete}
-          error={lockedOut ? null : error}
-          disabled={lockedOut || verifying}
-          biometricEnabled={biometricOn}
-          biometricLabel={biometricLabel}
-          onBiometricPress={handleBiometric}
-          onForgotPress={lockedOut ? undefined : handleForgot}
-        />
+        <View style={styles.keypadWrap}>
+          <PinPad
+            pinLength={pinLength}
+            onComplete={handleComplete}
+            error={lockedOut ? null : error}
+            disabled={lockedOut || verifying}
+            biometricEnabled={biometricOn}
+            biometricLabel={biometricLabel}
+            onBiometricPress={handleBiometric}
+            onForgotPress={lockedOut ? undefined : handleForgot}
+          />
+        </View>
       </Animated.View>
     </SafeAreaView>
   );
@@ -186,34 +191,52 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 56,
+    justifyContent: 'center',
     paddingHorizontal: 16,
+    paddingVertical: 24,
   },
   hero: {
     alignItems: 'center',
-    marginTop: 40,
   },
-  iconBadge: {
-    width: 96,
-    height: 96,
-    borderRadius: 32,
-    backgroundColor: 'rgba(13,148,136,0.12)',
+  heroWrap: {
+    width: 140,
+    height: 140,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 20,
+    marginBottom: 16,
+  },
+  heroGlow: {
+    position: 'absolute',
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: 'rgba(13,148,136,0.1)',
+  },
+  iconBadge: {
+    width: 88,
+    height: 88,
+    borderRadius: 28,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(13,148,136,0.12)',
     shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.2,
     shadowRadius: 12,
     elevation: 5,
   },
+  keypadWrap: {
+    marginTop: 32,
+    alignItems: 'center',
+  },
   appName: {
-    fontSize: 26,
+    fontSize: 24,
     fontWeight: '800',
     color: Colors.textPrimary,
     letterSpacing: -0.5,
-    marginBottom: 8,
+    marginBottom: 6,
   },
   subtitle: {
     fontSize: 15,

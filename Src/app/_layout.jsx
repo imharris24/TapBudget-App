@@ -23,6 +23,7 @@ export default function RootLayout() {
             <Stack.Screen name="screens/TransactionDetailScreen" options={{ headerShown: false }} />
             <Stack.Screen name="screens/PinSetupScreen" options={{ headerShown: false }} />
             <Stack.Screen name="screens/ChangePinScreen" options={{ headerShown: false }} />
+            <Stack.Screen name="screens/VerifyPinScreen" options={{ headerShown: false }} />
             <Stack.Screen name="screens/SecuritySetupScreen" options={{ headerShown: false }} />
             <Stack.Screen name="screens/AIAnalysisScreen" options={{ headerShown: false }} />
           </Stack>

@@ -63,20 +63,20 @@ TapBudget solves this with:
 ## Features
 
 ### MVP (Phase 1)
-- [ ] **One-tap expense entry** - Amount, category, done
+- [x] **One-tap expense entry** - Amount, category, done
 - [ ] **Visual budget tracking** - Progress bars, color-coded status
-- [ ] **Smart categorization** - Custom categories with icons
+- [x] **Smart categorization** - Custom categories with icons
 - [ ] **Recurring transactions** - Bills, subscriptions, salaries
 - [ ] **Savings goals** - Visual progress, milestone celebrations
-- [ ] **Transaction history** - Searchable, filterable list
-- [ ] **Biometric lock** - Fingerprint/face ID security
+- [x] **Transaction history** - Searchable, filterable list
+- [x] **Biometric lock** - Fingerprint/face ID security
 - [ ] **Data export** - CSV export for user control
 - [ ] **Dark mode** - Full theme support
 - [x] **Offline-first** - Works without internet
 
 ### Phase 2 (Post-Launch)
 - [ ] **Ad integration** - Google AdMob (banner ads only, non-intrusive)
-- [ ] **Basic analytics** - Spending insights, monthly reports
+- [x] **Basic analytics** - Spending insights, monthly reports
 - [ ] **Budget templates** - Quick-start budgets (50/30/20 rule, etc.)
 - [ ] **Widget support** - Home screen quick-add widget
 - [ ] **Backup/restore** - Local file backup
@@ -129,11 +129,11 @@ Stylized finger tapping a circular coin, or abstract concentric circles (tap tar
 - [x] Project setup (Expo + Gluestack + navigation)
 - [x] Database schema design (SQLite)
 - [x] Core UI components (Button, Card, Input, AmountDisplay)
-- [ ] Expense entry flow (one-tap philosophy)
+- [x] Expense entry flow (one-tap philosophy)
 - [ ] Budget creation and tracking
-- [ ] Transaction history with FlatList
+- [x] Transaction history with FlatList
 - [ ] Dark mode implementation
-- [ ] Biometric authentication
+- [x] Biometric authentication
 - [ ] CSV export functionality
 - [ ] Beta testing (friends & family)
 

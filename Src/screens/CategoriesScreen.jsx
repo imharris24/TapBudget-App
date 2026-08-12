@@ -6,6 +6,7 @@ import Colors from '../constants/colors';
 import PageHeader from '../components/PageHeader';
 import { getCategoriesByType, getCategories } from '../data/categoriesStore';
 import { getCurrency, CURRENCIES } from '../utils/database';
+import useReloadOnActive from '../utils/useReloadOnActive';
 
 const formatAmount = (amount, symbol) => {
   return `${symbol}${Math.abs(amount).toLocaleString('en-US', { minimumFractionDigits: 0 })}`;
@@ -91,6 +92,8 @@ const CategoriesScreen = () => {
     setIncomeCount(all.filter(c => c.type === 'income').length);
     setCategories(all.filter(c => c.type === activeTab));
   };
+
+  useReloadOnActive(loadData);
 
   const currentCategories = categories;
 

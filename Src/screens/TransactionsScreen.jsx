@@ -8,6 +8,7 @@ import PageHeader from '../components/PageHeader';
 import TransactionItem from '../components/TransactionItem';
 import { getTransactions, getMonthSummary, getCurrency, CURRENCIES, getAccounts } from '../utils/database';
 import { getCurrentMonthKey, getMonthLabel, formatDateLabel, shiftMonth } from '../utils/dateUtils';
+import useReloadOnActive from '../utils/useReloadOnActive';
 
 const formatAmount = (amount, symbol) => {
   const isNegative = amount < 0;
@@ -57,6 +58,8 @@ const TransactionsScreen = () => {
     setMonthSummary(summary);
     setAccounts(accs);
   };
+
+  useReloadOnActive(loadData);
 
   const filtered = useMemo(() => {
     let list = transactions;

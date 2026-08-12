@@ -7,6 +7,7 @@ import Colors from '../constants/colors';
 import PageHeader from '../components/PageHeader';
 import { getTransactionById, deleteTransaction, getCurrency, CURRENCIES } from '../utils/database';
 import { formatFullDate } from '../utils/dateUtils';
+import useReloadOnActive from '../utils/useReloadOnActive';
 
 const TRANSFER_COLOR = '#0D9488';
 
@@ -46,6 +47,8 @@ const TransactionDetailScreen = () => {
       setTransaction(txn);
     }
   };
+
+  useReloadOnActive(loadTransaction);
 
   const handleEdit = () => {
     router.push({

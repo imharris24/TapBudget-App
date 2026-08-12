@@ -8,6 +8,7 @@ import Colors from '../constants/colors';
 import PageHeader from '../components/PageHeader';
 import { getAccountById, deleteAccount as deleteAccountDB, getCurrency, CURRENCIES, getTransactions } from '../utils/database';
 import TransactionItem from '../components/TransactionItem';
+import useReloadOnActive from '../utils/useReloadOnActive';
 
 const darkenColor = (hex, amount = 30) => {
   const col = hex.replace('#', '');
@@ -53,6 +54,8 @@ const AccountDetailScreen = () => {
       setTransactions(txns);
     }
   };
+
+  useReloadOnActive(loadAccount);
 
   const handleTransactionPress = (transaction) => {
     router.push({ pathname: '/screens/TransactionDetailScreen', params: { id: transaction.id } });

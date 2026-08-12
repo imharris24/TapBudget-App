@@ -1,15 +1,16 @@
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform, Alert, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState, useEffect, useRef } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '../constants/colors';
 import { getCurrency, setCurrency, CURRENCIES, getReminderSettings, setReminderSettings } from '../utils/database';
-import { restoreDefaultCategories, deleteDefaultCategories } from '../data/categoriesStore';
-import { requestPermissions, scheduleReminder, cancelReminder } from '../utils/notifications';
+import { requestPermissions, scheduleReminder, cancelReminder, openBatteryOptimizationSettings, openExactAlarmSettings, registerReminderBackgroundSync, unregisterReminderBackgroundSync } from '../utils/notifications';
 import PageHeader from '../components/PageHeader';
 import { useSecurity } from '../context/SecurityContext';
+import useReloadOnActive from '../utils/useReloadOnActive';
 import {
   isBiometricAvailable,
   authenticateBiometric,
@@ -135,6 +136,8 @@ const SettingsScreen = () => {
     }
   };
 
+  useReloadOnActive(loadSettings);
+
   const handleCurrencySelect = async (currencyCode) => {
     try {
       await setCurrency(currencyCode);
@@ -177,11 +180,38 @@ const SettingsScreen = () => {
       }
       setReminderEnabled(true);
       await setReminderSettings({ enabled: true, hour: reminderHour, minute: reminderMinute, days: reminderDays });
-      await scheduleReminder(reminderHour, reminderMinute, reminderDays);
+      const scheduled = await scheduleReminder(reminderHour, reminderMinute, reminderDays);
+      if (!scheduled) {
+        setReminderEnabled(false);
+        Alert.alert(
+          'Reminder Disabled',
+          'TapBudget could not schedule reminders. Please make sure notifications are enabled for TapBudget in your device settings, then try again.'
+        );
+        return;
+      }
+      await registerReminderBackgroundSync();
+      if (Platform.OS === 'android') {
+        try {
+          const shown = await AsyncStorage.getItem('batteryGuidanceShown');
+          if (shown !== 'true') {
+            await AsyncStorage.setItem('batteryGuidanceShown', 'true');
+            Alert.alert(
+              'Background Reminders',
+              'TapBudget now runs a background service that keeps reminders active even when the app is closed — you will see a persistent "TapBudget Reminders" notification while this is on.\n\nFor extra reliability, allow exact alarms (Alarms & reminders access) and disable battery optimization / auto-hibernation for TapBudget.',
+              [
+                { text: 'Not Now', style: 'cancel' },
+                { text: 'Allow Exact Alarms', onPress: () => openExactAlarmSettings() },
+                { text: 'Battery Settings', onPress: () => openBatteryOptimizationSettings() },
+              ]
+            );
+          }
+        } catch (_) {}
+      }
     } else {
       setReminderEnabled(false);
       await setReminderSettings({ enabled: false, hour: reminderHour, minute: reminderMinute, days: reminderDays });
       await cancelReminder();
+      await unregisterReminderBackgroundSync();
     }
   };
 
@@ -312,65 +342,6 @@ const SettingsScreen = () => {
             value={getCurrencyDisplay()}
             showChevron
             onPress={() => { setShowCurrencyModal(true); setSearchQuery(''); }}
-          />
-        </View>
-
-        {/* Category Management Section */}
-        <Text style={styles.sectionTitle}>Category Management</Text>
-        <View style={styles.sectionCard}>
-          <SettingItem
-            icon="pricetag-outline"
-            title="Manage Categories"
-            description="Organize income & expense categories"
-            showChevron
-            onPress={() => router.push('/screens/CategoriesScreen')}
-          />
-          <View style={styles.divider} />
-          <SettingItem
-            icon="refresh-outline"
-            title="Restore Default Categories"
-            description="Add missing default categories back"
-            showChevron
-            onPress={() => {
-              Alert.alert(
-                'Restore Default Categories',
-                'This will add any default categories that are missing. Your existing categories will not be affected.',
-                [
-                  { text: 'Cancel', style: 'cancel' },
-                  {
-                    text: 'Restore',
-                    onPress: async () => {
-                      const count = await restoreDefaultCategories();
-                      Alert.alert('Restored', `${count} default categor${count === 1 ? 'y' : 'ies'} added.`);
-                    },
-                  },
-                ]
-              );
-            }}
-          />
-          <View style={styles.divider} />
-          <SettingItem
-            icon="trash-outline"
-            title="Delete Default Categories"
-            description="Remove unedited default categories only"
-            showChevron
-            onPress={() => {
-              Alert.alert(
-                'Delete Default Categories',
-                'This will remove default categories that you haven\'t modified. Edited or custom categories will be kept.',
-                [
-                  { text: 'Cancel', style: 'cancel' },
-                  {
-                    text: 'Delete',
-                    style: 'destructive',
-                    onPress: async () => {
-                      const count = await deleteDefaultCategories();
-                      Alert.alert('Deleted', `${count} default categor${count === 1 ? 'y' : 'ies'} removed.`);
-                    },
-                  },
-                ]
-              );
-            }}
           />
         </View>
 

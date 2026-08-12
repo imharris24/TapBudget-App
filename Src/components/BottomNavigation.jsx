@@ -11,8 +11,9 @@ const BottomNavigation = ({ activeTab, onTabPress }) => {
   const tabs = [
     { id: 'transactions', label: 'Transactions', icon: 'list-outline', iconActive: 'list' },
     { id: 'accounts',     label: 'Accounts',     icon: 'wallet-outline', iconActive: 'wallet' },
-    { id: 'stats',        label: 'Stats',         icon: 'bar-chart-outline', iconActive: 'bar-chart' },
-    { id: 'settings',     label: 'Settings',      icon: 'settings-outline', iconActive: 'settings' },
+    { id: 'budget',       label: 'Budget',       icon: 'pie-chart-outline', iconActive: 'pie-chart' },
+    { id: 'stats',        label: 'Stats',        icon: 'bar-chart-outline', iconActive: 'bar-chart' },
+    { id: 'settings',     label: 'Settings',     icon: 'settings-outline', iconActive: 'settings' },
   ];
   
   // Initialize animated values for each tab immediately

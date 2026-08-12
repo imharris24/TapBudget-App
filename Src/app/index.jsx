@@ -6,6 +6,7 @@ import Colors from '../constants/colors';
 import BottomNavigation from '../components/BottomNavigation';
 import TransactionsScreen from '../screens/TransactionsScreen';
 import AccountsScreen from '../screens/AccountsScreen';
+import BudgetScreen from '../screens/BudgetScreen';
 import StatsScreen from '../screens/StatsScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 
@@ -36,6 +37,8 @@ const Home = () => {
                 return <TransactionsScreen />;
             case 'accounts':
                 return <AccountsScreen />;
+            case 'budget':
+                return <BudgetScreen />;
             case 'stats':
                 return <StatsScreen />;
             case 'settings':

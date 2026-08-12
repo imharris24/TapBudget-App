@@ -11,6 +11,7 @@ import BarChart from '../components/charts/BarChart';
 import LineChart from '../components/charts/LineChart';
 import { getTransactions, getAccounts, getCategories, getCurrency, CURRENCIES } from '../utils/database';
 import { getTodayISO } from '../utils/dateUtils';
+import useReloadOnActive from '../utils/useReloadOnActive';
 import {
   formatMoney,
   shortNumber,
@@ -114,6 +115,8 @@ const StatsScreen = () => {
     }
   };
 
+  useReloadOnActive(loadData);
+
   const stats = useMemo(() => {
     const currentRange = getPeriodRange(period);
     return {
@@ -184,6 +187,32 @@ const StatsScreen = () => {
           </View>
         ) : (
           <>
+            {/* AI Analysis CTA */}
+            <TouchableOpacity
+              style={styles.aiCardWrap}
+              onPress={() => router.push('/screens/AIAnalysisScreen')}
+              activeOpacity={0.9}
+            >
+              <LinearGradient
+                colors={['#6366F1', '#8B5CF6']}
+                style={styles.aiCard}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+              >
+                <View style={styles.aiIcon}>
+                  <Ionicons name="sparkles" size={26} color="#FFFFFF" />
+                </View>
+                <View style={styles.aiTextWrap}>
+                  <Text style={styles.aiTitle}>AI Analysis</Text>
+                  <Text style={styles.aiSubtitle}>Get personalized insights, trends and smart recommendations from your data.</Text>
+                </View>
+                <View style={styles.aiButton}>
+                  <Text style={styles.aiButtonText}>Analyze</Text>
+                  <Ionicons name="arrow-forward" size={16} color="#8B5CF6" />
+                </View>
+              </LinearGradient>
+            </TouchableOpacity>
+
             {/* Overview */}
             <LinearGradient
               colors={['#14B8A6', '#0D9488']}
@@ -211,70 +240,40 @@ const StatsScreen = () => {
                   <Text style={styles.overviewColLabel}>EXPENSES</Text>
                   <Text style={styles.overviewExpense} numberOfLines={1}>{fmt(stats.scopedTotals.expense)}</Text>
                 </View>
-                <View style={styles.overviewDivider} />
-                <View style={styles.overviewCol}>
-                  <Text style={styles.overviewColLabel}>TRANSACTIONS</Text>
-                  <Text style={styles.overviewIncome} numberOfLines={1}>{stats.scopedTotals.count}</Text>
-                </View>
               </View>
             </LinearGradient>
 
             {/* Highlights */}
-            <View style={styles.miniStatsRow}>
-              <MiniStat
-                label="Transactions"
-                value={String(stats.scopedTotals.count)}
-                icon="receipt-outline"
-                color="#3B82F6"
-              />
-              <MiniStat
-                label="Avg Transaction"
-                value={fmt(stats.averages.avgTransaction)}
-                icon="swap-horizontal-outline"
-                color="#0D9488"
-              />
-              <MiniStat
-                label="Avg / Day"
-                value={fmt(stats.averages.avgDailyExpense)}
-                icon="calendar-outline"
-                color="#F59E0B"
-              />
-              <MiniStat
-                label="Top Category"
-                value={stats.expenseBreakdown[0]?.name || '—'}
-                icon="pricetag-outline"
-                color="#8B5CF6"
-              />
+            <View style={styles.miniStatsGrid}>
+              <View style={styles.miniStatsRow}>
+                <MiniStat
+                  label="Transactions"
+                  value={String(stats.scopedTotals.count)}
+                  icon="receipt-outline"
+                  color="#3B82F6"
+                />
+                <MiniStat
+                  label="Avg Transaction"
+                  value={fmt(stats.averages.avgTransaction)}
+                  icon="swap-horizontal-outline"
+                  color="#0D9488"
+                />
+              </View>
+              <View style={styles.miniStatsRow}>
+                <MiniStat
+                  label="Avg / Day"
+                  value={fmt(stats.averages.avgDailyExpense)}
+                  icon="calendar-outline"
+                  color="#F59E0B"
+                />
+                <MiniStat
+                  label="Top Category"
+                  value={stats.expenseBreakdown[0]?.name || '—'}
+                  icon="pricetag-outline"
+                  color="#8B5CF6"
+                />
+              </View>
             </View>
-
-            {/* Trends */}
-            <SectionCard title="Recent Trends" subtitle="Income vs expenses, last 6 months" icon="trending-up-outline">
-              {stats.trends.length > 1 ? (
-                <>
-                  <LineChart
-                    width={chartWidth}
-                    height={190}
-                    yLabelFormatter={symbolFormatter}
-                    lines={[
-                      { data: stats.trends.map((m) => ({ label: m.label, value: m.income })), color: '#10B981' },
-                      { data: stats.trends.map((m) => ({ label: m.label, value: m.expense })), color: '#EF4444' },
-                    ]}
-                  />
-                  <View style={styles.legendInline}>
-                    <View style={styles.legendInlineItem}>
-                      <View style={[styles.legendInlineDot, { backgroundColor: '#10B981' }]} />
-                      <Text style={styles.legendInlineText}>Income</Text>
-                    </View>
-                    <View style={styles.legendInlineItem}>
-                      <View style={[styles.legendInlineDot, { backgroundColor: '#EF4444' }]} />
-                      <Text style={styles.legendInlineText}>Expenses</Text>
-                    </View>
-                  </View>
-                </>
-              ) : (
-                <Text style={styles.emptyInline}>Not enough data yet.</Text>
-              )}
-            </SectionCard>
 
             {/* Spending by Category */}
             <SectionCard title="Spending by Category" subtitle={`Top expense categories · ${activePeriods.find((p) => p.value === period)?.label}`} icon="pie-chart-outline">
@@ -325,23 +324,66 @@ const StatsScreen = () => {
               </SectionCard>
             )}
 
-            {/* Subcategories */}
-            {stats.subcategoryBreakdown.length > 0 && (
-              <SectionCard title="Top Subcategories" subtitle="Where expenses concentrate" icon="layers-outline">
-                <View style={styles.progressList}>
-                  {stats.subcategoryBreakdown.map((e) => (
-                    <ProgressRow
-                      key={e.name}
-                      color={e.color}
-                      name={e.name}
-                      amount={fmt(e.total)}
-                      percent={e.percent}
-                      rightText={`${e.percent.toFixed(0)}% · ${fmt(e.total)}`}
-                    />
-                  ))}
-                </View>
-              </SectionCard>
-            )}
+            {/* Top Expenses */}
+            <SectionCard title="Largest Expenses" subtitle="Biggest outgoing transactions" icon="arrow-down-circle-outline">
+              {stats.topExpenses.length ? (
+                stats.topExpenses.map((t) => (
+                  <TransactionItem
+                    key={t.id}
+                    transaction={t}
+                    currencySymbol={currencySymbol}
+                    onPress={() => router.push({ pathname: '/screens/TransactionDetailScreen', params: { id: t.id } })}
+                  />
+                ))
+              ) : (
+                <Text style={styles.emptyInline}>No expenses in this period.</Text>
+              )}
+            </SectionCard>
+
+            {/* Top Income */}
+            <SectionCard title="Largest Income" subtitle="Biggest incoming transactions" icon="arrow-up-circle-outline">
+              {stats.topIncome.length ? (
+                stats.topIncome.map((t) => (
+                  <TransactionItem
+                    key={t.id}
+                    transaction={t}
+                    currencySymbol={currencySymbol}
+                    onPress={() => router.push({ pathname: '/screens/TransactionDetailScreen', params: { id: t.id } })}
+                  />
+                ))
+              ) : (
+                <Text style={styles.emptyInline}>No income in this period.</Text>
+              )}
+            </SectionCard>
+
+            {/* Trends */}
+            <SectionCard title="Recent Trends" subtitle="Income vs expenses, last 6 months" icon="trending-up-outline">
+              {stats.trends.length > 1 ? (
+                <>
+                  <LineChart
+                    width={chartWidth}
+                    height={190}
+                    yLabelFormatter={symbolFormatter}
+                    lines={[
+                      { data: stats.trends.map((m) => ({ label: m.label, value: m.income })), color: '#10B981' },
+                      { data: stats.trends.map((m) => ({ label: m.label, value: m.expense })), color: '#EF4444' },
+                    ]}
+                  />
+                  <View style={styles.legendInline}>
+                    <View style={styles.legendInlineItem}>
+                      <View style={[styles.legendInlineDot, { backgroundColor: '#10B981' }]} />
+                      <Text style={styles.legendInlineText}>Income</Text>
+                    </View>
+                    <View style={styles.legendInlineItem}>
+                      <View style={[styles.legendInlineDot, { backgroundColor: '#EF4444' }]} />
+                      <Text style={styles.legendInlineText}>Expenses</Text>
+                    </View>
+                  </View>
+                </>
+              ) : (
+                <Text style={styles.emptyInline}>Not enough data yet.</Text>
+              )}
+            </SectionCard>
 
             {/* Daily Spending */}
             <SectionCard title="Daily Spending" subtitle="Last 30 days" icon="calendar-outline">
@@ -363,6 +405,24 @@ const StatsScreen = () => {
                 formatValue={(v) => (v > 0 ? shortNumber(v) : '')}
               />
             </SectionCard>
+
+            {/* Subcategories */}
+            {stats.subcategoryBreakdown.length > 0 && (
+              <SectionCard title="Top Subcategories" subtitle="Where expenses concentrate" icon="layers-outline">
+                <View style={styles.progressList}>
+                  {stats.subcategoryBreakdown.map((e) => (
+                    <ProgressRow
+                      key={e.name}
+                      color={e.color}
+                      name={e.name}
+                      amount={fmt(e.total)}
+                      percent={e.percent}
+                      rightText={`${e.percent.toFixed(0)}% · ${fmt(e.total)}`}
+                    />
+                  ))}
+                </View>
+              </SectionCard>
+            )}
 
             {/* Budgets */}
             {stats.budgets.length > 0 && (
@@ -407,64 +467,6 @@ const StatsScreen = () => {
                 </View>
               </SectionCard>
             )}
-
-            {/* Top Expenses */}
-            <SectionCard title="Largest Expenses" subtitle="Biggest outgoing transactions" icon="arrow-down-circle-outline">
-              {stats.topExpenses.length ? (
-                stats.topExpenses.map((t) => (
-                  <TransactionItem
-                    key={t.id}
-                    transaction={t}
-                    currencySymbol={currencySymbol}
-                    onPress={() => router.push({ pathname: '/screens/TransactionDetailScreen', params: { id: t.id } })}
-                  />
-                ))
-              ) : (
-                <Text style={styles.emptyInline}>No expenses in this period.</Text>
-              )}
-            </SectionCard>
-
-            {/* Top Income */}
-            <SectionCard title="Largest Income" subtitle="Biggest incoming transactions" icon="arrow-up-circle-outline">
-              {stats.topIncome.length ? (
-                stats.topIncome.map((t) => (
-                  <TransactionItem
-                    key={t.id}
-                    transaction={t}
-                    currencySymbol={currencySymbol}
-                    onPress={() => router.push({ pathname: '/screens/TransactionDetailScreen', params: { id: t.id } })}
-                  />
-                ))
-              ) : (
-                <Text style={styles.emptyInline}>No income in this period.</Text>
-              )}
-            </SectionCard>
-
-            {/* AI Analysis CTA */}
-            <TouchableOpacity
-              style={styles.aiCardWrap}
-              onPress={() => router.push('/screens/AIAnalysisScreen')}
-              activeOpacity={0.9}
-            >
-              <LinearGradient
-                colors={['#6366F1', '#8B5CF6']}
-                style={styles.aiCard}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-              >
-                <View style={styles.aiIcon}>
-                  <Ionicons name="sparkles" size={26} color="#FFFFFF" />
-                </View>
-                <View style={styles.aiTextWrap}>
-                  <Text style={styles.aiTitle}>AI Analysis</Text>
-                  <Text style={styles.aiSubtitle}>Get personalized insights, trends and smart recommendations from your data.</Text>
-                </View>
-                <View style={styles.aiButton}>
-                  <Text style={styles.aiButtonText}>Analyze</Text>
-                  <Ionicons name="arrow-forward" size={16} color="#8B5CF6" />
-                </View>
-              </LinearGradient>
-            </TouchableOpacity>
           </>
         )}
       </ScrollView>
@@ -596,10 +598,13 @@ const styles = StyleSheet.create({
   },
 
   // Mini stats
+  miniStatsGrid: {
+    marginBottom: 16,
+  },
   miniStatsRow: {
     flexDirection: 'row',
     gap: 10,
-    marginBottom: 16,
+    marginBottom: 10,
   },
   miniStat: {
     flex: 1,
@@ -855,7 +860,7 @@ const styles = StyleSheet.create({
 
   // AI CTA
   aiCardWrap: {
-    marginTop: 4,
+    marginBottom: 16,
   },
   aiCard: {
     borderRadius: 16,

@@ -31,26 +31,30 @@ export const shortNumber = (v) => {
 
 export const getPeriods = () => [
   { value: 'all', label: 'All Time' },
-  { value: '1m', label: '1 Month' },
-  { value: '3m', label: '3 Months' },
-  { value: '6m', label: '6 Months' },
-  { value: '12m', label: '12 Months' },
+  { value: 'week', label: 'This Week' },
+  { value: 'month', label: 'This Month' },
+  { value: 'year', label: 'This Year' },
 ];
 
 export const getPeriodRange = (period) => {
   const today = new Date();
   const end = toISODate(today);
   let start = null;
-  if (period === '1m') start = toISODate(new Date(today.getFullYear(), today.getMonth(), 1));
-  else if (period === '3m') start = toISODate(new Date(today.getFullYear(), today.getMonth() - 2, 1));
-  else if (period === '6m') start = toISODate(new Date(today.getFullYear(), today.getMonth() - 5, 1));
-  else if (period === '12m') start = toISODate(new Date(today.getFullYear(), today.getMonth() - 11, 1));
+  if (period === 'week') {
+    const day = today.getDay();
+    const mondayOffset = day === 0 ? -6 : 1 - day;
+    start = toISODate(new Date(today.getFullYear(), today.getMonth(), today.getDate() + mondayOffset));
+  } else if (period === 'month') {
+    start = toISODate(new Date(today.getFullYear(), today.getMonth(), 1));
+  } else if (period === 'year') {
+    start = toISODate(new Date(today.getFullYear(), 0, 1));
+  }
   return { start, end };
 };
 
 export const getPeriodMonths = (period, range, transactions) => {
   if (period !== 'all') {
-    return { '1m': 1, '3m': 3, '6m': 6, '12m': 12 }[period] || 6;
+    return { week: 1, month: 1, year: 12 }[period] || 1;
   }
   const dates = transactions.map((t) => t.date).filter(Boolean);
   if (!dates.length) return 1;

@@ -7,6 +7,7 @@ import Colors from '../../constants/colors';
 import PageHeader from '../../components/PageHeader';
 import DonutChart from '../../components/charts/DonutChart';
 import { getTransactions, getAccounts, getCategories, getCurrency, CURRENCIES } from '../../utils/database';
+import useReloadOnActive from '../../utils/useReloadOnActive';
 import { analyzeFinances, getPeriodRange, formatMoney } from '../../utils/statsEngine';
 
 const ANALYSIS_STEPS = [
@@ -99,6 +100,8 @@ const AIAnalysisScreen = () => {
       setCategories(cats);
     } catch (_) {}
   };
+
+  useReloadOnActive(loadData);
 
   const analysis = useMemo(
     () => analyzeFinances({ transactions, accounts, categories, range: getPeriodRange('all') }),

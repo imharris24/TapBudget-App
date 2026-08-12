@@ -7,6 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import PageHeader from '../components/PageHeader';
 import { getAccounts, getCurrency, CURRENCIES } from '../utils/database';
 import accountTypes from '../data/accountTypes.json';
+import useReloadOnActive from '../utils/useReloadOnActive';
 
 const formatAmount = (amount, symbol) => {
   const isNegative = amount < 0;
@@ -85,6 +86,8 @@ const AccountsScreen = () => {
     setCurrencySymbol(cur?.symbol || '$');
     setAccounts(data);
   };
+
+  useReloadOnActive(loadData);
 
   const groupedAccounts = accountTypes.reduce((acc, type) => {
     const filtered = accounts.filter(a => a.type === type);

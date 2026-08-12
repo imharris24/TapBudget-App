@@ -5,11 +5,25 @@ import DEFAULT_CATEGORIES from '../data/dummyCategories.json';
 const DB_NAME = 'tapbudget.db';
 
 let db = null;
+let opening = null;
+
+export const closeDatabase = async () => {
+  try {
+    if (db) {
+      await db.closeAsync();
+    }
+  } catch (_) {}
+  db = null;
+  opening = null;
+};
 
 export const getDatabase = async () => {
   if (db) return db;
-  
-  db = await SQLite.openDatabaseAsync(DB_NAME);
+  // Guard against concurrent opens racing to create the connection.
+  if (opening) return opening;
+
+  opening = (async () => {
+    db = await SQLite.openDatabaseAsync(DB_NAME);
   
   await db.execAsync(`
     PRAGMA journal_mode = WAL;
@@ -92,6 +106,28 @@ export const getDatabase = async () => {
   await seedDefaultCategories(db);
 
   return db;
+  })();
+  return opening;
+};
+
+const isClosedConnectionError = (error) => {
+  const message = error && (error.message || String(error));
+  return /closed|not open/i.test(message);
+};
+
+const withDatabase = async (task) => {
+  try {
+    const database = await getDatabase();
+    return await task(database);
+  } catch (error) {
+    // The connection can be closed while the app is suspended in the
+    // background (Android kills/recreates the native context). Queries then
+    // fail and screens would stay empty. Reopen the database and retry once.
+    if (!isClosedConnectionError(error)) throw error;
+    await closeDatabase();
+    const database = await getDatabase();
+    return await task(database);
+  }
 };
 
 const seedDefaultCategories = async (database) => {
@@ -116,168 +152,162 @@ const seedDefaultCategories = async (database) => {
   }
 };
 
-export const getAccounts = async () => {
-  const database = await getDatabase();
-  return await database.getAllAsync('SELECT * FROM accounts ORDER BY created_at DESC');
-};
+export const getAccounts = () =>
+  withDatabase((database) => database.getAllAsync('SELECT * FROM accounts ORDER BY created_at DESC'));
 
-export const getAccountById = async (id) => {
-  const database = await getDatabase();
-  return await database.getFirstAsync('SELECT * FROM accounts WHERE id = ?', [id]);
-};
+export const getAccountById = (id) =>
+  withDatabase((database) => database.getFirstAsync('SELECT * FROM accounts WHERE id = ?', [id]));
 
-export const saveAccount = async (accountData) => {
-  const database = await getDatabase();
-  const result = await database.runAsync(
-    `INSERT INTO accounts (name, balance, type, accent_color, icon, target_amount, bank, last_four, account_number)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
-      accountData.name,
-      accountData.balance || 0,
-      accountData.type || 'Checking',
-      accountData.accentColor || '#3B82F6',
-      accountData.icon || 'wallet-outline',
-      accountData.targetAmount || 0,
-      accountData.bank || '',
-      accountData.lastFour || '0000',
-      accountData.accountNumber || '',
-    ]
-  );
-  return result.lastInsertRowId;
-};
-
-export const updateAccount = async (id, accountData) => {
-  const database = await getDatabase();
-  await database.runAsync(
-    `UPDATE accounts SET name = ?, balance = ?, type = ?, accent_color = ?, icon = ?, target_amount = ?, bank = ?, last_four = ?, account_number = ?, updated_at = datetime('now')
-     WHERE id = ?`,
-    [
-      accountData.name,
-      accountData.balance || 0,
-      accountData.type || 'Checking',
-      accountData.accentColor || '#3B82F6',
-      accountData.icon || 'wallet-outline',
-      accountData.targetAmount || 0,
-      accountData.bank || '',
-      accountData.lastFour || '0000',
-      accountData.accountNumber || '',
-      id,
-    ]
-  );
-};
-
-export const deleteAccount = async (id) => {
-  const database = await getDatabase();
-  await database.runAsync('DELETE FROM accounts WHERE id = ?', [id]);
-};
-
-export const getCurrency = async () => {
-  const database = await getDatabase();
-  const result = await database.getFirstAsync(
-    'SELECT value FROM settings WHERE key = ?',
-    ['currency']
-  );
-  return result ? result.value : 'USD';
-};
-
-export const setCurrency = async (currency) => {
-  const database = await getDatabase();
-  await database.runAsync(
-    'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)',
-    ['currency', currency]
-  );
-};
-
-export const getOnboardingStatus = async () => {
-  const database = await getDatabase();
-  const result = await database.getFirstAsync(
-    'SELECT value FROM settings WHERE key = ?',
-    ['hasCompletedOnboarding']
-  );
-  return result ? result.value === 'true' : false;
-};
-
-export const setOnboardingStatus = async () => {
-  const database = await getDatabase();
-  await database.runAsync(
-    'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)',
-    ['hasCompletedOnboarding', 'true']
-  );
-};
-
-export const getCategories = async () => {
-  const database = await getDatabase();
-  const rows = await database.getAllAsync('SELECT * FROM categories ORDER BY type, name');
-  for (const row of rows) {
-    row.subcategories = await database.getAllAsync(
-      'SELECT * FROM subcategories WHERE category_id = ? ORDER BY id',
-      [row.id]
+export const saveAccount = (accountData) =>
+  withDatabase(async (database) => {
+    const result = await database.runAsync(
+      `INSERT INTO accounts (name, balance, type, accent_color, icon, target_amount, bank, last_four, account_number)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        accountData.name,
+        accountData.balance || 0,
+        accountData.type || 'Checking',
+        accountData.accentColor || '#3B82F6',
+        accountData.icon || 'wallet-outline',
+        accountData.targetAmount || 0,
+        accountData.bank || '',
+        accountData.lastFour || '0000',
+        accountData.accountNumber || '',
+      ]
     );
-  }
-  return rows;
-};
+    return result.lastInsertRowId;
+  });
+
+export const updateAccount = (id, accountData) =>
+  withDatabase((database) =>
+    database.runAsync(
+      `UPDATE accounts SET name = ?, balance = ?, type = ?, accent_color = ?, icon = ?, target_amount = ?, bank = ?, last_four = ?, account_number = ?, updated_at = datetime('now')
+       WHERE id = ?`,
+      [
+        accountData.name,
+        accountData.balance || 0,
+        accountData.type || 'Checking',
+        accountData.accentColor || '#3B82F6',
+        accountData.icon || 'wallet-outline',
+        accountData.targetAmount || 0,
+        accountData.bank || '',
+        accountData.lastFour || '0000',
+        accountData.accountNumber || '',
+        id,
+      ]
+    )
+  );
+
+export const deleteAccount = (id) =>
+  withDatabase((database) => database.runAsync('DELETE FROM accounts WHERE id = ?', [id]));
+
+export const getCurrency = () =>
+  withDatabase(async (database) => {
+    const result = await database.getFirstAsync(
+      'SELECT value FROM settings WHERE key = ?',
+      ['currency']
+    );
+    return result ? result.value : 'USD';
+  });
+
+export const setCurrency = (currency) =>
+  withDatabase((database) =>
+    database.runAsync(
+      'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)',
+      ['currency', currency]
+    )
+  );
+
+export const getOnboardingStatus = () =>
+  withDatabase(async (database) => {
+    const result = await database.getFirstAsync(
+      'SELECT value FROM settings WHERE key = ?',
+      ['hasCompletedOnboarding']
+    );
+    return result ? result.value === 'true' : false;
+  });
+
+export const setOnboardingStatus = () =>
+  withDatabase((database) =>
+    database.runAsync(
+      'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)',
+      ['hasCompletedOnboarding', 'true']
+    )
+  );
+
+export const getCategories = () =>
+  withDatabase(async (database) => {
+    const rows = await database.getAllAsync('SELECT * FROM categories ORDER BY type, name');
+    for (const row of rows) {
+      row.subcategories = await database.getAllAsync(
+        'SELECT * FROM subcategories WHERE category_id = ? ORDER BY id',
+        [row.id]
+      );
+    }
+    return rows;
+  });
 
 export const getCategoriesByType = async (type) => {
   const all = await getCategories();
   return all.filter(c => c.type === type);
 };
 
-export const getCategoryById = async (id) => {
-  const database = await getDatabase();
-  const category = await database.getFirstAsync('SELECT * FROM categories WHERE id = ?', [id]);
-  if (category) {
-    category.subcategories = await database.getAllAsync(
-      'SELECT * FROM subcategories WHERE category_id = ? ORDER BY id',
-      [id]
+export const getCategoryById = (id) =>
+  withDatabase(async (database) => {
+    const category = await database.getFirstAsync('SELECT * FROM categories WHERE id = ?', [id]);
+    if (category) {
+      category.subcategories = await database.getAllAsync(
+        'SELECT * FROM subcategories WHERE category_id = ? ORDER BY id',
+        [id]
+      );
+    }
+    return category;
+  });
+
+export const saveCategory = (data) =>
+  withDatabase(async (database) => {
+    const result = await database.runAsync(
+      `INSERT INTO categories (name, type, icon, accent_color, monthly_budget) VALUES (?, ?, ?, ?, ?)`,
+      [data.name, data.type, data.icon || 'ellipsis-horizontal-outline', data.accentColor || '#3B82F6', data.monthly_budget || 0]
     );
-  }
-  return category;
-};
+    const categoryId = result.lastInsertRowId;
 
-export const saveCategory = async (data) => {
-  const database = await getDatabase();
-  const result = await database.runAsync(
-    `INSERT INTO categories (name, type, icon, accent_color, monthly_budget) VALUES (?, ?, ?, ?, ?)`,
-    [data.name, data.type, data.icon || 'ellipsis-horizontal-outline', data.accentColor || '#3B82F6', data.monthly_budget || 0]
-  );
-  const categoryId = result.lastInsertRowId;
-
-  if (data.subcategories) {
-    for (const sub of data.subcategories) {
-      await database.runAsync(
-        `INSERT INTO subcategories (category_id, name, icon, monthly_budget) VALUES (?, ?, ?, ?)`,
-        [categoryId, sub.name, sub.icon || 'ellipsis-horizontal-outline', sub.monthly_budget || 0]
-      );
+    if (data.subcategories) {
+      for (const sub of data.subcategories) {
+        await database.runAsync(
+          `INSERT INTO subcategories (category_id, name, icon, monthly_budget) VALUES (?, ?, ?, ?)`,
+          [categoryId, sub.name, sub.icon || 'ellipsis-horizontal-outline', sub.monthly_budget || 0]
+        );
+      }
     }
-  }
 
-  return categoryId;
-};
+    return categoryId;
+  });
 
-export const updateCategory = async (id, data) => {
-  const database = await getDatabase();
-  await database.runAsync(
-    `UPDATE categories SET name = ?, type = ?, icon = ?, accent_color = ?, monthly_budget = ?, updated_at = datetime('now') WHERE id = ?`,
-    [data.name, data.type, data.icon || 'ellipsis-horizontal-outline', data.accentColor || '#3B82F6', data.monthly_budget || 0, id]
-  );
+export const updateCategory = (id, data) =>
+  withDatabase(async (database) => {
+    await database.runAsync(
+      `UPDATE categories SET name = ?, type = ?, icon = ?, accent_color = ?, monthly_budget = ?, updated_at = datetime('now') WHERE id = ?`,
+      [data.name, data.type, data.icon || 'ellipsis-horizontal-outline', data.accentColor || '#3B82F6', data.monthly_budget || 0, id]
+    );
 
-  await database.runAsync('DELETE FROM subcategories WHERE category_id = ?', [id]);
+    await database.runAsync('DELETE FROM subcategories WHERE category_id = ?', [id]);
 
-  if (data.subcategories) {
-    for (const sub of data.subcategories) {
-      await database.runAsync(
-        `INSERT INTO subcategories (category_id, name, icon, monthly_budget) VALUES (?, ?, ?, ?)`,
-        [id, sub.name, sub.icon || 'ellipsis-horizontal-outline', sub.monthly_budget || 0]
-      );
+    if (data.subcategories) {
+      for (const sub of data.subcategories) {
+        await database.runAsync(
+          `INSERT INTO subcategories (category_id, name, icon, monthly_budget) VALUES (?, ?, ?, ?)`,
+          [id, sub.name, sub.icon || 'ellipsis-horizontal-outline', sub.monthly_budget || 0]
+        );
+      }
     }
-  }
-};
+  });
 
-export const deleteCategory = async (id) => {
-  const database = await getDatabase();
-  await database.runAsync('DELETE FROM subcategories WHERE category_id = ?', [id]);
-  await database.runAsync('DELETE FROM categories WHERE id = ?', [id]);
-};
+export const deleteCategory = (id) =>
+  withDatabase(async (database) => {
+    await database.runAsync('DELETE FROM subcategories WHERE category_id = ?', [id]);
+    await database.runAsync('DELETE FROM categories WHERE id = ?', [id]);
+  });
 
 const TRANSACTION_SELECT = `
   SELECT t.*,
@@ -328,120 +358,120 @@ const transactionToImpact = (data) => ({
   to_account_id: data.to_account_id || data.toAccountId || null,
 });
 
-export const getTransactions = async (filters = {}) => {
-  const database = await getDatabase();
-  const conditions = [];
-  const params = [];
+export const getTransactions = (filters = {}) =>
+  withDatabase(async (database) => {
+    const conditions = [];
+    const params = [];
 
-  if (filters.accountId) {
-    conditions.push('(t.account_id = ? OR t.to_account_id = ?)');
-    params.push(filters.accountId, filters.accountId);
-  }
-  if (filters.type) {
-    conditions.push('t.type = ?');
-    params.push(filters.type);
-  }
-  if (filters.search) {
-    conditions.push(
-      '(t.note LIKE ? OR c.name LIKE ? OR s.name LIKE ? OR a.name LIKE ? OR ta.name LIKE ?)'
+    if (filters.accountId) {
+      conditions.push('(t.account_id = ? OR t.to_account_id = ?)');
+      params.push(filters.accountId, filters.accountId);
+    }
+    if (filters.type) {
+      conditions.push('t.type = ?');
+      params.push(filters.type);
+    }
+    if (filters.search) {
+      conditions.push(
+        '(t.note LIKE ? OR c.name LIKE ? OR s.name LIKE ? OR a.name LIKE ? OR ta.name LIKE ?)'
+      );
+      const like = `%${filters.search}%`;
+      params.push(like, like, like, like, like);
+    }
+    if (filters.monthKey) {
+      conditions.push('substr(t.date, 1, 7) = ?');
+      params.push(filters.monthKey);
+    }
+
+    let sql = TRANSACTION_SELECT;
+    if (conditions.length) sql += ' WHERE ' + conditions.join(' AND ');
+    sql += ' ORDER BY t.date DESC, t.id DESC';
+    if (filters.limit) {
+      sql += ' LIMIT ?';
+      params.push(filters.limit);
+    }
+
+    return await database.getAllAsync(sql, params);
+  });
+
+export const getTransactionById = (id) =>
+  withDatabase((database) =>
+    database.getFirstAsync(
+      `${TRANSACTION_SELECT} WHERE t.id = ?`,
+      [id]
+    )
+  );
+
+export const getMonthSummary = (monthKey) =>
+  withDatabase(async (database) => {
+    const rows = await database.getAllAsync(
+      `SELECT type, SUM(amount) AS total FROM transactions WHERE substr(date, 1, 7) = ? GROUP BY type`,
+      [monthKey]
     );
-    const like = `%${filters.search}%`;
-    params.push(like, like, like, like, like);
-  }
-  if (filters.monthKey) {
-    conditions.push('substr(t.date, 1, 7) = ?');
-    params.push(filters.monthKey);
-  }
+    let income = 0;
+    let expense = 0;
+    for (const row of rows) {
+      if (row.type === 'credit') income = row.total || 0;
+      else if (row.type === 'debit') expense = row.total || 0;
+    }
+    return { income, expense, net: income - expense };
+  });
 
-  let sql = TRANSACTION_SELECT;
-  if (conditions.length) sql += ' WHERE ' + conditions.join(' AND ');
-  sql += ' ORDER BY t.date DESC, t.id DESC';
-  if (filters.limit) {
-    sql += ' LIMIT ?';
-    params.push(filters.limit);
-  }
+export const saveTransaction = (data) =>
+  withDatabase(async (database) => {
+    const result = await database.runAsync(
+      `INSERT INTO transactions (type, amount, account_id, to_account_id, category_id, subcategory_id, note, date)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        data.type,
+        Number(data.amount) || 0,
+        data.accountId,
+        data.toAccountId || null,
+        data.categoryId || null,
+        data.subcategoryId || null,
+        data.note || '',
+        data.date,
+      ]
+    );
+    const id = result.lastInsertRowId;
+    await applyTransactionImpact(transactionToImpact({ ...data, id }), 1);
+    return id;
+  });
 
-  return await database.getAllAsync(sql, params);
-};
+export const updateTransaction = (id, data) =>
+  withDatabase(async (database) => {
+    const old = await database.getFirstAsync('SELECT * FROM transactions WHERE id = ?', [id]);
+    if (!old) throw new Error('Transaction not found');
 
-export const getTransactionById = async (id) => {
-  const database = await getDatabase();
-  return await database.getFirstAsync(
-    `${TRANSACTION_SELECT} WHERE t.id = ?`,
-    [id]
-  );
-};
+    await applyTransactionImpact(old, -1);
 
-export const getMonthSummary = async (monthKey) => {
-  const database = await getDatabase();
-  const rows = await database.getAllAsync(
-    `SELECT type, SUM(amount) AS total FROM transactions WHERE substr(date, 1, 7) = ? GROUP BY type`,
-    [monthKey]
-  );
-  let income = 0;
-  let expense = 0;
-  for (const row of rows) {
-    if (row.type === 'credit') income = row.total || 0;
-    else if (row.type === 'debit') expense = row.total || 0;
-  }
-  return { income, expense, net: income - expense };
-};
+    await database.runAsync(
+      `UPDATE transactions
+       SET type = ?, amount = ?, account_id = ?, to_account_id = ?, category_id = ?, subcategory_id = ?, note = ?, date = ?, updated_at = datetime('now')
+       WHERE id = ?`,
+      [
+        data.type,
+        Number(data.amount) || 0,
+        data.accountId,
+        data.toAccountId || null,
+        data.categoryId || null,
+        data.subcategoryId || null,
+        data.note || '',
+        data.date,
+        id,
+      ]
+    );
 
-export const saveTransaction = async (data) => {
-  const database = await getDatabase();
-  const result = await database.runAsync(
-    `INSERT INTO transactions (type, amount, account_id, to_account_id, category_id, subcategory_id, note, date)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
-      data.type,
-      Number(data.amount) || 0,
-      data.accountId,
-      data.toAccountId || null,
-      data.categoryId || null,
-      data.subcategoryId || null,
-      data.note || '',
-      data.date,
-    ]
-  );
-  const id = result.lastInsertRowId;
-  await applyTransactionImpact(transactionToImpact({ ...data, id }), 1);
-  return id;
-};
+    await applyTransactionImpact(transactionToImpact(data), 1);
+  });
 
-export const updateTransaction = async (id, data) => {
-  const database = await getDatabase();
-  const old = await database.getFirstAsync('SELECT * FROM transactions WHERE id = ?', [id]);
-  if (!old) throw new Error('Transaction not found');
-
-  await applyTransactionImpact(old, -1);
-
-  await database.runAsync(
-    `UPDATE transactions
-     SET type = ?, amount = ?, account_id = ?, to_account_id = ?, category_id = ?, subcategory_id = ?, note = ?, date = ?, updated_at = datetime('now')
-     WHERE id = ?`,
-    [
-      data.type,
-      Number(data.amount) || 0,
-      data.accountId,
-      data.toAccountId || null,
-      data.categoryId || null,
-      data.subcategoryId || null,
-      data.note || '',
-      data.date,
-      id,
-    ]
-  );
-
-  await applyTransactionImpact(transactionToImpact(data), 1);
-};
-
-export const deleteTransaction = async (id) => {
-  const database = await getDatabase();
-  const old = await database.getFirstAsync('SELECT * FROM transactions WHERE id = ?', [id]);
-  if (!old) return;
-  await applyTransactionImpact(old, -1);
-  await database.runAsync('DELETE FROM transactions WHERE id = ?', [id]);
-};
+export const deleteTransaction = (id) =>
+  withDatabase(async (database) => {
+    const old = await database.getFirstAsync('SELECT * FROM transactions WHERE id = ?', [id]);
+    if (!old) return;
+    await applyTransactionImpact(old, -1);
+    await database.runAsync('DELETE FROM transactions WHERE id = ?', [id]);
+  });
 
 const subMatchesDefault = (dbSub, defaultSub) => {
   return dbSub.name === defaultSub.name
@@ -466,87 +496,84 @@ const categoryIsUneditedDefault = (dbCat, dbSubs, defaultCat) => {
   return true;
 };
 
-export const restoreDefaultCategories = async () => {
-  const database = await getDatabase();
-  const existing = await database.getAllAsync('SELECT name, type FROM categories');
-  const existingKeyed = new Set(existing.map(r => `${r.name}|${r.type}`));
-  let restored = 0;
+export const restoreDefaultCategories = () =>
+  withDatabase(async (database) => {
+    const existing = await database.getAllAsync('SELECT name, type FROM categories');
+    const existingKeyed = new Set(existing.map(r => `${r.name}|${r.type}`));
+    let restored = 0;
 
-  for (const cat of DEFAULT_CATEGORIES) {
-    if (existingKeyed.has(`${cat.name}|${cat.type}`)) continue;
+    for (const cat of DEFAULT_CATEGORIES) {
+      if (existingKeyed.has(`${cat.name}|${cat.type}`)) continue;
 
-    const result = await database.runAsync(
-      `INSERT INTO categories (name, type, icon, accent_color, monthly_budget) VALUES (?, ?, ?, ?, ?)`,
-      [cat.name, cat.type, cat.icon, cat.accent_color, cat.monthly_budget || 0]
-    );
-    const catId = result.lastInsertRowId;
-
-    for (const sub of (cat.subcategories || [])) {
-      await database.runAsync(
-        `INSERT INTO subcategories (category_id, name, icon, monthly_budget) VALUES (?, ?, ?, ?)`,
-        [catId, sub.name, sub.icon || 'ellipsis-horizontal-outline', sub.monthly_budget || 0]
+      const result = await database.runAsync(
+        `INSERT INTO categories (name, type, icon, accent_color, monthly_budget) VALUES (?, ?, ?, ?, ?)`,
+        [cat.name, cat.type, cat.icon, cat.accent_color, cat.monthly_budget || 0]
       );
+      const catId = result.lastInsertRowId;
+
+      for (const sub of (cat.subcategories || [])) {
+        await database.runAsync(
+          `INSERT INTO subcategories (category_id, name, icon, monthly_budget) VALUES (?, ?, ?, ?)`,
+          [catId, sub.name, sub.icon || 'ellipsis-horizontal-outline', sub.monthly_budget || 0]
+        );
+      }
+      restored++;
     }
-    restored++;
-  }
 
-  return restored;
-};
+    return restored;
+  });
 
-export const deleteDefaultCategories = async () => {
-  const database = await getDatabase();
-  const allCats = await database.getAllAsync('SELECT * FROM categories');
-  let deleted = 0;
+export const deleteDefaultCategories = () =>
+  withDatabase(async (database) => {
+    const allCats = await database.getAllAsync('SELECT * FROM categories');
+    let deleted = 0;
 
-  for (const dbCat of allCats) {
-    const defaultCat = DEFAULT_CATEGORIES.find(d => d.name === dbCat.name && d.type === dbCat.type);
-    if (!defaultCat) continue;
+    for (const dbCat of allCats) {
+      const defaultCat = DEFAULT_CATEGORIES.find(d => d.name === dbCat.name && d.type === dbCat.type);
+      if (!defaultCat) continue;
 
-    const dbSubs = await database.getAllAsync(
-      'SELECT * FROM subcategories WHERE category_id = ? ORDER BY id',
-      [dbCat.id]
-    );
+      const dbSubs = await database.getAllAsync(
+        'SELECT * FROM subcategories WHERE category_id = ? ORDER BY id',
+        [dbCat.id]
+      );
 
-    if (!categoryIsUneditedDefault(dbCat, dbSubs, defaultCat)) continue;
+      if (!categoryIsUneditedDefault(dbCat, dbSubs, defaultCat)) continue;
 
-    await database.runAsync('DELETE FROM subcategories WHERE category_id = ?', [dbCat.id]);
-    await database.runAsync('DELETE FROM categories WHERE id = ?', [dbCat.id]);
-    deleted++;
-  }
+      await database.runAsync('DELETE FROM subcategories WHERE category_id = ?', [dbCat.id]);
+      await database.runAsync('DELETE FROM categories WHERE id = ?', [dbCat.id]);
+      deleted++;
+    }
 
-  return deleted;
-};
+    return deleted;
+  });
 
 export const CURRENCIES = currenciesData.currencies;
 
 export const resetDatabase = async () => {
   try {
-    if (db) {
-      await db.closeAsync();
-      db = null;
-    }
+    await closeDatabase();
     await SQLite.deleteDatabaseAsync(DB_NAME);
   } catch (_) {}
 };
 
-export const getReminderSettings = async () => {
-  const database = await getDatabase();
-  const result = await database.getFirstAsync(
-    'SELECT value FROM settings WHERE key = ?',
-    ['reminderSettings']
-  );
-  if (!result) return null;
-  try {
-    return JSON.parse(result.value);
-  } catch {
-    return null;
-  }
-};
+export const getReminderSettings = () =>
+  withDatabase(async (database) => {
+    const result = await database.getFirstAsync(
+      'SELECT value FROM settings WHERE key = ?',
+      ['reminderSettings']
+    );
+    if (!result) return null;
+    try {
+      return JSON.parse(result.value);
+    } catch {
+      return null;
+    }
+  });
 
-export const setReminderSettings = async (settings) => {
-  const database = await getDatabase();
-  await database.runAsync(
-    'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)',
-    ['reminderSettings', JSON.stringify(settings)]
+export const setReminderSettings = (settings) =>
+  withDatabase((database) =>
+    database.runAsync(
+      'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)',
+      ['reminderSettings', JSON.stringify(settings)]
+    )
   );
-};

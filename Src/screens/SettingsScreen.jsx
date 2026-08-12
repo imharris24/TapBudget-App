@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '../constants/colors';
 import { getCurrency, setCurrency, CURRENCIES, getReminderSettings, setReminderSettings } from '../utils/database';
-import { requestPermissions, scheduleReminder, cancelReminder, openBatteryOptimizationSettings, openExactAlarmSettings, registerReminderBackgroundSync, unregisterReminderBackgroundSync } from '../utils/notifications';
+import { requestPermissions, applyReminderSettings, openBatteryOptimizationSettings, openExactAlarmSettings, getNextReminderPreview, getBackgroundDeliveryStatus, canScheduleExactAlarms } from '../utils/notifications';
 import PageHeader from '../components/PageHeader';
 import { useSecurity } from '../context/SecurityContext';
 import useReloadOnActive from '../utils/useReloadOnActive';
@@ -100,6 +100,8 @@ const SettingsScreen = () => {
   const [reminderHour, setReminderHour] = useState(20);
   const [reminderMinute, setReminderMinute] = useState(0);
   const [reminderDays, setReminderDays] = useState([0, 1, 2, 3, 4, 5, 6]);
+  const [nextReminderPreview, setNextReminderPreview] = useState('');
+  const [deliveryStatus, setDeliveryStatus] = useState(null);
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [tempHour12, setTempHour12] = useState(8);
   const [tempMinute, setTempMinute] = useState(0);
@@ -108,9 +110,27 @@ const SettingsScreen = () => {
   const [biometricLabel, setBiometricLabel] = useState('biometrics');
   const { pinEnabled, biometricEnabled, onSecuritySettingsChanged } = useSecurity();
 
+  const refreshReminderPreview = async (enabled, hour, minute, days) => {
+    if (!enabled) {
+      setNextReminderPreview('');
+      setDeliveryStatus(null);
+      return;
+    }
+    const [preview, status] = await Promise.all([
+      getNextReminderPreview({ enabled: true, hour, minute, days }),
+      getBackgroundDeliveryStatus(),
+    ]);
+    setNextReminderPreview(preview || '');
+    setDeliveryStatus(status);
+  };
+
   useEffect(() => {
     loadSettings();
   }, []);
+
+  useEffect(() => {
+    refreshReminderPreview(reminderEnabled, reminderHour, reminderMinute, reminderDays);
+  }, [reminderEnabled, reminderHour, reminderMinute, reminderDays]);
 
   const loadSettings = async () => {
     try {
@@ -136,7 +156,10 @@ const SettingsScreen = () => {
     }
   };
 
-  useReloadOnActive(loadSettings);
+  useReloadOnActive(() => {
+    loadSettings();
+    refreshReminderPreview(reminderEnabled, reminderHour, reminderMinute, reminderDays);
+  });
 
   const handleCurrencySelect = async (currencyCode) => {
     try {
@@ -178,18 +201,29 @@ const SettingsScreen = () => {
         );
         return;
       }
+      const settings = { enabled: true, hour: reminderHour, minute: reminderMinute, days: reminderDays };
       setReminderEnabled(true);
-      await setReminderSettings({ enabled: true, hour: reminderHour, minute: reminderMinute, days: reminderDays });
-      const scheduled = await scheduleReminder(reminderHour, reminderMinute, reminderDays);
+      await setReminderSettings(settings);
+      const scheduled = await applyReminderSettings(settings);
       if (!scheduled) {
+        if (Platform.OS === 'android' && canScheduleExactAlarms() === false) {
+          Alert.alert(
+            'Allow Alarms & Reminders',
+            'TapBudget needs "Alarms & reminders" permission so reminders work when the app is closed. Enable it in the settings screen that just opened, then come back — reminders will schedule automatically.',
+            [{ text: 'OK' }]
+          );
+          refreshReminderPreview(true, reminderHour, reminderMinute, reminderDays);
+          return;
+        }
         setReminderEnabled(false);
+        await setReminderSettings({ ...settings, enabled: false });
         Alert.alert(
           'Reminder Disabled',
           'TapBudget could not schedule reminders. Please make sure notifications are enabled for TapBudget in your device settings, then try again.'
         );
         return;
       }
-      await registerReminderBackgroundSync();
+      refreshReminderPreview(true, reminderHour, reminderMinute, reminderDays);
       if (Platform.OS === 'android') {
         try {
           const shown = await AsyncStorage.getItem('batteryGuidanceShown');
@@ -197,7 +231,7 @@ const SettingsScreen = () => {
             await AsyncStorage.setItem('batteryGuidanceShown', 'true');
             Alert.alert(
               'Background Reminders',
-              'TapBudget now runs a background service that keeps reminders active even when the app is closed — you will see a persistent "TapBudget Reminders" notification while this is on.\n\nFor extra reliability, allow exact alarms (Alarms & reminders access) and disable battery optimization / auto-hibernation for TapBudget.',
+              'Allow notifications and "Alarms & reminders" for TapBudget so reminders fire when the app is closed. On Samsung/Xiaomi/Oppo also disable battery optimization for this app.',
               [
                 { text: 'Not Now', style: 'cancel' },
                 { text: 'Allow Exact Alarms', onPress: () => openExactAlarmSettings() },
@@ -208,10 +242,10 @@ const SettingsScreen = () => {
         } catch (_) {}
       }
     } else {
+      const settings = { enabled: false, hour: reminderHour, minute: reminderMinute, days: reminderDays };
       setReminderEnabled(false);
-      await setReminderSettings({ enabled: false, hour: reminderHour, minute: reminderMinute, days: reminderDays });
-      await cancelReminder();
-      await unregisterReminderBackgroundSync();
+      await setReminderSettings(settings);
+      await applyReminderSettings(settings);
     }
   };
 
@@ -233,8 +267,9 @@ const SettingsScreen = () => {
       return;
     }
     if (reminderEnabled) {
-      setReminderSettings({ enabled: true, hour: reminderHour, minute: reminderMinute, days: reminderDays });
-      scheduleReminder(reminderHour, reminderMinute, reminderDays).catch(() => {});
+      const settings = { enabled: true, hour: reminderHour, minute: reminderMinute, days: reminderDays };
+      setReminderSettings(settings);
+      applyReminderSettings(settings).catch(() => {});
     }
   }, [reminderDays]);
 
@@ -252,8 +287,9 @@ const SettingsScreen = () => {
     setReminderMinute(tempMinute);
     setShowTimePicker(false);
     if (reminderEnabled) {
-      await setReminderSettings({ enabled: true, hour: hour24, minute: tempMinute, days: reminderDays });
-      await scheduleReminder(hour24, tempMinute, reminderDays);
+      const settings = { enabled: true, hour: hour24, minute: tempMinute, days: reminderDays };
+      await setReminderSettings(settings);
+      await applyReminderSettings(settings);
     }
   };
 
@@ -359,6 +395,57 @@ const SettingsScreen = () => {
           {reminderEnabled && (
             <>
               <View style={styles.divider} />
+              {deliveryStatus && (
+                <>
+                  <View style={styles.settingItem}>
+                    <View style={styles.settingItemLeft}>
+                      <View style={[styles.iconContainer, { backgroundColor: deliveryStatus.ready ? '#DCFCE7' : '#FEF3C7' }]}>
+                        <Ionicons
+                          name={deliveryStatus.ready ? 'checkmark-circle-outline' : 'warning-outline'}
+                          size={24}
+                          color={deliveryStatus.ready ? '#16A34A' : '#D97706'}
+                        />
+                      </View>
+                      <View style={styles.settingTextContainer}>
+                        <Text style={styles.settingTitle}>
+                          {deliveryStatus.ready ? 'Works When App Is Closed' : 'Setup Required'}
+                        </Text>
+                        <Text style={styles.settingDescription}>{deliveryStatus.reason}</Text>
+                      </View>
+                    </View>
+                  </View>
+                  {!deliveryStatus.ready && Platform.OS === 'android' && (
+                    <TouchableOpacity style={styles.settingItem} onPress={openExactAlarmSettings}>
+                      <View style={styles.settingItemLeft}>
+                        <View style={styles.iconContainer}>
+                          <Ionicons name="settings-outline" size={24} color={Colors.primary} />
+                        </View>
+                        <View style={styles.settingTextContainer}>
+                          <Text style={[styles.settingTitle, { color: Colors.primary }]}>Allow Exact Alarms</Text>
+                        </View>
+                      </View>
+                      <Ionicons name="chevron-forward" size={20} color={Colors.textSecondary} />
+                    </TouchableOpacity>
+                  )}
+                  <View style={styles.divider} />
+                </>
+              )}
+              {nextReminderPreview ? (
+                <>
+                  <View style={styles.settingItem}>
+                    <View style={styles.settingItemLeft}>
+                      <View style={styles.iconContainer}>
+                        <Ionicons name="alarm-outline" size={24} color={Colors.primary} />
+                      </View>
+                      <View style={styles.settingTextContainer}>
+                        <Text style={styles.settingTitle}>Next Reminder</Text>
+                        <Text style={styles.settingDescription}>{nextReminderPreview}</Text>
+                      </View>
+                    </View>
+                  </View>
+                  <View style={styles.divider} />
+                </>
+              ) : null}
               <TouchableOpacity style={styles.settingItem} onPress={openTimePicker}>
                 <View style={styles.settingItemLeft}>
                   <View style={styles.iconContainer}>

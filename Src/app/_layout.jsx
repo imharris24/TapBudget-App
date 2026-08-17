@@ -32,6 +32,7 @@ export default function RootLayout() {
             <Stack.Screen name="screens/VerifyPinScreen" options={{ headerShown: false }} />
             <Stack.Screen name="screens/SecuritySetupScreen" options={{ headerShown: false }} />
             <Stack.Screen name="screens/AIAnalysisScreen" options={{ headerShown: false }} />
+            <Stack.Screen name="screens/LegalDocumentScreen" options={{ headerShown: false }} />
           </Stack>
         </SafeAreaView>
         <SecurityLock />

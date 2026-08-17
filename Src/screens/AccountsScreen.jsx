@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform } from 'react-native';
 import { useState, useCallback } from 'react';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -181,6 +181,15 @@ const styles = StyleSheet.create({
     marginBottom: 24,
     padding: 20,
     borderRadius: 16,
+    ...Platform.select({
+      ios: {
+        shadowColor: Colors.primary,
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.2,
+        shadowRadius: 16,
+      },
+      android: { elevation: 6 },
+    }),
   },
   totalAssetsHeader: {
     flexDirection: 'row',
@@ -219,7 +228,8 @@ const styles = StyleSheet.create({
   },
   emptySubtitle: {
     fontSize: 14,
-    color: '#64748B',
+    color: Colors.textSecondary,
+    lineHeight: 20,
   },
 
   // Sections
@@ -228,28 +238,35 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   sectionTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '700',
     color: Colors.textPrimary,
-    marginBottom: 16,
+    marginBottom: 14,
+    letterSpacing: -0.2,
   },
 
   // Account Card
   accountCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    backgroundColor: Colors.surface,
+    borderRadius: 14,
     padding: 16,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 2,
+    marginBottom: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(15,23,42,0.06)',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#0F172A',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.04,
+        shadowRadius: 4,
+      },
+      android: { elevation: 1 },
+    }),
   },
   creditCardNegative: {
-    borderLeftWidth: 4,
-    borderLeftColor: '#DC2626',
-    backgroundColor: '#F3F4F6',
+    borderLeftWidth: 3,
+    borderLeftColor: Colors.errorDark,
+    backgroundColor: '#FEF2F2',
   },
   accountHeader: {
     flexDirection: 'row',
@@ -278,7 +295,7 @@ const styles = StyleSheet.create({
   },
   accountBank: {
     fontSize: 13,
-    color: '#64748B',
+    color: Colors.textSecondary,
   },
   accountBalance: {
     fontSize: 18,
@@ -292,8 +309,8 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   progressBarBackground: {
-    height: 6,
-    backgroundColor: '#E2E8F0',
+    height: 5,
+    backgroundColor: Colors.border,
     borderRadius: 3,
     overflow: 'hidden',
     marginBottom: 8,

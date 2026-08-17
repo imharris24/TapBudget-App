@@ -1,10 +1,11 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform, Alert, TextInput } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useState, useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform, Alert, TextInput, Keyboard, Pressable, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import Constants from 'expo-constants';
 import Colors from '../constants/colors';
 import { getCurrency, setCurrency, CURRENCIES, getReminderSettings, setReminderSettings } from '../utils/database';
 import { requestPermissions, applyReminderSettings, openBatteryOptimizationSettings, openExactAlarmSettings, getNextReminderPreview, getBackgroundDeliveryStatus, canScheduleExactAlarms } from '../utils/notifications';
@@ -24,24 +25,70 @@ const WHEEL_COLUMN_HEIGHT = WHEEL_ITEM_HEIGHT * 3;
 const WheelColumn = ({ items, value, onChange, format, visible }) => {
   const scrollRef = useRef(null);
   const [offsetY, setOffsetY] = useState(0);
+  const isUserScrolling = useRef(false);
+  const snapTimer = useRef(null);
+
+  const getIndexForValue = useCallback((val) => {
+    let idx = items.indexOf(val);
+    if (idx === -1 && items.length > 0) {
+      idx = items.reduce(
+        (best, item, i) => (Math.abs(item - val) < Math.abs(items[best] - val) ? i : best),
+        0
+      );
+    }
+    return Math.max(0, Math.min(items.length - 1, idx));
+  }, [items]);
+
+  const scrollToIndex = useCallback((idx, animated = true) => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTo({ y: idx * WHEEL_ITEM_HEIGHT, animated });
+    }
+    setOffsetY(idx * WHEEL_ITEM_HEIGHT);
+  }, []);
 
   useEffect(() => {
-    if (visible && scrollRef.current) {
-      const idx = Math.max(0, items.indexOf(value));
-      scrollRef.current.scrollTo({ y: idx * WHEEL_ITEM_HEIGHT, animated: false });
+    if (visible) {
+      const idx = getIndexForValue(value);
+      requestAnimationFrame(() => scrollToIndex(idx, false));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible]);
+  }, [visible, getIndexForValue, scrollToIndex, value]);
 
-  const snap = (e) => {
-    const y = e.nativeEvent.contentOffset.y;
+  useEffect(() => {
+    if (visible && !isUserScrolling.current) {
+      const idx = getIndexForValue(value);
+      scrollToIndex(idx, false);
+    }
+  }, [value, visible, getIndexForValue, scrollToIndex]);
+
+  const snapToOffset = useCallback((y) => {
     const idx = Math.round(y / WHEEL_ITEM_HEIGHT);
     const clamped = Math.max(0, Math.min(items.length - 1, idx));
+    scrollToIndex(clamped, true);
     if (items[clamped] !== value) onChange(items[clamped]);
-    if (scrollRef.current) {
-      scrollRef.current.scrollTo({ y: clamped * WHEEL_ITEM_HEIGHT, animated: true });
-    }
-  };
+  }, [items, value, onChange, scrollToIndex]);
+
+  const handleScrollEnd = useCallback((e) => {
+    isUserScrolling.current = false;
+    snapToOffset(e.nativeEvent.contentOffset.y);
+  }, [snapToOffset]);
+
+  const handleScrollBegin = useCallback(() => {
+    isUserScrolling.current = true;
+    if (snapTimer.current) clearTimeout(snapTimer.current);
+  }, []);
+
+  const handleScrollEndDrag = useCallback((e) => {
+    if (snapTimer.current) clearTimeout(snapTimer.current);
+    snapTimer.current = setTimeout(() => {
+      if (isUserScrolling.current) {
+        handleScrollEnd(e);
+      }
+    }, 120);
+  }, [handleScrollEnd]);
+
+  useEffect(() => () => {
+    if (snapTimer.current) clearTimeout(snapTimer.current);
+  }, []);
 
   const center = WHEEL_COLUMN_HEIGHT / 2;
 
@@ -53,10 +100,14 @@ const WheelColumn = ({ items, value, onChange, format, visible }) => {
         contentContainerStyle={{ paddingVertical: WHEEL_ITEM_HEIGHT }}
         showsVerticalScrollIndicator={false}
         snapToInterval={WHEEL_ITEM_HEIGHT}
+        snapToAlignment="center"
         decelerationRate="fast"
+        nestedScrollEnabled
         onScroll={(e) => setOffsetY(e.nativeEvent.contentOffset.y)}
-        onScrollEndDrag={snap}
-        onMomentumScrollEnd={snap}
+        onScrollBeginDrag={handleScrollBegin}
+        onMomentumScrollBegin={handleScrollBegin}
+        onScrollEndDrag={handleScrollEndDrag}
+        onMomentumScrollEnd={handleScrollEnd}
         scrollEventThrottle={16}
       >
         {items.map((item, i) => {
@@ -70,8 +121,9 @@ const WheelColumn = ({ items, value, onChange, format, visible }) => {
               key={item}
               style={[styles.wheelItem, { transform: [{ scale }], opacity }]}
               onPress={() => {
+                isUserScrolling.current = false;
                 onChange(item);
-                if (scrollRef.current) scrollRef.current.scrollTo({ y: i * WHEEL_ITEM_HEIGHT, animated: true });
+                scrollToIndex(i, true);
               }}
               activeOpacity={0.6}
             >
@@ -92,10 +144,13 @@ const WheelColumn = ({ items, value, onChange, format, visible }) => {
 
 const SettingsScreen = () => {
   const router = useRouter();
+  const { height: windowHeight } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const [selectedCurrency, setSelectedCurrency] = useState('USD');
   const [loading, setLoading] = useState(true);
   const [showCurrencyModal, setShowCurrencyModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [reminderEnabled, setReminderEnabled] = useState(false);
   const [reminderHour, setReminderHour] = useState(20);
   const [reminderMinute, setReminderMinute] = useState(0);
@@ -126,6 +181,17 @@ const SettingsScreen = () => {
 
   useEffect(() => {
     loadSettings();
+  }, []);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, (e) => setKeyboardHeight(e.endCoordinates.height));
+    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardHeight(0));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
   }, []);
 
   useEffect(() => {
@@ -166,9 +232,15 @@ const SettingsScreen = () => {
       await setCurrency(currencyCode);
       setSelectedCurrency(currencyCode);
       setShowCurrencyModal(false);
+      setSearchQuery('');
     } catch (error) {
       console.error('Error saving currency:', error);
     }
+  };
+
+  const closeCurrencyModal = () => {
+    setShowCurrencyModal(false);
+    setSearchQuery('');
   };
 
   const HOURS_12 = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -274,8 +346,12 @@ const SettingsScreen = () => {
   }, [reminderDays]);
 
   const openTimePicker = () => {
+    const minuteOnGrid = MINUTES.includes(reminderMinute)
+      ? reminderMinute
+      : MINUTES.reduce((best, m) =>
+          Math.abs(m - reminderMinute) < Math.abs(best - reminderMinute) ? m : best, MINUTES[0]);
     setTempHour12(reminderHour % 12 || 12);
-    setTempMinute(reminderMinute);
+    setTempMinute(minuteOnGrid);
     setTempPeriod(reminderHour >= 12 ? 'PM' : 'AM');
     setShowTimePicker(true);
   };
@@ -357,17 +433,25 @@ const SettingsScreen = () => {
   if (loading) {
     return (
       <SafeAreaView style={styles.container}>
+        <PageHeader title="Settings" />
         <View style={styles.loadingContainer}>
-          <Text style={styles.loadingText}>Loading...</Text>
+          <ActivityIndicator size="large" color={Colors.primary} />
         </View>
       </SafeAreaView>
     );
   }
 
+  const filteredCurrencies = CURRENCIES.filter(c =>
+    c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    c.code.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const appVersion = Constants.expoConfig?.version || '1.0.0';
+
   return (
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
       <PageHeader title="Settings" />
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+      <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Preferences Section */}
         <Text style={styles.sectionTitle}>Preferences</Text>
         <View style={styles.sectionCard}>
@@ -395,26 +479,20 @@ const SettingsScreen = () => {
           {reminderEnabled && (
             <>
               <View style={styles.divider} />
-              {deliveryStatus && (
+              {deliveryStatus && !deliveryStatus.ready && (
                 <>
                   <View style={styles.settingItem}>
                     <View style={styles.settingItemLeft}>
-                      <View style={[styles.iconContainer, { backgroundColor: deliveryStatus.ready ? '#DCFCE7' : '#FEF3C7' }]}>
-                        <Ionicons
-                          name={deliveryStatus.ready ? 'checkmark-circle-outline' : 'warning-outline'}
-                          size={24}
-                          color={deliveryStatus.ready ? '#16A34A' : '#D97706'}
-                        />
+                      <View style={[styles.iconContainer, { backgroundColor: '#FEF3C7' }]}>
+                        <Ionicons name="warning-outline" size={24} color="#D97706" />
                       </View>
                       <View style={styles.settingTextContainer}>
-                        <Text style={styles.settingTitle}>
-                          {deliveryStatus.ready ? 'Works When App Is Closed' : 'Setup Required'}
-                        </Text>
+                        <Text style={styles.settingTitle}>Setup Required</Text>
                         <Text style={styles.settingDescription}>{deliveryStatus.reason}</Text>
                       </View>
                     </View>
                   </View>
-                  {!deliveryStatus.ready && Platform.OS === 'android' && (
+                  {Platform.OS === 'android' && (
                     <TouchableOpacity style={styles.settingItem} onPress={openExactAlarmSettings}>
                       <View style={styles.settingItemLeft}>
                         <View style={styles.iconContainer}>
@@ -540,29 +618,29 @@ const SettingsScreen = () => {
           <SettingItem
             icon="help-circle-outline"
             title="Help & Support"
+            description="FAQs and contact"
             showChevron
+            onPress={() => router.push({ pathname: '/screens/LegalDocumentScreen', params: { type: 'help' } })}
           />
           <View style={styles.divider} />
           <SettingItem
             icon="document-text-outline"
             title="Privacy Policy"
+            description="How we handle your data"
             showChevron
+            onPress={() => router.push({ pathname: '/screens/LegalDocumentScreen', params: { type: 'privacy' } })}
           />
           <View style={styles.divider} />
           <SettingItem
             icon="document-outline"
             title="Terms of Service"
+            description="Usage terms and conditions"
             showChevron
+            onPress={() => router.push({ pathname: '/screens/LegalDocumentScreen', params: { type: 'terms' } })}
           />
         </View>
 
-        {/* Reset App Button */}
-        <TouchableOpacity style={styles.logoutButton}>
-          <Text style={styles.logoutButtonText}>Reset App</Text>
-        </TouchableOpacity>
-
-        {/* App Version */}
-        <Text style={styles.versionText}>TapBudget v1.0.0</Text>
+        <Text style={styles.versionText}>TapBudget v{appVersion}</Text>
       </ScrollView>
 
       {/* Currency Selection Modal */}
@@ -570,17 +648,23 @@ const SettingsScreen = () => {
         visible={showCurrencyModal}
         transparent
         animationType="slide"
-        onRequestClose={() => setShowCurrencyModal(false)}
+        onRequestClose={closeCurrencyModal}
       >
-        <TouchableOpacity 
-          style={styles.modalOverlay} 
-          activeOpacity={1}
-          onPress={() => setShowCurrencyModal(false)}
-        >
-          <View style={styles.modalContent}>
+        <View style={styles.modalOverlay}>
+          <Pressable style={styles.modalBackdrop} onPress={closeCurrencyModal} />
+          <View style={[
+            styles.modalContent,
+            keyboardHeight > 0 && {
+              height: Math.max(0, windowHeight - keyboardHeight - 8),
+              maxHeight: Math.max(0, windowHeight - keyboardHeight - 8),
+              marginBottom: keyboardHeight + 8,
+              paddingTop: insets.top,
+              minHeight: 0,
+            },
+          ]}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Select Currency</Text>
-              <TouchableOpacity onPress={() => setShowCurrencyModal(false)}>
+              <TouchableOpacity onPress={closeCurrencyModal}>
                 <Ionicons name="close" size={24} color={Colors.textPrimary} />
               </TouchableOpacity>
             </View>
@@ -592,33 +676,45 @@ const SettingsScreen = () => {
               onChangeText={setSearchQuery}
               autoCapitalize="none"
               autoCorrect={false}
+              returnKeyType="search"
             />
-            <ScrollView style={styles.currencyList}>
-              {CURRENCIES.filter(c => 
-                c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                c.code.toLowerCase().includes(searchQuery.toLowerCase())
-              ).map((currency) => (
-                <TouchableOpacity
-                  key={currency.code}
-                  style={[
-                    styles.currencyItem,
-                    selectedCurrency === currency.code && styles.currencyItemSelected,
-                  ]}
-                  onPress={() => handleCurrencySelect(currency.code)}
-                >
-                  <View style={styles.currencyInfo}>
-                    <Text style={styles.currencySymbol}>{currency.symbol}</Text>
-                    <Text style={styles.currencyCode}>{currency.code}</Text>
-                  </View>
-                  <Text style={styles.currencyName}>{currency.name}</Text>
-                  {selectedCurrency === currency.code && (
-                    <Ionicons name="checkmark" size={20} color={Colors.primary} />
-                  )}
-                </TouchableOpacity>
-              ))}
+            <ScrollView
+              style={styles.currencyList}
+              contentContainerStyle={filteredCurrencies.length === 0 ? styles.currencyEmptyContent : undefined}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              {filteredCurrencies.length === 0 ? (
+                <View style={styles.currencyEmpty}>
+                  <Ionicons name="search-outline" size={32} color={Colors.textSecondary} />
+                  <Text style={styles.currencyEmptyText}>No currencies found</Text>
+                </View>
+              ) : (
+                filteredCurrencies.map((currency) => (
+                  <TouchableOpacity
+                    key={currency.code}
+                    style={[
+                      styles.currencyItem,
+                      selectedCurrency === currency.code && styles.currencyItemSelected,
+                    ]}
+                    onPress={() => handleCurrencySelect(currency.code)}
+                  >
+                    <View style={styles.currencyInfo}>
+                      <Text style={styles.currencySymbol}>{currency.symbol}</Text>
+                      <Text style={styles.currencyCode}>{currency.code}</Text>
+                    </View>
+                    <Text style={styles.currencyName} numberOfLines={1} ellipsizeMode="tail">{currency.name}</Text>
+                    <View style={styles.currencyCheckmark}>
+                      {selectedCurrency === currency.code && (
+                        <Ionicons name="checkmark" size={20} color={Colors.primary} />
+                      )}
+                    </View>
+                  </TouchableOpacity>
+                ))
+              )}
             </ScrollView>
           </View>
-        </TouchableOpacity>
+        </View>
       </Modal>
 
       {/* Time Picker Modal */}
@@ -635,6 +731,7 @@ const SettingsScreen = () => {
             onPress={() => setShowTimePicker(false)}
           />
           <View style={styles.timePickerModal}>
+            <SafeAreaView edges={['bottom']}>
             <View style={styles.sheetGrabber} />
             <View style={styles.timePickerHeader}>
               <View style={styles.timePickerHeaderLeft}>
@@ -697,6 +794,7 @@ const SettingsScreen = () => {
               <Ionicons name="checkmark" size={18} color="#FFFFFF" />
               <Text style={styles.saveButtonText}>Set Time</Text>
             </TouchableOpacity>
+            </SafeAreaView>
           </View>
         </View>
       </Modal>
@@ -712,6 +810,9 @@ const styles = StyleSheet.create({
   scrollView: {
     flex: 1,
   },
+  scrollContent: {
+    paddingBottom: 32,
+  },
   loadingContainer: {
     flex: 1,
     alignItems: 'center',
@@ -722,23 +823,27 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
   },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: Colors.textPrimary,
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.textSecondary,
     marginLeft: 20,
-    marginBottom: 12,
+    marginBottom: 10,
     marginTop: 8,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
   },
   sectionCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Colors.surface,
     marginHorizontal: 16,
     borderRadius: 16,
     overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(15,23,42,0.06)',
     ...Platform.select({
       ios: {
-        shadowColor: '#000',
+        shadowColor: '#0F172A',
         shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
+        shadowOpacity: 0.04,
         shadowRadius: 8,
       },
       android: {
@@ -764,7 +869,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: Colors.background,
+    backgroundColor: Colors.borderLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -811,7 +916,16 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Colors.surface,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#0F172A',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.15,
+        shadowRadius: 2,
+      },
+      android: { elevation: 2 },
+    }),
   },
   toggleKnobActive: {
     transform: [{ translateX: 20 }],
@@ -821,48 +935,27 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.06)',
     marginLeft: 68,
   },
-  logoutButton: {
-    backgroundColor: '#FFFFFF',
-    marginHorizontal: 16,
-    marginTop: 24,
-    marginBottom: 8,
-    paddingVertical: 16,
-    borderRadius: 16,
-    alignItems: 'center',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 8,
-      },
-      android: {
-        elevation: 2,
-      },
-    }),
-  },
-  logoutButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: Colors.error,
-  },
   versionText: {
     fontSize: 13,
     color: Colors.textSecondary,
     textAlign: 'center',
-    marginTop: 16,
+    marginTop: 24,
     marginBottom: 8,
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'flex-end',
+  },
+  modalBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.5)',
   },
   modalContent: {
     backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     maxHeight: '70%',
+    minHeight: 280,
   },
   modalHeader: {
     flexDirection: 'row',
@@ -888,12 +981,27 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
   },
   currencyList: {
-    maxHeight: 400,
+    flexGrow: 1,
+    flexShrink: 1,
+  },
+  currencyEmptyContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+  },
+  currencyEmpty: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 40,
+    gap: 8,
+  },
+  currencyEmptyText: {
+    fontSize: 15,
+    color: Colors.textSecondary,
   },
   currencyItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 12,
     padding: 16,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(0,0,0,0.06)',
@@ -904,7 +1012,7 @@ const styles = StyleSheet.create({
   currencyInfo: {
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
+    flexShrink: 0,
   },
   currencySymbol: {
     fontSize: 20,
@@ -918,9 +1026,16 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
   },
   currencyName: {
+    flex: 1,
     fontSize: 14,
     color: Colors.textSecondary,
-    marginRight: 8,
+  },
+  currencyCheckmark: {
+    flexShrink: 0,
+    width: 24,
+    height: 24,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
   },
 
   // Reminder Days
@@ -1137,7 +1252,7 @@ const styles = StyleSheet.create({
     gap: 8,
     marginHorizontal: 20,
     marginTop: 24,
-    marginBottom: 34,
+    marginBottom: 16,
     backgroundColor: Colors.primary,
     paddingVertical: 16,
     borderRadius: 28,

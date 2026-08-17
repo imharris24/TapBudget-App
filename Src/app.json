@@ -23,6 +23,7 @@
         "backgroundColor": "#F8FAFC"
       },
       "edgeToEdgeEnabled": true,
+      "softwareKeyboardLayoutMode": "resize",
       "package": "com.anonymous.TapBudget",
       "permissions": [
         "android.permission.SCHEDULE_EXACT_ALARM",

@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, Pressable, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
+import theme from '../constants/theme';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
@@ -161,9 +162,9 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   dotEmpty: {
-    backgroundColor: '#E2E8F0',
+    backgroundColor: Colors.borderLight,
     borderWidth: 1.5,
-    borderColor: '#CBD5E1',
+    borderColor: Colors.textDisabled,
   },
   errorText: {
     color: Colors.error,
@@ -189,24 +190,18 @@ const styles = StyleSheet.create({
     height: 64,
     marginHorizontal: 4,
     marginVertical: 6,
-    borderRadius: 22,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: 'rgba(15,23,42,0.05)',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 2,
+    backgroundColor: Colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(15,23,42,0.06)',
+    ...theme.shadow.sm,
   },
   keyPressed: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: Colors.borderLight,
     borderColor: 'rgba(15,23,42,0.1)',
     transform: [{ scale: 0.96 }],
-    shadowOpacity: 0.02,
-    elevation: 0,
   },
   keyDisabled: {
     opacity: 0.6,

@@ -56,14 +56,15 @@ const styles = StyleSheet.create({
   },
   headline: {
     fontSize: 32,
-    fontWeight: 'bold',
+    fontWeight: '800',
     color: Colors.textPrimary,
     textAlign: 'center',
     marginBottom: 16,
+    letterSpacing: -0.5,
   },
   subtext: {
     fontSize: 16,
-    color: '#64748B',
+    color: Colors.textSecondary,
     textAlign: 'center',
     lineHeight: 24,
   },

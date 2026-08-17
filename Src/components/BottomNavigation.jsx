@@ -3,6 +3,7 @@ import { View, TouchableOpacity, Text, StyleSheet, Platform, Animated } from 're
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
+import theme from '../constants/theme';
 
 const BottomNavigation = ({ activeTab, onTabPress }) => {
   const [pressedTab, setPressedTab] = useState(null);
@@ -187,15 +188,15 @@ const NAV_HEIGHT = 72;
 
 const styles = StyleSheet.create({
   safeArea: {
-    backgroundColor: Colors.background,
+    backgroundColor: Colors.surface,
     ...Platform.select({
       ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: -3 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
+        shadowColor: '#0F172A',
+        shadowOffset: { width: 0, height: -4 },
+        shadowOpacity: 0.06,
+        shadowRadius: 16,
       },
-      android: { elevation: 16 },
+      android: { elevation: 12 },
     }),
   },
 
@@ -203,9 +204,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     height: NAV_HEIGHT,
     alignItems: 'center',
-    backgroundColor: Colors.background,
+    backgroundColor: Colors.surface,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(0,0,0,0.06)',
+    borderTopColor: 'rgba(15,23,42,0.06)',
     position: 'relative',
   },
 
@@ -226,7 +227,7 @@ const styles = StyleSheet.create({
   activePill: {
     position: 'absolute',
     top: 0,
-    width: 28,
+    width: 32,
     height: 3,
     borderRadius: 2,
     backgroundColor: Colors.primary,
@@ -263,15 +264,15 @@ const styles = StyleSheet.create({
 
   label: {
     fontSize: 10,
-    fontWeight: '500',
-    letterSpacing: 0.2,
+    fontWeight: '600',
+    letterSpacing: 0.3,
   },
   labelActive: {
     color: Colors.primary,
+    fontWeight: '700',
   },
   labelInactive: {
-    color: Colors.textPrimary,
-    opacity: 0.55,
+    color: Colors.textMuted,
   },
 
 });

@@ -188,10 +188,11 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 24,
-    fontWeight: '700',
+    fontWeight: '800',
     color: Colors.textPrimary,
     marginBottom: 8,
     textAlign: 'center',
+    letterSpacing: -0.3,
   },
   subtitle: {
     fontSize: 15,
@@ -208,7 +209,7 @@ const styles = StyleSheet.create({
   },
   lengthSelector: {
     flexDirection: 'row',
-    backgroundColor: '#E2E8F0',
+    backgroundColor: Colors.border,
     borderRadius: 14,
     padding: 4,
     marginBottom: 10,

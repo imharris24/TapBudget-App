@@ -1,8 +1,9 @@
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
+import theme from '../constants/theme';
 
-const TRANSFER_COLOR = '#0D9488';
+const TRANSFER_COLOR = Colors.transfer;
 
 export const getTransactionVisuals = (transaction) => {
   const type = transaction.type;
@@ -14,7 +15,7 @@ export const getTransactionVisuals = (transaction) => {
     };
   }
   const icon = transaction.category_icon || (type === 'debit' ? 'arrow-down-outline' : 'arrow-up-outline');
-  const color = transaction.category_accent_color || (type === 'debit' ? '#EF4444' : '#10B981');
+  const color = transaction.category_accent_color || (type === 'debit' ? Colors.debit : Colors.credit);
   const label = transaction.category_name || (type === 'debit' ? 'Expense' : 'Income');
   return { icon, color, label };
 };
@@ -27,8 +28,8 @@ export const getTransactionAmount = (transaction, symbol) => {
 };
 
 export const getTransactionAmountColor = (transaction) => {
-  if (transaction.type === 'debit') return '#DC2626';
-  if (transaction.type === 'credit') return '#059669';
+  if (transaction.type === 'debit') return Colors.errorDark;
+  if (transaction.type === 'credit') return Colors.successDark;
   return TRANSFER_COLOR;
 };
 
@@ -79,20 +80,18 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 2,
+    backgroundColor: Colors.surface,
+    borderRadius: theme.radius.lg,
+    padding: theme.spacing.lg,
+    marginBottom: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(15,23,42,0.06)',
+    ...theme.shadow.sm,
   },
   iconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -105,16 +104,19 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: Colors.textPrimary,
-    marginBottom: 2,
+    marginBottom: 3,
+    letterSpacing: -0.2,
   },
   subtitle: {
     fontSize: 12,
-    color: '#64748B',
+    color: Colors.textSecondary,
+    lineHeight: 16,
   },
   amount: {
     fontSize: 16,
     fontWeight: '700',
     flexShrink: 1,
+    letterSpacing: -0.3,
   },
 });
 

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { StyleSheet, View, Text } from "react-native";
+import { StyleSheet, View, Text, ActivityIndicator } from "react-native";
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { getOnboardingStatus } from '../utils/database';
 import Colors from '../constants/colors';
@@ -29,7 +30,13 @@ const Home = () => {
         check();
     }, [router]);
 
-    if (!ready) return null;
+    if (!ready) {
+        return (
+            <SafeAreaView style={styles.loadingContainer}>
+                <ActivityIndicator size="large" color={Colors.primary} />
+            </SafeAreaView>
+        );
+    }
 
     const renderContent = () => {
         switch (activeTab) {
@@ -79,6 +86,12 @@ const styles = StyleSheet.create({
     },
     contentContainer: {
         flex: 1,
+    },
+    loadingContainer: {
+        flex: 1,
+        backgroundColor: Colors.background,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     container: {
         flex: 1,

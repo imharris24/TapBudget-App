@@ -64,7 +64,7 @@ TapBudget solves this with:
 
 ### MVP (Phase 1)
 - [x] **One-tap expense entry** - Amount, category, done
-- [ ] **Visual budget tracking** - Progress bars, color-coded status
+- [x] **Visual budget tracking** - Progress bars, color-coded status
 - [x] **Smart categorization** - Custom categories with icons
 - [ ] **Recurring transactions** - Bills, subscriptions, salaries
 - [ ] **Savings goals** - Visual progress, milestone celebrations

@@ -6,11 +6,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Colors from '../constants/colors';
 import { SecurityProvider } from '../context/SecurityContext';
 import SecurityLock from '../components/SecurityLock';
-import { bootstrapReminders } from '../utils/notifications';
+import { bootstrapReminders, requestPermissionsOnLaunch } from '../utils/notifications';
 
 export default function RootLayout() {
   useEffect(() => {
     bootstrapReminders().catch(() => {});
+    requestPermissionsOnLaunch().catch(() => {});
   }, []);
 
   return (

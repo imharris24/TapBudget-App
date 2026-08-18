@@ -46,23 +46,31 @@ const DOCUMENTS = {
   },
   privacy: {
     title: 'Privacy Policy',
-    lastUpdated: 'August 12, 2026',
+    lastUpdated: 'August 18, 2026',
     sections: [
       {
         heading: 'Overview',
-        body: 'TapBudget is developed by PeachX Technologies. We built TapBudget with privacy as a core principle: your financial data stays on your device. This policy explains what information TapBudget handles and how we protect it.',
+        body: 'TapBudget is developed by PeachX Technologies. Privacy is a core principle of the app: your financial data belongs to you and stays on your device. This policy explains what information TapBudget handles and how we protect it.',
       },
       {
-        heading: 'Data We Collect',
-        body: 'TapBudget stores the data you enter — accounts, transactions, categories, budgets, and settings — locally on your device using on-device storage. We do not require account registration, bank linking, or cloud sync to use the app.',
+        heading: 'Data Stored on Your Device',
+        body: 'TapBudget stores the data you enter — accounts, transactions, categories, budgets, statistics, and preferences — locally on your device using on-device storage. The app works offline and does not require registration, bank linking, or cloud sync.',
       },
       {
         heading: 'Data We Do Not Collect',
-        body: 'We do not collect, sell, or share your personal financial information with third parties for advertising. TapBudget does not access your bank accounts or payment cards. No transaction data is transmitted to PeachX Technologies servers during normal app use.',
+        body: 'We do not collect, sell, or share your personal or financial information. TapBudget does not access your bank accounts or payment cards, does not collect your name, email, or location, and does not transmit your transaction data to PeachX Technologies during normal use.',
+      },
+      {
+        heading: 'How Your Data Is Used',
+        body: 'Your data is used only to provide the features you choose: recording and displaying transactions, computing budgets and statistics, and generating local insights. The AI Analysis feature runs entirely on your device using your stored data.',
+      },
+      {
+        heading: 'Permissions',
+        body: 'TapBudget asks for notifications, "Alarms & reminders", and battery optimization exemption so daily reminders can be delivered reliably. Permissions are requested when you first open the app and can be granted, denied, or revoked anytime in your device settings. Denying them only disables optional features such as reminders — tracking your spending always works.',
       },
       {
         heading: 'Security Features',
-        body: 'Optional PIN and biometric lock protect access to the app. Security credentials are stored using your device\'s secure storage (Keychain on iOS, Keystore on Android). We recommend keeping your device OS updated and using a strong PIN.',
+        body: 'Optional PIN and biometric lock protect access to the app. Your PIN is stored as a salted hash in your device\'s secure storage (Android Keystore / iOS Keychain), and biometric data is processed only by your device\'s operating system. We recommend keeping your device OS updated and using a strong PIN.',
       },
       {
         heading: 'Notifications',
@@ -70,11 +78,11 @@ const DOCUMENTS = {
       },
       {
         heading: 'Third-Party Services',
-        body: 'TapBudget may use platform services provided by Apple or Google for app distribution and device features (e.g., biometric authentication). These services are governed by their respective privacy policies.',
+        body: 'TapBudget is distributed through the Google Play Store, and platform services (such as biometric authentication) are provided by your device\'s operating system. These services are governed by their respective privacy policies. The current version of TapBudget contains no advertising or third-party analytics SDKs.',
       },
       {
         heading: 'Data Retention & Deletion',
-        body: 'Your data remains on your device until you delete it or uninstall the app. You can remove individual transactions, accounts, and categories within the app. Uninstalling TapBudget removes all locally stored app data.',
+        body: 'Your data remains on your device until you delete it or uninstall the app. You can remove individual transactions, accounts, categories, and budgets within the app. Uninstalling TapBudget removes all locally stored data. If you forget your PIN, the "Erase All Data" option on the lock screen permanently deletes app data so you can regain access — this cannot be undone.',
       },
       {
         heading: 'Children\'s Privacy',

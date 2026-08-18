@@ -7,12 +7,13 @@
  *
  * Both paths require notification permission + exact-alarm permission on Android 12+.
  */
-import { Platform, AppState } from 'react-native';
+import { Platform, AppState, Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import * as IntentLauncher from 'expo-intent-launcher';
 import * as TaskManager from 'expo-task-manager';
 import * as BackgroundTask from 'expo-background-task';
+import Constants from 'expo-constants';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { getReminderSettings } from './database';
 
@@ -20,6 +21,7 @@ const CHANNEL_ID = 'daily-reminder';
 const REMINDER_ID = 'tapbudget-daily-reminder';
 const REMINDER_CONFIG_KEY = '@tapbudget/reminderConfig';
 const PENDING_SCHEDULE_KEY = '@tapbudget/reminderPendingSchedule';
+const PERMISSION_PROMPT_KEY = '@tapbudget/permissionPromptsShown';
 const REMINDER_SYNC_TASK = 'tapbudget-reminder-sync';
 const REMINDER_NOTIFICATION_TASK = 'tapbudget-reminder-notification';
 
@@ -138,11 +140,73 @@ export async function openExactAlarmSettings() {
 export async function openBatteryOptimizationSettings() {
   if (Platform.OS !== 'android') return;
   try {
+    const pkg =
+      Constants.expoConfig?.android?.package || 'com.peachxtechnologies.tapbudget';
     await IntentLauncher.startActivityAsync(
-      'android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS'
+      'android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
+      { data: `package:${pkg}` }
     );
   } catch (error) {
     console.error('[Reminders] Failed to open battery settings:', error);
+  }
+}
+
+function confirmAndOpenSettings({ title, message, confirmLabel, open }) {
+  return new Promise((resolve) => {
+    Alert.alert(title, message, [
+      { text: 'Not Now', style: 'cancel', onPress: () => resolve(false) },
+      {
+        text: confirmLabel,
+        onPress: async () => {
+          try {
+            await open();
+          } catch (error) {
+            console.error('[Reminders] Failed to open settings:', error);
+          }
+          resolve(true);
+        },
+      },
+    ]);
+  });
+}
+
+/**
+ * Asks for every permission the app needs as soon as it opens.
+ *
+ * Notification permission uses the system runtime dialog. Permissions that are
+ * granted in system Settings ("Alarms & reminders", battery optimization) are
+ * explained in-app and opened from Settings; these prompts appear only once per
+ * install so they never nag the user on every launch.
+ */
+export async function requestPermissionsOnLaunch() {
+  await requestPermissions();
+  if (Platform.OS !== 'android') return;
+
+  try {
+    const prompted = await AsyncStorage.getItem(PERMISSION_PROMPT_KEY);
+    if (prompted === 'true') return;
+
+    if (canScheduleExactAlarms() === false) {
+      await confirmAndOpenSettings({
+        title: 'Allow Alarms & Reminders',
+        message:
+          'TapBudget can send a daily reminder so you never miss logging your spending. To deliver reminders on time when the app is closed, allow "Alarms & reminders" for TapBudget on the next screen.',
+        confirmLabel: 'Open Settings',
+        open: openExactAlarmSettings,
+      });
+    }
+
+    await confirmAndOpenSettings({
+      title: 'Background Reminders',
+      message:
+        'To help reminders arrive even when your phone is saving battery, consider letting TapBudget run in the background on the next screen. You can change this anytime in your device settings.',
+      confirmLabel: 'Open Settings',
+      open: openBatteryOptimizationSettings,
+    });
+
+    await AsyncStorage.setItem(PERMISSION_PROMPT_KEY, 'true');
+  } catch (error) {
+    console.error('[Reminders] Permission prompt failed:', error);
   }
 }
 

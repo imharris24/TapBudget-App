@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform, Alert, TextInput, Keyboard, Pressable, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform, Alert, TextInput, Keyboard, Pressable, ActivityIndicator, useWindowDimensions, Linking } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -630,7 +630,7 @@ const SettingsScreen = () => {
             title="Privacy Policy"
             description="How we handle your data"
             showChevron
-            onPress={() => router.push({ pathname: '/screens/LegalDocumentScreen', params: { type: 'privacy' } })}
+            onPress={() => Linking.openURL('https://tap-budget-app.vercel.app/')}
           />
           <View style={styles.divider} />
           <SettingItem

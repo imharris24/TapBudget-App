@@ -1,10 +1,12 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { useState, useCallback, useRef } from 'react';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '../constants/colors';
+import theme from '../constants/theme';
+import { rs } from '../constants/responsive';
 import PageHeader from '../components/PageHeader';
 import { getAccountById, deleteAccount as deleteAccountDB, getCurrency, CURRENCIES, getTransactions } from '../utils/database';
 import TransactionItem from '../components/TransactionItem';
@@ -252,7 +254,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 32,
+    paddingBottom: theme.spacing.xxxl,
   },
   loadingContainer: {
     flex: 1,
@@ -260,31 +262,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   loadingText: {
-    fontSize: 16,
+    fontSize: theme.typography.body.fontSize,
     color: '#64748B',
   },
 
   // Balance Card
   balanceCard: {
-    marginHorizontal: 16,
-    marginTop: 8,
-    padding: 20,
-    borderRadius: 16,
-    ...Platform.select({
-      ios: {
-        shadowColor: Colors.primary,
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.2,
-        shadowRadius: 16,
-      },
-      android: { elevation: 6 },
-    }),
+    marginHorizontal: theme.spacing.lg,
+    marginTop: theme.spacing.sm,
+    padding: theme.spacing.xl,
+    borderRadius: theme.radius.xl,
+    ...theme.shadow.primary,
   },
   balanceHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    marginBottom: theme.spacing.lg,
   },
   balanceHeaderLeft: {
     flexDirection: 'row',
@@ -293,32 +287,32 @@ const styles = StyleSheet.create({
   balanceHeaderRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: theme.spacing.sm,
   },
   headerIconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: rs(36),
+    height: rs(36),
+    borderRadius: rs(18),
     backgroundColor: 'rgba(255,255,255,0.15)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   iconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: rs(48),
+    height: rs(48),
+    borderRadius: rs(24),
     backgroundColor: 'rgba(255,255,255,0.2)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   accountNameWhite: {
-    fontSize: 20,
+    fontSize: theme.typography.heading.fontSize + 2,
     fontWeight: '700',
     color: '#FFFFFF',
-    marginBottom: 8,
+    marginBottom: theme.spacing.sm,
   },
   balanceAmount: {
-    fontSize: 36,
+    fontSize: theme.typography.display.fontSize + 2,
     fontWeight: '700',
     color: '#FFFFFF',
   },
@@ -329,38 +323,30 @@ const styles = StyleSheet.create({
   // Tabs
   tabBar: {
     flexDirection: 'row',
-    marginHorizontal: 16,
-    marginTop: 20,
-    marginBottom: 4,
+    marginHorizontal: theme.spacing.lg,
+    marginTop: theme.spacing.xl,
+    marginBottom: theme.spacing.xs,
     backgroundColor: Colors.surface,
-    borderRadius: 14,
-    padding: 4,
+    borderRadius: theme.radius.lg,
+    padding: theme.spacing.xs,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(15,23,42,0.06)',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 4,
-      },
-      android: { elevation: 1 },
-    }),
+    ...theme.shadow.sm,
   },
   tab: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
-    borderRadius: 10,
-    gap: 6,
+    paddingVertical: theme.spacing.sm + 2,
+    borderRadius: theme.radius.sm + 2,
+    gap: theme.spacing.xs + 2,
   },
   tabActive: {
     backgroundColor: '#F0FDFA',
   },
   tabText: {
-    fontSize: 14,
+    fontSize: theme.typography.caption.fontSize + 1,
     fontWeight: '600',
     color: '#94A3B8',
   },
@@ -370,40 +356,32 @@ const styles = StyleSheet.create({
 
   // Account Info
   infoSection: {
-    paddingHorizontal: 16,
-    marginTop: 16,
+    paddingHorizontal: theme.spacing.lg,
+    marginTop: theme.spacing.lg,
   },
   infoCard: {
     backgroundColor: Colors.surface,
-    borderRadius: 14,
+    borderRadius: theme.radius.lg,
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(15,23,42,0.06)',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 4,
-      },
-      android: { elevation: 1 },
-    }),
+    ...theme.shadow.sm,
   },
   infoField: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.md + 2,
   },
   infoFieldBorder: {
     borderBottomWidth: 1,
     borderBottomColor: '#F1F5F9',
   },
   infoLabel: {
-    fontSize: 12,
+    fontSize: theme.typography.label.fontSize,
     fontWeight: '600',
     color: '#94A3B8',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
-    marginBottom: 4,
+    marginBottom: theme.spacing.xs,
   },
   infoValueRow: {
     flexDirection: 'row',
@@ -411,51 +389,51 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   infoValue: {
-    fontSize: 16,
+    fontSize: theme.typography.bodyMedium.fontSize,
     color: Colors.textPrimary,
     fontWeight: '600',
     flexShrink: 1,
   },
   copyBtn: {
-    padding: 4,
-    marginLeft: 8,
+    padding: theme.spacing.xs,
+    marginLeft: theme.spacing.sm,
   },
 
   // Transactions
   transactionsSection: {
-    paddingHorizontal: 16,
-    marginTop: 20,
+    paddingHorizontal: theme.spacing.lg,
+    marginTop: theme.spacing.xl,
   },
   transactionsHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginBottom: 12,
+    gap: theme.spacing.sm,
+    marginBottom: theme.spacing.md,
   },
   transactionsHeaderText: {
-    fontSize: 15,
+    fontSize: theme.typography.bodyMedium.fontSize,
     fontWeight: '700',
     color: Colors.textPrimary,
   },
   emptyTx: {
     alignItems: 'center',
-    paddingVertical: 32,
-    gap: 8,
+    paddingVertical: theme.spacing.xxxl,
+    gap: theme.spacing.sm,
   },
   emptyTxText: {
-    fontSize: 14,
+    fontSize: theme.typography.caption.fontSize + 1,
     color: '#94A3B8',
   },
   viewAllBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 12,
-    marginTop: 4,
+    gap: theme.spacing.xs + 2,
+    paddingVertical: theme.spacing.md,
+    marginTop: theme.spacing.xs,
   },
   viewAllText: {
-    fontSize: 14,
+    fontSize: theme.typography.caption.fontSize + 1,
     fontWeight: '600',
     color: Colors.primary,
   },

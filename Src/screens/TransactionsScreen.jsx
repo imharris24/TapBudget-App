@@ -1,9 +1,11 @@
-import { View, Text, StyleSheet, SectionList, TouchableOpacity, TextInput, Alert, Platform } from 'react-native';
+import { View, Text, StyleSheet, SectionList, TouchableOpacity, TextInput, Alert } from 'react-native';
 import { useState, useCallback, useMemo } from 'react';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '../constants/colors';
+import theme from '../constants/theme';
+import { rs } from '../constants/responsive';
 import PageHeader from '../components/PageHeader';
 import TransactionItem from '../components/TransactionItem';
 import { getTransactions, getMonthSummary, getCurrency, CURRENCIES, getAccounts } from '../utils/database';
@@ -231,7 +233,7 @@ const TransactionsScreen = () => {
               activeOpacity={0.7}
             >
               <Ionicons name={filter.icon} size={14} color={active ? '#FFFFFF' : '#64748B'} />
-              <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>{filter.label}</Text>
+              <Text numberOfLines={1} style={[styles.filterChipText, active && styles.filterChipTextActive]}>{filter.label}</Text>
             </TouchableOpacity>
           );
         })}
@@ -300,70 +302,62 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   listContent: {
-    paddingHorizontal: 20,
-    paddingBottom: 24,
+    paddingHorizontal: theme.spacing.xxl,
+    paddingBottom: theme.spacing.xxl,
   },
 
   // Summary
   summaryCard: {
-    borderRadius: 16,
-    padding: 20,
-    marginBottom: 24,
-    ...Platform.select({
-      ios: {
-        shadowColor: Colors.primary,
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.2,
-        shadowRadius: 16,
-      },
-      android: { elevation: 6 },
-    }),
+    borderRadius: theme.radius.xl,
+    padding: theme.spacing.xxl,
+    marginBottom: theme.spacing.xxl,
+    ...theme.shadow.primary,
   },
   summaryTopRow: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginBottom: 16,
+    marginBottom: theme.spacing.lg,
   },
   monthNavigator: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: theme.spacing.md,
   },
   monthArrow: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: rs(32),
+    height: rs(32),
+    borderRadius: rs(16),
     backgroundColor: 'rgba(255,255,255,0.15)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   monthLabel: {
-    fontSize: 14,
+    fontSize: theme.typography.caption.fontSize + 1,
     fontWeight: '600',
     color: 'rgba(255,255,255,0.9)',
-    minWidth: 140,
+    minWidth: rs(140),
     textAlign: 'center',
   },
   summaryLabel: {
-    fontSize: 12,
+    fontSize: theme.typography.label.fontSize,
     fontWeight: '600',
     color: 'rgba(255,255,255,0.8)',
     letterSpacing: 0.5,
-    marginBottom: 4,
+    marginBottom: theme.spacing.xs,
   },
   summaryNet: {
-    fontSize: 36,
+    fontSize: theme.typography.display.fontSize + 2,
     fontWeight: '700',
     color: '#FFFFFF',
-    marginBottom: 16,
+    marginBottom: theme.spacing.lg,
   },
   summaryBreakdown: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.14)',
-    borderRadius: 14,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
+    borderRadius: theme.radius.lg,
+    paddingVertical: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(255,255,255,0.12)',
   },
@@ -372,103 +366,89 @@ const styles = StyleSheet.create({
   },
   summaryDivider: {
     width: 1,
-    height: 28,
+    height: rs(28),
     backgroundColor: 'rgba(255,255,255,0.25)',
-    marginHorizontal: 16,
+    marginHorizontal: theme.spacing.lg,
   },
   summaryColLabel: {
-    fontSize: 10,
+    fontSize: theme.typography.micro.fontSize,
     fontWeight: '700',
     color: 'rgba(255,255,255,0.7)',
     letterSpacing: 0.5,
     marginBottom: 2,
   },
   summaryIncome: {
-    fontSize: 16,
+    fontSize: theme.typography.money.fontSize,
     fontWeight: '700',
     color: '#FFFFFF',
   },
   summaryExpense: {
-    fontSize: 16,
+    fontSize: theme.typography.money.fontSize,
     fontWeight: '700',
     color: '#FFFFFF',
   },
 
   // Quick Add
   quickAddContainer: {
-    marginBottom: 20,
+    marginBottom: theme.spacing.xxl,
   },
   quickAddRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: theme.spacing.sm + 2,
   },
   quickAddButton: {
     flex: 1,
-    borderRadius: 14,
+    borderRadius: theme.radius.lg,
     borderWidth: 1.5,
-    paddingVertical: 16,
+    paddingVertical: theme.spacing.lg,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    ...Platform.select({
-      ios: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 4,
-      },
-      android: { elevation: 1 },
-    }),
+    gap: theme.spacing.xs + 2,
+    ...theme.shadow.sm,
   },
   quickAddLabel: {
-    fontSize: 14,
+    fontSize: theme.typography.caption.fontSize + 1,
     fontWeight: '700',
   },
 
   // Search
   searchContainer: {
-    marginBottom: 12,
+    marginBottom: theme.spacing.md,
   },
   searchInputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: Colors.surface,
-    borderRadius: 14,
+    borderRadius: theme.radius.md,
     borderWidth: 1.5,
     borderColor: Colors.border,
-    paddingHorizontal: 14,
-    gap: 8,
-    ...Platform.select({
-      ios: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.03,
-        shadowRadius: 4,
-      },
-      android: { elevation: 1 },
-    }),
+    paddingHorizontal: theme.spacing.lg,
+    gap: theme.spacing.sm,
+    ...theme.shadow.sm,
   },
   searchInput: {
     flex: 1,
-    paddingVertical: 13,
-    fontSize: 15,
+    paddingVertical: theme.spacing.lg - 3,
+    fontSize: theme.typography.input.fontSize - 1,
     color: Colors.textPrimary,
   },
 
   // Filters
   filtersRow: {
     flexDirection: 'row',
-    gap: 8,
-    marginBottom: 16,
+    flexWrap: 'wrap',
+    gap: theme.spacing.sm,
+    marginBottom: theme.spacing.lg,
   },
   filterChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    justifyContent: 'center',
+    gap: theme.spacing.xs,
     backgroundColor: Colors.surface,
-    borderRadius: 20,
-    paddingHorizontal: 13,
-    paddingVertical: 8,
+    borderRadius: theme.radius.pill,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
     borderWidth: 1.5,
     borderColor: Colors.border,
   },
@@ -477,9 +457,10 @@ const styles = StyleSheet.create({
     borderColor: Colors.primary,
   },
   filterChipText: {
-    fontSize: 13,
+    fontSize: theme.typography.caption.fontSize,
     fontWeight: '600',
     color: Colors.textSecondary,
+    flexShrink: 1,
   },
   filterChipTextActive: {
     color: '#FFFFFF',
@@ -490,17 +471,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 12,
-    marginTop: 4,
+    marginBottom: theme.spacing.md,
+    marginTop: theme.spacing.xs,
   },
   sectionTitle: {
-    fontSize: 15,
+    fontSize: theme.typography.bodyMedium.fontSize,
     fontWeight: '700',
     color: Colors.textPrimary,
     letterSpacing: -0.2,
   },
   sectionNet: {
-    fontSize: 13,
+    fontSize: theme.typography.caption.fontSize,
     fontWeight: '700',
   },
   sectionNetPositive: {
@@ -516,37 +497,29 @@ const styles = StyleSheet.create({
     paddingVertical: 48,
   },
   emptyIcon: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: rs(80),
+    height: rs(80),
+    borderRadius: rs(40),
     backgroundColor: Colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 16,
+    marginBottom: theme.spacing.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(15,23,42,0.06)',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 4,
-      },
-      android: { elevation: 1 },
-    }),
+    ...theme.shadow.sm,
   },
   emptyTitle: {
-    fontSize: 18,
+    fontSize: theme.typography.heading.fontSize,
     fontWeight: '700',
     color: Colors.textPrimary,
-    marginBottom: 8,
+    marginBottom: theme.spacing.sm,
   },
   emptySubtitle: {
-    fontSize: 14,
+    fontSize: theme.typography.body.fontSize - 1,
     color: Colors.textSecondary,
     textAlign: 'center',
-    paddingHorizontal: 24,
-    lineHeight: 20,
+    paddingHorizontal: theme.spacing.xxl,
+    lineHeight: theme.spacing.xl,
   },
 });
 

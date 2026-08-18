@@ -1,8 +1,10 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { useState, useCallback } from 'react';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
+import theme from '../constants/theme';
+import { rs } from '../constants/responsive';
 import PageHeader from '../components/PageHeader';
 import { getCategoriesByType, getCategories } from '../data/categoriesStore';
 import { getCurrency, CURRENCIES } from '../utils/database';
@@ -187,39 +189,31 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
-    paddingHorizontal: 20,
+    paddingHorizontal: theme.spacing.xl,
   },
   bottomSpacer: {
-    height: 24,
+    height: theme.spacing.xxl,
   },
 
   tabBar: {
     flexDirection: 'row',
-    marginHorizontal: 20,
-    marginBottom: 20,
+    marginHorizontal: theme.spacing.xl,
+    marginBottom: theme.spacing.xl,
     backgroundColor: Colors.surface,
-    borderRadius: 14,
-    padding: 4,
+    borderRadius: theme.radius.lg,
+    padding: theme.spacing.xs,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(15,23,42,0.06)',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 4,
-      },
-      android: { elevation: 1 },
-    }),
+    ...theme.shadow.sm,
   },
   tab: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
-    borderRadius: 10,
-    gap: 6,
+    paddingVertical: theme.spacing.sm + 2,
+    borderRadius: theme.radius.sm + 2,
+    gap: theme.spacing.xs + 2,
   },
   tabActiveExpense: {
     backgroundColor: '#EF4444',
@@ -228,7 +222,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#10B981',
   },
   tabText: {
-    fontSize: 14,
+    fontSize: theme.typography.caption.fontSize + 1,
     fontWeight: '600',
     color: '#94A3B8',
   },
@@ -239,121 +233,113 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   tabCount: {
-    minWidth: 22,
-    height: 22,
-    borderRadius: 11,
+    minWidth: rs(22),
+    height: rs(22),
+    borderRadius: rs(11),
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 6,
+    paddingHorizontal: theme.spacing.xs + 2,
   },
   tabCountText: {
-    fontSize: 11,
+    fontSize: theme.typography.fieldLabel.fontSize,
     fontWeight: '700',
   },
 
   emptyState: {
     alignItems: 'center',
-    paddingVertical: 48,
+    paddingVertical: theme.spacing.xxxl + theme.spacing.lg,
   },
   emptyTitle: {
-    fontSize: 18,
+    fontSize: theme.typography.heading.fontSize,
     fontWeight: '700',
     color: Colors.textPrimary,
-    marginTop: 16,
-    marginBottom: 8,
+    marginTop: theme.spacing.lg,
+    marginBottom: theme.spacing.sm,
   },
   emptySubtitle: {
-    fontSize: 14,
+    fontSize: theme.typography.caption.fontSize + 1,
     color: '#64748B',
   },
 
   categoryCard: {
     backgroundColor: Colors.surface,
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 10,
+    borderRadius: theme.radius.lg,
+    padding: theme.spacing.lg,
+    marginBottom: theme.spacing.sm + 2,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(15,23,42,0.06)',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 4,
-      },
-      android: { elevation: 1 },
-    }),
+    ...theme.shadow.sm,
   },
   categoryHeader: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   iconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: rs(40),
+    height: rs(40),
+    borderRadius: rs(20),
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
+    marginRight: theme.spacing.md,
   },
   categoryInfo: {
     flex: 1,
-    marginRight: 8,
+    marginRight: theme.spacing.sm,
   },
   categoryName: {
-    fontSize: 16,
+    fontSize: theme.typography.bodyMedium.fontSize,
     fontWeight: '600',
     color: Colors.textPrimary,
   },
   budgetLabel: {
-    fontSize: 12,
+    fontSize: theme.typography.label.fontSize,
     color: '#64748B',
     marginTop: 2,
   },
   budgetSubNote: {
-    fontSize: 11,
+    fontSize: theme.typography.label.fontSize - 1,
     color: '#94A3B8',
   },
 
   budgetBarOuter: {
-    marginTop: 12,
+    marginTop: theme.spacing.md,
   },
   budgetBarTrack: {
-    height: 5,
+    height: rs(5),
     backgroundColor: Colors.border,
     borderRadius: 3,
     overflow: 'hidden',
-    marginBottom: 4,
+    marginBottom: theme.spacing.xs,
   },
   budgetBarFill: {
     height: '100%',
     borderRadius: 3,
   },
   budgetBarText: {
-    fontSize: 11,
+    fontSize: theme.typography.label.fontSize - 1,
     color: '#94A3B8',
   },
 
   subcategoryList: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    marginTop: 12,
-    gap: 8,
+    marginTop: theme.spacing.md,
+    gap: theme.spacing.sm,
   },
   subcategoryChip: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#F8FAFC',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
+    paddingHorizontal: theme.spacing.sm + 2,
+    paddingVertical: theme.spacing.xs + 2,
+    borderRadius: theme.radius.sm,
     borderWidth: 1,
     borderColor: '#F1F5F9',
-    gap: 4,
+    gap: theme.spacing.xs,
     maxWidth: '90%',
   },
   subcategoryText: {
-    fontSize: 12,
+    fontSize: theme.typography.caption.fontSize - 1,
     fontWeight: '500',
     flexShrink: 1,
   },

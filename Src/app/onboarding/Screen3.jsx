@@ -1,6 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet, Dimensions, TouchableOpacity, Image } from 'react-native';
 import Colors from '../../constants/colors';
+import theme from '../../constants/theme';
+import { rs } from '../../constants/responsive';
 import onboarding3Image from '../../assets/img/onboarding-3.png';
 
 const { width, height } = Dimensions.get('window');
@@ -39,7 +41,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 32,
+    paddingHorizontal: theme.spacing.xxxl,
   },
   illustrationContainer: {
     height: height * 0.45,
@@ -47,26 +49,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   image: {
-    width: 250,
-    height: 250,
+    width: rs(250),
+    height: rs(250),
   },
   textContainer: {
     alignItems: 'center',
-    marginTop: 40,
+    marginTop: theme.spacing.xxxl + theme.spacing.sm,
   },
   headline: {
-    fontSize: 32,
+    fontSize: theme.typography.hero.fontSize,
     fontWeight: '800',
     color: Colors.textPrimary,
     textAlign: 'center',
-    marginBottom: 16,
+    marginBottom: theme.spacing.lg,
     letterSpacing: -0.5,
   },
   subtext: {
-    fontSize: 16,
+    fontSize: theme.typography.subheading.fontSize,
     color: Colors.textSecondary,
     textAlign: 'center',
-    lineHeight: 24,
+    lineHeight: theme.spacing.xxl,
   },
 });
 

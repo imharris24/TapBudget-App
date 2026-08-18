@@ -7,6 +7,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Constants from 'expo-constants';
 import Colors from '../constants/colors';
+import theme from '../constants/theme';
+import { rs } from '../constants/responsive';
 import { getCurrency, setCurrency, CURRENCIES, getReminderSettings, setReminderSettings } from '../utils/database';
 import { requestPermissions, applyReminderSettings, openBatteryOptimizationSettings, openExactAlarmSettings, getNextReminderPreview, getBackgroundDeliveryStatus, canScheduleExactAlarms } from '../utils/notifications';
 import PageHeader from '../components/PageHeader';
@@ -432,7 +434,7 @@ const SettingsScreen = () => {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={styles.container} edges={['left', 'right']}>
         <PageHeader title="Settings" />
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={Colors.primary} />
@@ -449,7 +451,7 @@ const SettingsScreen = () => {
   const appVersion = Constants.expoConfig?.version || '1.0.0';
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
+    <SafeAreaView style={styles.container} edges={['left', 'right']}>
       <PageHeader title="Settings" />
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Preferences Section */}
@@ -654,6 +656,7 @@ const SettingsScreen = () => {
           <Pressable style={styles.modalBackdrop} onPress={closeCurrencyModal} />
           <View style={[
             styles.modalContent,
+            { paddingBottom: insets.bottom },
             keyboardHeight > 0 && {
               height: Math.max(0, windowHeight - keyboardHeight - 8),
               maxHeight: Math.max(0, windowHeight - keyboardHeight - 8),
@@ -811,7 +814,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 32,
+    paddingBottom: theme.spacing.xxxl,
   },
   loadingContainer: {
     flex: 1,
@@ -819,43 +822,33 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   loadingText: {
-    fontSize: 16,
+    fontSize: theme.typography.body.fontSize,
     color: Colors.textSecondary,
   },
   sectionTitle: {
-    fontSize: 13,
+    fontSize: theme.typography.label.fontSize,
     fontWeight: '700',
     color: Colors.textSecondary,
-    marginLeft: 20,
-    marginBottom: 10,
-    marginTop: 8,
+    marginLeft: theme.spacing.xxl,
+    marginBottom: theme.spacing.sm + 2,
+    marginTop: theme.spacing.sm,
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
   sectionCard: {
     backgroundColor: Colors.surface,
-    marginHorizontal: 16,
-    borderRadius: 16,
+    marginHorizontal: theme.spacing.lg,
+    borderRadius: theme.radius.xl,
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(15,23,42,0.06)',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.04,
-        shadowRadius: 8,
-      },
-      android: {
-        elevation: 2,
-      },
-    }),
+    ...theme.shadow.sm,
   },
   settingItem: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 16,
+    padding: theme.spacing.lg,
   },
   settingItemDisabled: {
     opacity: 0.45,
@@ -866,25 +859,25 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   iconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: rs(40),
+    height: rs(40),
+    borderRadius: theme.radius.md,
     backgroundColor: Colors.borderLight,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
+    marginRight: theme.spacing.md,
   },
   settingTextContainer: {
     flex: 1,
   },
   settingTitle: {
-    fontSize: 16,
+    fontSize: theme.typography.body.fontSize,
     fontWeight: '500',
     color: Colors.textPrimary,
     marginBottom: 2,
   },
   settingDescription: {
-    fontSize: 13,
+    fontSize: theme.typography.caption.fontSize,
     color: Colors.textSecondary,
   },
   settingItemRight: {
@@ -895,9 +888,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   settingValue: {
-    fontSize: 14,
+    fontSize: theme.typography.caption.fontSize + 1,
     color: Colors.textSecondary,
-    marginRight: 4,
+    marginRight: theme.spacing.xs,
   },
   toggle: {
     width: 48,
@@ -917,15 +910,7 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 12,
     backgroundColor: Colors.surface,
-    ...Platform.select({
-      ios: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.15,
-        shadowRadius: 2,
-      },
-      android: { elevation: 2 },
-    }),
+    ...theme.shadow.sm,
   },
   toggleKnobActive: {
     transform: [{ translateX: 20 }],
@@ -933,14 +918,14 @@ const styles = StyleSheet.create({
   divider: {
     height: 1,
     backgroundColor: 'rgba(0,0,0,0.06)',
-    marginLeft: 68,
+    marginLeft: rs(68),
   },
   versionText: {
-    fontSize: 13,
+    fontSize: theme.typography.caption.fontSize,
     color: Colors.textSecondary,
     textAlign: 'center',
-    marginTop: 24,
-    marginBottom: 8,
+    marginTop: theme.spacing.xxl,
+    marginBottom: theme.spacing.sm,
   },
   modalOverlay: {
     flex: 1,
@@ -952,8 +937,8 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: theme.radius.xxl + 4,
+    borderTopRightRadius: theme.radius.xxl + 4,
     maxHeight: '70%',
     minHeight: 280,
   },
@@ -961,23 +946,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 20,
+    padding: theme.spacing.xxl,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(0,0,0,0.06)',
   },
   modalTitle: {
-    fontSize: 18,
+    fontSize: theme.typography.heading.fontSize,
     fontWeight: '600',
     color: Colors.textPrimary,
   },
   searchInput: {
-    margin: 12,
-    marginBottom: 4,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    margin: theme.spacing.md,
+    marginBottom: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.sm + 2,
     backgroundColor: Colors.background,
-    borderRadius: 12,
-    fontSize: 15,
+    borderRadius: theme.radius.md,
+    fontSize: theme.typography.input.fontSize - 1,
     color: Colors.textPrimary,
   },
   currencyList: {
@@ -991,18 +976,18 @@ const styles = StyleSheet.create({
   currencyEmpty: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 40,
-    gap: 8,
+    paddingVertical: theme.spacing.xl * 2,
+    gap: theme.spacing.sm,
   },
   currencyEmptyText: {
-    fontSize: 15,
+    fontSize: theme.typography.body.fontSize,
     color: Colors.textSecondary,
   },
   currencyItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    padding: 16,
+    gap: theme.spacing.md,
+    padding: theme.spacing.lg,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(0,0,0,0.06)',
   },
@@ -1015,19 +1000,19 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   currencySymbol: {
-    fontSize: 20,
+    fontSize: theme.typography.heading.fontSize + 2,
     fontWeight: '600',
-    marginRight: 12,
+    marginRight: theme.spacing.md,
     color: Colors.textPrimary,
   },
   currencyCode: {
-    fontSize: 16,
+    fontSize: theme.typography.input.fontSize,
     fontWeight: '600',
     color: Colors.textPrimary,
   },
   currencyName: {
     flex: 1,
-    fontSize: 14,
+    fontSize: theme.typography.caption.fontSize + 1,
     color: Colors.textSecondary,
   },
   currencyCheckmark: {
@@ -1040,22 +1025,22 @@ const styles = StyleSheet.create({
 
   // Reminder Days
   reminderDaysSection: {
-    padding: 16,
+    padding: theme.spacing.lg,
   },
   reminderDaysHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: theme.spacing.lg,
   },
   daysRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 4,
+    gap: theme.spacing.xs + 2,
   },
   dayButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    flex: 1,
+    maxWidth: rs(40),
+    aspectRatio: 1,
+    borderRadius: rs(20),
     backgroundColor: Colors.background,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1064,7 +1049,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary,
   },
   dayButtonText: {
-    fontSize: 14,
+    fontSize: theme.typography.body.fontSize - 1,
     fontWeight: '600',
     color: Colors.textSecondary,
   },
@@ -1083,60 +1068,60 @@ const styles = StyleSheet.create({
   },
   timePickerModal: {
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    borderTopLeftRadius: theme.radius.xxl + 4,
+    borderTopRightRadius: theme.radius.xxl + 4,
   },
   sheetGrabber: {
     alignSelf: 'center',
-    width: 40,
+    width: rs(40),
     height: 4,
     borderRadius: 2,
     backgroundColor: 'rgba(30,41,59,0.12)',
-    marginTop: 12,
-    marginBottom: 4,
+    marginTop: theme.spacing.md,
+    marginBottom: theme.spacing.xs,
   },
   timePickerHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 8,
+    paddingHorizontal: theme.spacing.xxl,
+    paddingTop: theme.spacing.md,
+    paddingBottom: theme.spacing.sm,
   },
   timePickerHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: theme.spacing.md,
   },
   timeIconBadge: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: rs(40),
+    height: rs(40),
+    borderRadius: theme.radius.md,
     backgroundColor: 'rgba(13,148,136,0.1)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   timePickerTitle: {
-    fontSize: 18,
+    fontSize: theme.typography.heading.fontSize,
     fontWeight: '700',
     color: Colors.textPrimary,
   },
   timePickerSubtitle: {
-    fontSize: 13,
+    fontSize: theme.typography.caption.fontSize,
     color: Colors.textSecondary,
     marginTop: 2,
   },
   closeButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: rs(32),
+    height: rs(32),
+    borderRadius: rs(16),
     backgroundColor: Colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
   timeHero: {
     alignItems: 'center',
-    paddingVertical: 16,
+    paddingVertical: theme.spacing.lg,
   },
   timeHeroText: {
     fontSize: 52,
@@ -1151,22 +1136,22 @@ const styles = StyleSheet.create({
     color: Colors.primary,
   },
   wheelsContainer: {
-    marginHorizontal: 20,
+    marginHorizontal: theme.spacing.xxl,
     backgroundColor: Colors.background,
-    borderRadius: 20,
+    borderRadius: theme.radius.xxl,
     borderWidth: 1,
     borderColor: 'rgba(13,148,136,0.08)',
-    paddingVertical: 12,
+    paddingVertical: theme.spacing.md,
   },
   wheelsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: theme.spacing.xs,
   },
   wheelColumn: {
     height: WHEEL_COLUMN_HEIGHT,
-    width: 84,
+    width: rs(84),
     alignItems: 'center',
   },
   wheelScroll: {
@@ -1195,21 +1180,21 @@ const styles = StyleSheet.create({
     right: 6,
     height: WHEEL_ITEM_HEIGHT,
     backgroundColor: 'rgba(13,148,136,0.08)',
-    borderRadius: 12,
+    borderRadius: theme.radius.md,
   },
   wheelFadeTop: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
-    height: 28,
+    height: rs(28),
   },
   wheelFadeBottom: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    height: 28,
+    height: rs(28),
   },
   wheelColon: {
     fontSize: 28,
@@ -1219,26 +1204,22 @@ const styles = StyleSheet.create({
   periodToggle: {
     flexDirection: 'row',
     alignSelf: 'center',
-    marginTop: 20,
+    marginTop: theme.spacing.xxl,
     backgroundColor: Colors.background,
-    borderRadius: 14,
-    padding: 4,
+    borderRadius: theme.radius.lg,
+    padding: theme.spacing.xs,
   },
   periodButton: {
-    paddingHorizontal: 34,
-    paddingVertical: 10,
-    borderRadius: 11,
+    paddingHorizontal: theme.spacing.lg + 10,
+    paddingVertical: theme.spacing.sm + 2,
+    borderRadius: theme.radius.sm + 3,
   },
   periodButtonActive: {
     backgroundColor: Colors.primary,
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 3,
+    ...theme.shadow.primary,
   },
   periodButtonText: {
-    fontSize: 15,
+    fontSize: theme.typography.body.fontSize,
     fontWeight: '600',
     color: Colors.textSecondary,
   },
@@ -1249,21 +1230,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    marginHorizontal: 20,
-    marginTop: 24,
-    marginBottom: 16,
+    gap: theme.spacing.sm,
+    marginHorizontal: theme.spacing.xxl,
+    marginTop: theme.spacing.xxl,
+    marginBottom: theme.spacing.lg,
     backgroundColor: Colors.primary,
-    paddingVertical: 16,
-    borderRadius: 28,
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    elevation: 4,
+    paddingVertical: theme.spacing.lg,
+    borderRadius: theme.radius.pill,
+    ...theme.shadow.primary,
   },
   saveButtonText: {
-    fontSize: 16,
+    fontSize: theme.typography.button.fontSize,
     fontWeight: '700',
     color: '#FFFFFF',
   },

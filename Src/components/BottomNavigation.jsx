@@ -1,9 +1,9 @@
 import React, { useState, useCallback, useRef } from 'react';
 import { View, TouchableOpacity, Text, StyleSheet, Platform, Animated } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
 import theme from '../constants/theme';
+import { rs } from '../constants/responsive';
 
 const BottomNavigation = ({ activeTab, onTabPress }) => {
   const [pressedTab, setPressedTab] = useState(null);
@@ -173,18 +173,18 @@ const BottomNavigation = ({ activeTab, onTabPress }) => {
   }, [activeTab, pressedTab, handleTabPress]);
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+    <View style={styles.safeArea}>
       <View style={styles.navContainer}>
 
         {/* All tabs distributed evenly */}
         {tabs.map(renderTab)}
 
       </View>
-    </SafeAreaView>
+    </View>
   );
 };
 
-const NAV_HEIGHT = 72;
+const NAV_HEIGHT = rs(72);
 
 const styles = StyleSheet.create({
   safeArea: {
@@ -216,8 +216,8 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 8,
-    gap: 3,
+    paddingVertical: theme.spacing.sm,
+    gap: theme.spacing.xs - 1,
   },
   navItemPressed: {
     opacity: 0.6,
@@ -227,24 +227,24 @@ const styles = StyleSheet.create({
   activePill: {
     position: 'absolute',
     top: 0,
-    width: 32,
+    width: rs(32),
     height: 3,
-    borderRadius: 2,
+    borderRadius: theme.radius.full,
     backgroundColor: Colors.primary,
   },
 
   iconWrap: {
-    width: 40,
-    height: 40,
+    width: rs(40),
+    height: rs(40),
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
   },
   iconBg: {
     position: 'absolute',
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: rs(40),
+    height: rs(40),
+    borderRadius: rs(20),
     backgroundColor: Colors.primary,
   },
   iconBgActive: {
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    fontSize: 10,
+    fontSize: theme.typography.micro.fontSize,
     fontWeight: '600',
     letterSpacing: 0.3,
   },

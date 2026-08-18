@@ -1,9 +1,11 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated, Easing, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated, Easing } from 'react-native';
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '../../constants/colors';
+import theme from '../../constants/theme';
+import { rs } from '../../constants/responsive';
 import PageHeader from '../../components/PageHeader';
 import DonutChart from '../../components/charts/DonutChart';
 import { getTransactions, getAccounts, getCategories, getCurrency, CURRENCIES } from '../../utils/database';
@@ -252,58 +254,54 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: 20,
-    paddingBottom: 32,
+    paddingHorizontal: theme.spacing.xl,
+    paddingBottom: theme.spacing.xxxl,
   },
 
   // Loading
   loadingContainer: {
     flex: 1,
-    paddingHorizontal: 24,
+    paddingHorizontal: theme.spacing.xxl,
     alignItems: 'center',
     justifyContent: 'center',
   },
   aiBrain: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
+    width: rs(88),
+    height: rs(88),
+    borderRadius: rs(44),
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 24,
-    shadowColor: '#8B5CF6',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 14,
-    elevation: 8,
+    marginBottom: theme.spacing.xxl,
+    ...theme.shadow.primary,
   },
   loadingTitle: {
-    fontSize: 20,
+    fontSize: theme.typography.title.fontSize - 8,
     fontWeight: '700',
     color: Colors.textPrimary,
-    marginBottom: 8,
+    marginBottom: theme.spacing.sm,
   },
   loadingSubtitle: {
-    fontSize: 14,
+    fontSize: theme.typography.caption.fontSize + 1,
     color: Colors.textSecondary,
     textAlign: 'center',
-    marginBottom: 28,
+    marginBottom: theme.spacing.xxl + 4,
   },
   progressTrack: {
     width: '100%',
-    height: 8,
-    borderRadius: 4,
+    height: theme.spacing.sm,
+    borderRadius: theme.spacing.xs,
     backgroundColor: '#E2E8F0',
     overflow: 'hidden',
-    marginBottom: 28,
+    marginBottom: theme.spacing.xxl + 4,
   },
   progressFill: {
     height: '100%',
-    borderRadius: 4,
+    borderRadius: theme.spacing.xs,
     backgroundColor: '#8B5CF6',
   },
   stepsList: {
     width: '100%',
-    gap: 14,
+    gap: theme.spacing.md + 2,
   },
   stepRow: {
     flexDirection: 'row',
@@ -314,19 +312,19 @@ const styles = StyleSheet.create({
     opacity: 1,
   },
   stepDot: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: rs(22),
+    height: rs(22),
+    borderRadius: rs(11),
     backgroundColor: '#E2E8F0',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
+    marginRight: theme.spacing.md,
   },
   stepDotActive: {
     backgroundColor: '#8B5CF6',
   },
   stepLabel: {
-    fontSize: 14,
+    fontSize: theme.typography.caption.fontSize + 1,
     fontWeight: '600',
     color: Colors.textPrimary,
   },
@@ -336,54 +334,46 @@ const styles = StyleSheet.create({
 
   // Score hero
   scoreCard: {
-    borderRadius: 16,
-    padding: 20,
-    marginBottom: 16,
-    ...Platform.select({
-      ios: {
-        shadowColor: '#8B5CF6',
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.2,
-        shadowRadius: 16,
-      },
-      android: { elevation: 6 },
-    }),
+    borderRadius: theme.radius.xl,
+    padding: theme.spacing.xl,
+    marginBottom: theme.spacing.lg,
+    ...theme.shadow.primary,
   },
   scoreHeaderLabel: {
-    fontSize: 11,
+    fontSize: theme.typography.fieldLabel.fontSize,
     fontWeight: '700',
     color: 'rgba(255,255,255,0.8)',
     letterSpacing: 1,
-    marginBottom: 12,
+    marginBottom: theme.spacing.md,
   },
   scoreHeroRow: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   scoreValue: {
-    fontSize: 34,
+    fontSize: theme.typography.display.fontSize,
     fontWeight: '800',
     color: '#FFFFFF',
   },
   scoreMax: {
-    fontSize: 13,
+    fontSize: theme.typography.caption.fontSize,
     fontWeight: '600',
     color: 'rgba(255,255,255,0.7)',
   },
   scoreInfo: {
     flex: 1,
-    marginLeft: 20,
+    marginLeft: theme.spacing.xl,
   },
   scoreLabel: {
-    fontSize: 22,
+    fontSize: theme.typography.title.fontSize - 6,
     fontWeight: '800',
     color: '#FFFFFF',
-    marginBottom: 6,
+    marginBottom: theme.spacing.xs,
   },
   scoreSubtitle: {
-    fontSize: 13,
+    fontSize: theme.typography.caption.fontSize,
     color: 'rgba(255,255,255,0.9)',
-    lineHeight: 18,
+    lineHeight: theme.spacing.lg + 2,
   },
 
   // Quick numbers
@@ -391,21 +381,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: Colors.surface,
-    borderRadius: 14,
-    paddingVertical: 16,
-    paddingHorizontal: 10,
-    marginBottom: 20,
+    borderRadius: theme.radius.lg,
+    paddingVertical: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm + 2,
+    marginBottom: theme.spacing.xl,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(15,23,42,0.06)',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 4,
-      },
-      android: { elevation: 1 },
-    }),
+    ...theme.shadow.sm,
   },
   quickItem: {
     flex: 1,
@@ -413,17 +395,17 @@ const styles = StyleSheet.create({
   },
   quickDivider: {
     width: 1,
-    height: 30,
+    height: rs(30),
     backgroundColor: '#F1F5F9',
   },
   quickValue: {
-    fontSize: 14,
+    fontSize: theme.typography.caption.fontSize + 1,
     fontWeight: '700',
     color: Colors.textPrimary,
     marginBottom: 3,
   },
   quickLabel: {
-    fontSize: 10,
+    fontSize: theme.typography.micro.fontSize,
     color: Colors.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -431,79 +413,71 @@ const styles = StyleSheet.create({
 
   // Sections
   sectionLabel: {
-    fontSize: 15,
+    fontSize: theme.typography.bodyMedium.fontSize,
     fontWeight: '700',
     color: Colors.textPrimary,
-    marginBottom: 10,
-    marginTop: 4,
+    marginBottom: theme.spacing.sm + 2,
+    marginTop: theme.spacing.xs,
   },
   cardGroup: {
-    gap: 10,
-    marginBottom: 20,
+    gap: theme.spacing.sm + 2,
+    marginBottom: theme.spacing.xl,
   },
   insightCard: {
     flexDirection: 'row',
     backgroundColor: Colors.surface,
-    borderRadius: 14,
-    padding: 14,
+    borderRadius: theme.radius.lg,
+    padding: theme.spacing.md + 2,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(15,23,42,0.06)',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 4,
-      },
-      android: { elevation: 1 },
-    }),
+    ...theme.shadow.sm,
   },
   insightIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: rs(40),
+    height: rs(40),
+    borderRadius: theme.radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
+    marginRight: theme.spacing.md,
   },
   insightText: {
     flex: 1,
   },
   insightTitle: {
-    fontSize: 14,
+    fontSize: theme.typography.caption.fontSize + 1,
     fontWeight: '700',
     color: Colors.textPrimary,
     marginBottom: 3,
   },
   insightMessage: {
-    fontSize: 13,
+    fontSize: theme.typography.caption.fontSize,
     color: Colors.textSecondary,
-    lineHeight: 18,
+    lineHeight: theme.spacing.lg + 2,
   },
 
   retryButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: theme.spacing.sm,
     backgroundColor: '#FFFFFF',
-    borderRadius: 28,
-    paddingVertical: 15,
+    borderRadius: theme.radius.pill,
+    paddingVertical: theme.spacing.lg - 1,
     borderWidth: 1.5,
     borderColor: Colors.primary,
-    marginTop: 4,
+    marginTop: theme.spacing.xs,
   },
   retryText: {
-    fontSize: 15,
+    fontSize: theme.typography.bodyMedium.fontSize,
     fontWeight: '700',
     color: Colors.primary,
   },
   disclaimer: {
-    fontSize: 12,
+    fontSize: theme.typography.label.fontSize,
     color: Colors.textSecondary,
     textAlign: 'center',
-    marginTop: 16,
-    lineHeight: 16,
+    marginTop: theme.spacing.lg,
+    lineHeight: theme.spacing.lg,
   },
 });
 

@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Dimensions, Animated, PanResponder, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Dimensions, Animated, PanResponder } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { setOnboardingStatus } from '../utils/database';
@@ -7,6 +7,8 @@ import OnboardingScreen1 from './onboarding/Screen1';
 import OnboardingScreen2 from './onboarding/Screen2';
 import OnboardingScreen3 from './onboarding/Screen3';
 import Colors from '../constants/colors';
+import theme from '../constants/theme';
+import { rs } from '../constants/responsive';
 
 const { width } = Dimensions.get('window');
 
@@ -90,7 +92,7 @@ const Onboarding = () => {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['left','right']}>
       {/* Skip Button */}
       <TouchableOpacity style={styles.skipButton} onPress={completeOnboarding}>
         <Text style={styles.skipText}>Skip</Text>
@@ -171,16 +173,16 @@ const styles = StyleSheet.create({
   },
   skipButton: {
     position: 'absolute',
-    top: 20,
-    right: 20,
+    top: theme.spacing.xl,
+    right: theme.spacing.xl,
     zIndex: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.radius.xxl,
     backgroundColor: 'rgba(13,148,136,0.08)',
   },
   skipText: {
-    fontSize: 15,
+    fontSize: theme.typography.body.fontSize,
     color: Colors.primary,
     fontWeight: '600',
   },
@@ -201,35 +203,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: 16,
-    paddingHorizontal: 32,
+    paddingVertical: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.xxxl,
   },
   dot: {
-    height: 8,
-    borderRadius: 4,
-    marginHorizontal: 4,
+    height: theme.spacing.sm,
+    borderRadius: theme.spacing.xs,
+    marginHorizontal: theme.spacing.xs,
   },
   navigationContainer: {
-    paddingHorizontal: 32,
-    paddingBottom: 24,
+    paddingHorizontal: theme.spacing.xxxl,
+    paddingBottom: theme.spacing.xxl,
   },
   nextButton: {
     backgroundColor: Colors.primary,
-    paddingVertical: 17,
-    borderRadius: 28,
+    paddingVertical: theme.spacing.lg + theme.spacing.xs,
+    borderRadius: theme.radius.pill,
     alignItems: 'center',
-    ...Platform.select({
-      ios: {
-        shadowColor: Colors.primary,
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.3,
-        shadowRadius: 12,
-      },
-      android: { elevation: 4 },
-    }),
+    ...theme.shadow.primary,
   },
   nextText: {
-    fontSize: 17,
+    fontSize: theme.typography.moneyLarge.fontSize,
     fontWeight: '700',
     color: '#FFFFFF',
     letterSpacing: 0.2,

@@ -4,6 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../../constants/colors';
+import theme from '../../constants/theme';
+import { rs } from '../../constants/responsive';
 import PinPad from '../../components/PinPad';
 import PageHeader from '../../components/PageHeader';
 import { useSecurity } from '../../context/SecurityContext';
@@ -79,7 +81,7 @@ const PinSetupScreen = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom', 'left', 'right']}>
+    <SafeAreaView style={styles.container} edges={['left', 'right']}>
       <PageHeader
         title={returnTo === 'home' ? 'Protect Your Budget' : 'Set Up PIN'}
         showBackArrow={returnTo !== 'home'}
@@ -165,70 +167,62 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: theme.spacing.lg,
   },
   header: {
     alignItems: 'center',
   },
   iconBadge: {
-    width: 76,
-    height: 76,
-    borderRadius: 24,
+    width: rs(76),
+    height: rs(76),
+    borderRadius: rs(24),
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 18,
+    marginBottom: theme.spacing.lg + 2,
     borderWidth: 1,
     borderColor: 'rgba(13,148,136,0.12)',
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.18,
-    shadowRadius: 10,
-    elevation: 4,
+    ...theme.shadow.primary,
   },
   title: {
-    fontSize: 24,
+    fontSize: theme.typography.title.fontSize - 4,
     fontWeight: '800',
     color: Colors.textPrimary,
-    marginBottom: 8,
+    marginBottom: theme.spacing.sm,
     textAlign: 'center',
     letterSpacing: -0.3,
   },
   subtitle: {
-    fontSize: 15,
+    fontSize: theme.typography.body.fontSize,
     color: Colors.textSecondary,
     textAlign: 'center',
-    lineHeight: 21,
-    marginBottom: 20,
+    lineHeight: theme.spacing.xl + 1,
+    marginBottom: theme.spacing.xl,
     maxWidth: 320,
   },
   keypadWrap: {
-    marginTop: 36,
+    marginTop: theme.spacing.xxxl + 4,
     alignItems: 'center',
-    paddingHorizontal: 4,
+    paddingHorizontal: theme.spacing.xs,
   },
   lengthSelector: {
     flexDirection: 'row',
     backgroundColor: Colors.border,
-    borderRadius: 14,
-    padding: 4,
-    marginBottom: 10,
+    borderRadius: theme.radius.lg,
+    padding: theme.spacing.xs,
+    marginBottom: theme.spacing.sm + 2,
   },
   lengthOption: {
-    paddingHorizontal: 28,
-    paddingVertical: 10,
-    borderRadius: 11,
+    paddingHorizontal: theme.spacing.xxl + 4,
+    paddingVertical: theme.spacing.sm + 2,
+    borderRadius: rs(11),
   },
   lengthOptionActive: {
     backgroundColor: '#FFFFFF',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
+    ...theme.shadow.sm,
   },
   lengthOptionText: {
-    fontSize: 14,
+    fontSize: theme.typography.caption.fontSize + 1,
     fontWeight: '600',
     color: Colors.textSecondary,
   },
@@ -236,24 +230,24 @@ const styles = StyleSheet.create({
     color: Colors.primary,
   },
   lengthHint: {
-    fontSize: 13,
+    fontSize: theme.typography.caption.fontSize,
     color: Colors.textSecondary,
   },
   stepIndicator: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingBottom: 28,
-    gap: 8,
+    paddingBottom: theme.spacing.xxl + 4,
+    gap: theme.spacing.sm,
   },
   stepDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: rs(8),
+    height: rs(8),
+    borderRadius: rs(4),
     backgroundColor: '#CBD5E1',
   },
   stepDotActive: {
-    width: 24,
+    width: rs(24),
     backgroundColor: Colors.primary,
   },
 });

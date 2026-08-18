@@ -4,6 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { getOnboardingStatus } from '../utils/database';
 import Colors from '../constants/colors';
+import theme from '../constants/theme';
+import { rs } from '../constants/responsive';
 import BottomNavigation from '../components/BottomNavigation';
 import TransactionsScreen from '../screens/TransactionsScreen';
 import AccountsScreen from '../screens/AccountsScreen';
@@ -32,7 +34,7 @@ const Home = () => {
 
     if (!ready) {
         return (
-            <SafeAreaView style={styles.loadingContainer}>
+            <SafeAreaView style={styles.loadingContainer} edges={['left', 'right']}>
                 <ActivityIndicator size="large" color={Colors.primary} />
             </SafeAreaView>
         );
@@ -98,16 +100,16 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.background,
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 20,
+        padding: theme.spacing.xxl,
     },
     title: {
-        fontSize: 32,
+        fontSize: theme.typography.title.fontSize + 4,
         fontWeight: 'bold',
         color: Colors.primary,
-        marginBottom: 10,
+        marginBottom: theme.spacing.sm + 2,
     },
     subtitle: {
-        fontSize: 16,
+        fontSize: theme.typography.bodyMedium.fontSize,
         color: Colors.textPrimary,
         textAlign: 'center',
     },

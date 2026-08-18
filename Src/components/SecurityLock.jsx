@@ -3,6 +3,8 @@ import { View, Text, StyleSheet, TouchableOpacity, Alert, Animated, Platform } f
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
+import theme from '../constants/theme';
+import { rs } from '../constants/responsive';
 import PinPad from './PinPad';
 import { useSecurity } from '../context/SecurityContext';
 import { verifyPin, authenticateBiometric, isBiometricEnabled, getBiometricLabel, clearPin } from '../utils/security';
@@ -138,7 +140,7 @@ const SecurityLock = () => {
   const lockedOut = lockoutSeconds > 0;
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['left', 'right']}>
       <Animated.View
         style={[
           styles.content,
@@ -192,30 +194,30 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 24,
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.xxl,
   },
   hero: {
     alignItems: 'center',
   },
   heroWrap: {
-    width: 140,
-    height: 140,
+    width: rs(140),
+    height: rs(140),
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 16,
+    marginBottom: theme.spacing.lg,
   },
   heroGlow: {
     position: 'absolute',
-    width: 140,
-    height: 140,
-    borderRadius: 70,
+    width: rs(140),
+    height: rs(140),
+    borderRadius: rs(70),
     backgroundColor: 'rgba(13,148,136,0.1)',
   },
   iconBadge: {
-    width: 88,
-    height: 88,
-    borderRadius: 28,
+    width: rs(88),
+    height: rs(88),
+    borderRadius: theme.radius.xxl + rs(8),
     backgroundColor: Colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
@@ -232,18 +234,18 @@ const styles = StyleSheet.create({
     }),
   },
   keypadWrap: {
-    marginTop: 32,
+    marginTop: theme.spacing.xxxl,
     alignItems: 'center',
   },
   appName: {
-    fontSize: 24,
+    fontSize: theme.typography.heading.fontSize + 6,
     fontWeight: '800',
     color: Colors.textPrimary,
     letterSpacing: -0.5,
-    marginBottom: 6,
+    marginBottom: theme.spacing.xs + 2,
   },
   subtitle: {
-    fontSize: 15,
+    fontSize: theme.typography.body.fontSize,
     color: Colors.textSecondary,
     textAlign: 'center',
   },

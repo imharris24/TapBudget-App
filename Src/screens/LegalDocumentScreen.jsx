@@ -1,8 +1,10 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Linking, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
+import theme from '../constants/theme';
+import { rs } from '../constants/responsive';
 import PageHeader from '../components/PageHeader';
 
 const CONTACT_EMAIL = 'info@peachxtechnologies.com';
@@ -153,7 +155,7 @@ const LegalDocumentScreen = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
+    <SafeAreaView style={styles.container} edges={['left','right']}>
       <PageHeader
         title={doc.title}
         showBackArrow
@@ -196,66 +198,56 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: 20,
-    paddingBottom: 32,
+    paddingHorizontal: theme.spacing.xl,
+    paddingBottom: theme.spacing.xxxl,
   },
   lastUpdated: {
-    fontSize: 13,
+    fontSize: theme.typography.caption.fontSize,
     color: Colors.textSecondary,
-    marginBottom: 20,
+    marginBottom: theme.spacing.xl,
   },
   section: {
-    marginBottom: 24,
+    marginBottom: theme.spacing.xxl,
   },
   sectionHeading: {
-    fontSize: 17,
+    fontSize: theme.typography.subheading.fontSize,
     fontWeight: '700',
     color: Colors.textPrimary,
-    marginBottom: 8,
+    marginBottom: theme.spacing.sm,
     letterSpacing: -0.2,
   },
   sectionBody: {
-    fontSize: 15,
-    lineHeight: 24,
+    fontSize: theme.typography.body.fontSize,
+    lineHeight: theme.spacing.xxl,
     color: Colors.textSecondary,
   },
   contactButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginTop: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.md,
+    paddingVertical: theme.spacing.md,
+    paddingHorizontal: theme.spacing.lg,
     backgroundColor: Colors.surface,
-    borderRadius: 14,
+    borderRadius: theme.radius.lg,
     alignSelf: 'flex-start',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(15,23,42,0.06)',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 4,
-      },
-      android: {
-        elevation: 1,
-      },
-    }),
+    ...theme.shadow.sm,
   },
   contactText: {
-    fontSize: 15,
+    fontSize: theme.typography.bodyMedium.fontSize,
     fontWeight: '600',
     color: Colors.primary,
   },
   footer: {
-    marginTop: 8,
-    paddingTop: 16,
+    marginTop: theme.spacing.sm,
+    paddingTop: theme.spacing.lg,
     borderTopWidth: 1,
     borderTopColor: 'rgba(0,0,0,0.06)',
   },
   footerText: {
-    fontSize: 13,
+    fontSize: theme.typography.caption.fontSize,
     color: Colors.textSecondary,
     textAlign: 'center',
   },

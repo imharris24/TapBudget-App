@@ -1,9 +1,11 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { useState, useCallback } from 'react';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '../constants/colors';
+import theme from '../constants/theme';
+import { rs } from '../constants/responsive';
 import PageHeader from '../components/PageHeader';
 import { getTransactionById, deleteTransaction, getCurrency, CURRENCIES } from '../utils/database';
 import { formatFullDate } from '../utils/dateUtils';
@@ -181,7 +183,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 32,
+    paddingBottom: theme.spacing.xxxl,
   },
   loadingContainer: {
     flex: 1,
@@ -189,148 +191,124 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   loadingText: {
-    fontSize: 16,
+    fontSize: theme.typography.body.fontSize,
     color: '#64748B',
   },
 
   summaryCard: {
-    marginHorizontal: 16,
-    marginTop: 8,
-    padding: 20,
-    borderRadius: 16,
-    ...Platform.select({
-      ios: {
-        shadowColor: Colors.primary,
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.2,
-        shadowRadius: 16,
-      },
-      android: { elevation: 6 },
-    }),
+    marginHorizontal: theme.spacing.lg,
+    marginTop: theme.spacing.sm,
+    padding: theme.spacing.xl,
+    borderRadius: theme.radius.xl,
+    ...theme.shadow.primary,
   },
   summaryHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    marginBottom: theme.spacing.lg,
   },
   summaryIconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: rs(48),
+    height: rs(48),
+    borderRadius: rs(24),
     backgroundColor: 'rgba(255,255,255,0.2)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   headerIconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: rs(36),
+    height: rs(36),
+    borderRadius: rs(18),
     backgroundColor: 'rgba(255,255,255,0.15)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   summaryLabel: {
-    fontSize: 12,
+    fontSize: theme.typography.label.fontSize,
     fontWeight: '600',
     color: 'rgba(255,255,255,0.8)',
     letterSpacing: 0.5,
-    marginBottom: 4,
+    marginBottom: theme.spacing.xs,
   },
   summaryAmount: {
-    fontSize: 36,
+    fontSize: theme.typography.display.fontSize + 2,
     fontWeight: '700',
     color: '#FFFFFF',
-    marginBottom: 8,
+    marginBottom: theme.spacing.sm,
   },
   summaryDate: {
-    fontSize: 14,
+    fontSize: theme.typography.caption.fontSize + 1,
     color: 'rgba(255,255,255,0.85)',
   },
 
   infoSection: {
-    paddingHorizontal: 16,
-    marginTop: 16,
+    paddingHorizontal: theme.spacing.lg,
+    marginTop: theme.spacing.lg,
   },
   infoCard: {
     backgroundColor: Colors.surface,
-    borderRadius: 14,
+    borderRadius: theme.radius.lg,
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(15,23,42,0.06)',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 4,
-      },
-      android: { elevation: 1 },
-    }),
+    ...theme.shadow.sm,
   },
   infoField: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.md + 2,
   },
   infoFieldBorder: {
     borderBottomWidth: 1,
     borderBottomColor: '#F1F5F9',
   },
   infoLabel: {
-    fontSize: 12,
+    fontSize: theme.typography.label.fontSize,
     fontWeight: '600',
     color: '#94A3B8',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
-    marginBottom: 4,
+    marginBottom: theme.spacing.xs,
   },
   infoValue: {
-    fontSize: 16,
+    fontSize: theme.typography.bodyMedium.fontSize,
     color: Colors.textPrimary,
     fontWeight: '600',
   },
 
   actionsContainer: {
-    paddingHorizontal: 16,
-    marginTop: 20,
-    gap: 12,
+    paddingHorizontal: theme.spacing.lg,
+    marginTop: theme.spacing.xl,
+    gap: theme.spacing.md,
   },
   editButton: {
     backgroundColor: Colors.primary,
-    borderRadius: 28,
-    padding: 16,
+    borderRadius: theme.radius.pill,
+    padding: theme.spacing.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    ...Platform.select({
-      ios: {
-        shadowColor: Colors.primary,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.25,
-        shadowRadius: 10,
-      },
-      android: { elevation: 4 },
-    }),
+    gap: theme.spacing.sm,
+    ...theme.shadow.primary,
   },
   editButtonText: {
-    fontSize: 16,
+    fontSize: theme.typography.button.fontSize,
     fontWeight: '700',
     color: '#FFFFFF',
   },
   deleteButton: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 16,
+    borderRadius: theme.radius.lg,
+    padding: theme.spacing.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: theme.spacing.sm,
     borderWidth: 1.5,
     borderColor: '#FECACA',
   },
   deleteButtonText: {
-    fontSize: 16,
+    fontSize: theme.typography.bodyMedium.fontSize,
     fontWeight: '600',
     color: '#DC2626',
   },

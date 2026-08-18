@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, Platform, TouchableOpacity } from 'react-native
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
 import theme from '../constants/theme';
+import { rs } from '../constants/responsive';
 
 const PageHeader = ({ title, showBackArrow = false, onBackPress, rightIcon, onRightPress }) => {
   return (
@@ -13,7 +14,7 @@ const PageHeader = ({ title, showBackArrow = false, onBackPress, rightIcon, onRi
           </View>
         </TouchableOpacity>
       )}
-      <Text style={[styles.headerTitle, (showBackArrow || rightIcon) && styles.headerTitleFlex]}>{title}</Text>
+      <Text style={[styles.headerTitle, (showBackArrow || rightIcon) && styles.headerTitleFlex]} numberOfLines={1} ellipsizeMode="tail">{title}</Text>
       {rightIcon && (
         <TouchableOpacity style={styles.rightButton} onPress={onRightPress} activeOpacity={0.7} hitSlop={8}>
           <View style={styles.rightButtonInner}>
@@ -28,19 +29,19 @@ const PageHeader = ({ title, showBackArrow = false, onBackPress, rightIcon, onRi
 const styles = StyleSheet.create({
   header: {
     paddingHorizontal: theme.spacing.xl,
-    paddingTop: Platform.OS === 'ios' ? 6 : 14,
-    paddingBottom: 14,
+    paddingTop: Platform.OS === 'ios' ? theme.spacing.xs + 2 : theme.spacing.lg - 2,
+    paddingBottom: theme.spacing.lg - 2,
     backgroundColor: Colors.background,
     flexDirection: 'row',
     alignItems: 'center',
   },
   backButton: {
-    marginRight: 10,
+    marginRight: theme.spacing.sm + 2,
   },
   backButtonInner: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: rs(40),
+    height: rs(40),
+    borderRadius: theme.radius.md,
     backgroundColor: Colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
@@ -49,19 +50,22 @@ const styles = StyleSheet.create({
     ...theme.shadow.sm,
   },
   headerTitle: {
-    fontSize: 28,
+    fontSize: theme.typography.title.fontSize,
     fontWeight: '800',
     color: Colors.textPrimary,
     letterSpacing: -0.5,
+    flexShrink: 1,
   },
   headerTitleFlex: {
     flex: 1,
   },
-  rightButton: {},
+  rightButton: {
+    marginLeft: theme.spacing.sm + 2,
+  },
   rightButtonInner: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: rs(40),
+    height: rs(40),
+    borderRadius: theme.radius.md,
     backgroundColor: Colors.surface,
     alignItems: 'center',
     justifyContent: 'center',

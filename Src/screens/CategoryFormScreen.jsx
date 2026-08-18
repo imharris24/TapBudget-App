@@ -2,16 +2,21 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert,
 import { useState, useRef } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '../constants/colors';
+import theme from '../constants/theme';
+import { rs } from '../constants/responsive';
 import PageHeader from '../components/PageHeader';
 import CATEGORY_ICONS from '../data/categoryIcons.json';
 import ACCENT_COLORS from '../data/accentColors.json';
 import { addCategory, updateCategory, deleteCategory as deleteCategoryStore } from '../data/categoriesStore';
 
-const SelectModal = ({ visible, title, options, selectedValue, onSelect, onClose, renderOption }) => (
+const SelectModal = ({ visible, title, options, selectedValue, onSelect, onClose, renderOption }) => {
+  const insets = useSafeAreaInsets();
+  return (
   <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
     <Pressable style={styles.modalOverlay} onPress={onClose}>
-      <Pressable style={styles.modalContent} onPress={() => {}}>
+      <Pressable style={[styles.modalContent, { paddingBottom: insets.bottom + theme.spacing.lg }]} onPress={() => {}}>
         <View style={styles.modalHeader}>
           <Text style={styles.modalTitle} numberOfLines={1} ellipsizeMode="tail">{title}</Text>
           <TouchableOpacity onPress={onClose} style={styles.modalCloseBtn}>
@@ -46,9 +51,11 @@ const SelectModal = ({ visible, title, options, selectedValue, onSelect, onClose
       </Pressable>
     </Pressable>
   </Modal>
-);
+  );
+};
 
 const SubcategoryModal = ({ visible, subcategory, onSave, onClose }) => {
+  const insets = useSafeAreaInsets();
   const [name, setName] = useState(subcategory?.name || '');
   const [icon, setIcon] = useState(subcategory?.icon || 'ellipsis-horizontal-outline');
   const [budget, setBudget] = useState(subcategory?.monthly_budget?.toString() || '');
@@ -69,7 +76,7 @@ const SubcategoryModal = ({ visible, subcategory, onSave, onClose }) => {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.modalOverlay} onPress={onClose}>
-        <Pressable style={styles.modalContent} onPress={() => {}}>
+        <Pressable style={[styles.modalContent, { paddingBottom: insets.bottom + theme.spacing.lg }]} onPress={() => {}}>
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>{subcategory ? 'Edit Subcategory' : 'Add Subcategory'}</Text>
             <TouchableOpacity onPress={onClose} style={styles.modalCloseBtn}>
@@ -519,32 +526,32 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   formContainer: {
-    padding: 24,
+    padding: theme.spacing.xxl,
   },
   fieldContainer: {
-    marginBottom: 20,
+    marginBottom: theme.spacing.xl,
   },
   labelRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: theme.spacing.sm,
   },
   fieldLabel: {
-    fontSize: 11,
+    fontSize: theme.typography.fieldLabel.fontSize,
     fontWeight: '700',
     color: '#64748B',
     letterSpacing: 1,
-    marginBottom: 8,
+    marginBottom: theme.spacing.sm,
   },
   infoIcon: {
-    marginLeft: 8,
-    marginBottom: 8,
+    marginLeft: theme.spacing.sm,
+    marginBottom: theme.spacing.sm,
   },
   input: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 16,
-    fontSize: 16,
+    borderRadius: theme.radius.md,
+    padding: theme.spacing.lg,
+    fontSize: theme.typography.input.fontSize,
     color: '#1E293B',
     borderWidth: 1.5,
     borderColor: '#E2E8F0',
@@ -554,23 +561,24 @@ const styles = StyleSheet.create({
     backgroundColor: '#FEF2F2',
   },
   errorText: {
-    fontSize: 12,
+    fontSize: theme.typography.caption.fontSize - 1,
     color: '#EF4444',
-    marginTop: 6,
-    marginLeft: 2,
+    marginTop: theme.spacing.xs + 2,
+    marginLeft: theme.spacing.xxs,
   },
   selectInput: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 16,
+    borderRadius: theme.radius.md,
+    padding: theme.spacing.lg,
     borderWidth: 1.5,
     borderColor: '#E2E8F0',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    minHeight: rs(56),
   },
   selectInputText: {
-    fontSize: 16,
+    fontSize: theme.typography.input.fontSize,
     color: '#1E293B',
     flex: 1,
   },
@@ -583,32 +591,32 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   colorPreviewDot: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    marginRight: 10,
+    width: rs(24),
+    height: rs(24),
+    borderRadius: rs(12),
+    marginRight: theme.spacing.sm + 2,
     borderWidth: 2,
     borderColor: '#E2E8F0',
   },
   iconPreview: {
-    marginRight: 10,
+    marginRight: theme.spacing.sm + 2,
   },
 
   typeSelector: {
     flexDirection: 'row',
-    gap: 12,
+    gap: theme.spacing.md,
   },
   typeOption: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 14,
+    paddingVertical: theme.spacing.lg - 2,
+    borderRadius: theme.radius.md,
     borderWidth: 1.5,
     borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
-    gap: 8,
+    gap: theme.spacing.sm,
   },
   typeOptionActiveExpense: {
     backgroundColor: '#EF4444',
@@ -619,7 +627,7 @@ const styles = StyleSheet.create({
     borderColor: '#10B981',
   },
   typeOptionText: {
-    fontSize: 15,
+    fontSize: theme.typography.body.fontSize,
     fontWeight: '600',
     color: '#1E293B',
   },
@@ -628,17 +636,17 @@ const styles = StyleSheet.create({
   },
 
   subsection: {
-    marginTop: 8,
-    marginBottom: 20,
+    marginTop: theme.spacing.sm,
+    marginBottom: theme.spacing.xl,
   },
   subsectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 12,
+    marginBottom: theme.spacing.md,
   },
   subsectionTitle: {
-    fontSize: 11,
+    fontSize: theme.typography.fieldLabel.fontSize,
     fontWeight: '700',
     color: '#64748B',
     letterSpacing: 1,
@@ -646,48 +654,48 @@ const styles = StyleSheet.create({
   addSubBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.xs + 2,
+    borderRadius: theme.radius.sm,
     backgroundColor: '#F0FDFA',
   },
   addSubBtnText: {
-    fontSize: 13,
+    fontSize: theme.typography.caption.fontSize,
     fontWeight: '600',
     color: Colors.primary,
   },
   noSubs: {
     alignItems: 'center',
-    paddingVertical: 32,
+    paddingVertical: theme.spacing.xxxl,
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: theme.radius.md,
     borderWidth: 1.5,
     borderColor: '#E2E8F0',
     borderStyle: 'dashed',
   },
   noSubsText: {
-    fontSize: 15,
+    fontSize: theme.typography.body.fontSize,
     fontWeight: '600',
     color: '#94A3B8',
-    marginTop: 12,
+    marginTop: theme.spacing.md,
   },
   noSubsSubtext: {
-    fontSize: 13,
+    fontSize: theme.typography.caption.fontSize,
     color: '#CBD5E1',
-    marginTop: 4,
+    marginTop: theme.spacing.xs,
   },
   subList: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: theme.radius.md,
     overflow: 'hidden',
   },
   subItem: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 14,
-    paddingHorizontal: 16,
+    padding: theme.spacing.lg - 2,
+    paddingHorizontal: theme.spacing.lg,
   },
   subItemBorder: {
     borderTopWidth: 1,
@@ -696,117 +704,100 @@ const styles = StyleSheet.create({
   subItemLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: theme.spacing.sm + 2,
     flex: 1,
   },
   subItemTextWrap: {
     flex: 1,
   },
   subItemName: {
-    fontSize: 15,
+    fontSize: theme.typography.body.fontSize,
     fontWeight: '500',
     color: '#1E293B',
     flexShrink: 1,
   },
   subItemBudget: {
-    fontSize: 11,
+    fontSize: theme.typography.label.fontSize - 1,
     color: '#64748B',
     marginTop: 1,
   },
   subItemActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: theme.spacing.xs,
   },
   subActionBtn: {
-    padding: 6,
+    padding: theme.spacing.xs + 2,
   },
 
   actionsContainer: {
-    paddingHorizontal: 24,
-    paddingBottom: 32,
-    gap: 12,
+    paddingHorizontal: theme.spacing.xxl,
+    paddingBottom: theme.spacing.xxxl,
+    gap: theme.spacing.md,
   },
   createButton: {
     backgroundColor: Colors.primary,
-    borderRadius: 28,
-    padding: 16,
+    borderRadius: theme.radius.pill,
+    padding: theme.spacing.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    ...Platform.select({
-      ios: {
-        shadowColor: Colors.primary,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.25,
-        shadowRadius: 10,
-      },
-      android: { elevation: 4 },
-    }),
+    gap: theme.spacing.sm,
+    ...theme.shadow.primary,
   },
   createButtonText: {
-    fontSize: 16,
+    fontSize: theme.typography.button.fontSize,
     fontWeight: '700',
     color: '#FFFFFF',
   },
   updateButton: {
     backgroundColor: Colors.primary,
-    borderRadius: 28,
-    padding: 16,
+    borderRadius: theme.radius.pill,
+    padding: theme.spacing.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    ...Platform.select({
-      ios: {
-        shadowColor: Colors.primary,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.25,
-        shadowRadius: 10,
-      },
-      android: { elevation: 4 },
-    }),
+    gap: theme.spacing.sm,
+    ...theme.shadow.primary,
   },
   updateButtonText: {
-    fontSize: 16,
+    fontSize: theme.typography.button.fontSize,
     fontWeight: '700',
     color: '#FFFFFF',
   },
   deleteButton: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 16,
+    borderRadius: theme.radius.lg,
+    padding: theme.spacing.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: theme.spacing.sm,
     borderWidth: 1.5,
     borderColor: '#FECACA',
   },
   deleteButtonText: {
-    fontSize: 16,
+    fontSize: theme.typography.button.fontSize,
     fontWeight: '600',
     color: '#DC2626',
   },
 
   subFormScroll: {
-    paddingHorizontal: 24,
-    paddingBottom: Platform.OS === 'ios' ? 40 : 24,
+    paddingHorizontal: theme.spacing.xxl,
   },
   saveSubButton: {
     backgroundColor: Colors.primary,
-    borderRadius: 14,
-    padding: 14,
+    borderRadius: theme.radius.lg,
+    padding: theme.spacing.lg - 2,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    marginTop: 20,
-    marginBottom: 16,
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.xl,
+    marginBottom: theme.spacing.lg,
   },
   saveSubButtonText: {
-    fontSize: 15,
+    fontSize: theme.typography.body.fontSize,
     fontWeight: '700',
     color: '#FFFFFF',
   },
@@ -818,31 +809,30 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 24,
-    paddingBottom: Platform.OS === 'ios' ? 40 : 24,
+    borderTopLeftRadius: theme.radius.xxl + 4,
+    borderTopRightRadius: theme.radius.xxl + 4,
+    paddingHorizontal: theme.spacing.xxl,
     maxHeight: '70%',
   },
   modalHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 20,
+    paddingVertical: theme.spacing.xl,
     borderBottomWidth: 1,
     borderBottomColor: '#F1F5F9',
   },
   modalTitle: {
-    fontSize: 18,
+    fontSize: theme.typography.heading.fontSize,
     fontWeight: '700',
     color: '#1E293B',
     flexShrink: 1,
   },
   modalCloseBtn: {
-    padding: 4,
+    padding: theme.spacing.xs,
   },
   modalOption: {
-    paddingVertical: 14,
+    paddingVertical: theme.spacing.lg - 2,
   },
   modalOptionBorder: {
     borderBottomWidth: 1,
@@ -850,16 +840,16 @@ const styles = StyleSheet.create({
   },
   modalOptionActive: {
     backgroundColor: '#F0FDFA',
-    marginHorizontal: -12,
-    paddingHorizontal: 12,
-    borderRadius: 10,
+    marginHorizontal: -theme.spacing.md,
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.radius.sm + 2,
   },
   modalOptionRow: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   modalOptionText: {
-    fontSize: 16,
+    fontSize: theme.typography.input.fontSize,
     color: '#1E293B',
     flex: 1,
   },
@@ -868,15 +858,15 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   colorDot: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    marginRight: 12,
+    width: rs(28),
+    height: rs(28),
+    borderRadius: rs(14),
+    marginRight: theme.spacing.md,
     borderWidth: 2,
     borderColor: '#E2E8F0',
   },
   modalIcon: {
-    marginRight: 12,
+    marginRight: theme.spacing.md,
   },
 });
 

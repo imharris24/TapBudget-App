@@ -4,6 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../../constants/colors';
+import theme from '../../constants/theme';
+import { rs } from '../../constants/responsive';
 import PinPad from '../../components/PinPad';
 import PageHeader from '../../components/PageHeader';
 import { useSecurity } from '../../context/SecurityContext';
@@ -66,7 +68,7 @@ const VerifyPinScreen = () => {
     : `Enter your current PIN to turn off ${biometricLabel.toLowerCase()} login.`;
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom', 'left', 'right']}>
+    <SafeAreaView style={styles.container} edges={['left', 'right']}>
       <PageHeader
         title={isDisablePin ? 'Disable PIN' : 'Biometric Login'}
         showBackArrow
@@ -114,45 +116,41 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: theme.spacing.lg,
   },
   header: {
     alignItems: 'center',
   },
   iconBadge: {
-    width: 76,
-    height: 76,
-    borderRadius: 24,
+    width: rs(76),
+    height: rs(76),
+    borderRadius: rs(24),
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 18,
+    marginBottom: theme.spacing.lg + 2,
     borderWidth: 1,
     borderColor: 'rgba(13,148,136,0.12)',
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.18,
-    shadowRadius: 10,
-    elevation: 4,
+    ...theme.shadow.primary,
   },
   title: {
-    fontSize: 24,
+    fontSize: theme.typography.title.fontSize - 4,
     fontWeight: '700',
     color: Colors.textPrimary,
-    marginBottom: 8,
+    marginBottom: theme.spacing.sm,
     textAlign: 'center',
   },
   subtitle: {
-    fontSize: 15,
+    fontSize: theme.typography.body.fontSize,
     color: Colors.textSecondary,
     textAlign: 'center',
-    lineHeight: 21,
+    lineHeight: theme.spacing.xl + 1,
     maxWidth: 320,
   },
   keypadWrap: {
-    marginTop: 36,
+    marginTop: theme.spacing.xxxl + 4,
     alignItems: 'center',
-    paddingHorizontal: 4,
+    paddingHorizontal: theme.spacing.xs,
   },
 });
 

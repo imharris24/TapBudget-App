@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Pressable, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
 import theme from '../constants/theme';
+import { rs } from '../constants/responsive';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
@@ -103,7 +104,7 @@ const PinPad = ({
 
         {biometricEnabled ? (
           <Key onPress={onBiometricPress} disabled={disabled}>
-            <Ionicons name="finger-print" size={30} color={Colors.primary} />
+            <Ionicons name="finger-print" size={rs(30)} color={Colors.primary} />
           </Key>
         ) : (
           <View style={[styles.key, styles.keyBlank]} />
@@ -120,7 +121,7 @@ const PinPad = ({
         >
           <Ionicons
             name="backspace-outline"
-            size={26}
+            size={rs(26)}
             color={pin.length > 0 ? Colors.textPrimary : '#CBD5E1'}
           />
         </Key>
@@ -144,14 +145,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    height: 26,
-    marginBottom: 16,
+    height: rs(26),
+    marginBottom: theme.spacing.lg,
   },
   dot: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    marginHorizontal: 8,
+    width: rs(14),
+    height: rs(14),
+    borderRadius: rs(7),
+    marginHorizontal: theme.spacing.sm,
   },
   dotFilled: {
     backgroundColor: Colors.primary,
@@ -168,29 +169,28 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: Colors.error,
-    fontSize: 14,
+    fontSize: theme.typography.caption.fontSize,
     fontWeight: '600',
-    marginBottom: 14,
-    minHeight: 20,
+    marginBottom: theme.spacing.lg - 2,
+    minHeight: theme.spacing.xl,
     textAlign: 'center',
   },
   errorPlaceholder: {
-    height: 20,
-    marginBottom: 14,
+    height: theme.spacing.xl,
+    marginBottom: theme.spacing.lg - 2,
   },
   keypad: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
     width: '100%',
-    maxWidth: 320,
+    maxWidth: 340,
+    gap: theme.spacing.sm,
   },
   key: {
-    width: 92,
-    height: 64,
-    marginHorizontal: 4,
-    marginVertical: 6,
-    borderRadius: 20,
+    width: '30%',
+    aspectRatio: 1.45,
+    borderRadius: theme.radius.xxl,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.surface,
@@ -213,17 +213,17 @@ const styles = StyleSheet.create({
     elevation: 0,
   },
   keyText: {
-    fontSize: 26,
+    fontSize: theme.typography.hero.fontSize,
     fontWeight: '600',
     color: Colors.textPrimary,
     fontVariant: ['tabular-nums'],
   },
   forgotButton: {
-    marginTop: 20,
-    padding: 10,
+    marginTop: theme.spacing.xl,
+    padding: theme.spacing.sm + 2,
   },
   forgotText: {
-    fontSize: 15,
+    fontSize: theme.typography.body.fontSize,
     fontWeight: '600',
     color: Colors.primary,
   },

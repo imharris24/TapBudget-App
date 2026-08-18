@@ -1,9 +1,11 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions } from 'react-native';
 import { useState, useCallback, useMemo } from 'react';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '../constants/colors';
+import theme from '../constants/theme';
+import { rs } from '../constants/responsive';
 import PageHeader from '../components/PageHeader';
 import TransactionItem from '../components/TransactionItem';
 import DonutChart from '../components/charts/DonutChart';
@@ -483,8 +485,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: 20,
-    paddingBottom: 32,
+    paddingHorizontal: theme.spacing.xxl,
+    paddingBottom: theme.spacing.xxxl,
   },
   loadingContainer: {
     flex: 1,
@@ -492,21 +494,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   loadingText: {
-    fontSize: 16,
+    fontSize: theme.typography.body.fontSize,
     color: Colors.textSecondary,
   },
 
   // Period chips
   periodRow: {
     flexDirection: 'row',
-    gap: 8,
-    marginBottom: 20,
+    gap: theme.spacing.sm,
+    marginBottom: theme.spacing.xxl,
   },
   periodChip: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 9,
-    borderRadius: 20,
+    paddingVertical: theme.spacing.sm + 1,
+    borderRadius: theme.radius.pill,
     backgroundColor: Colors.surface,
     borderWidth: 1.5,
     borderColor: Colors.border,
@@ -516,7 +518,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.primary,
   },
   periodChipText: {
-    fontSize: 11,
+    fontSize: theme.typography.micro.fontSize + 1,
     fontWeight: '600',
     color: Colors.textSecondary,
   },
@@ -526,27 +528,19 @@ const styles = StyleSheet.create({
 
   // Overview
   overviewCard: {
-    borderRadius: 16,
-    padding: 20,
-    marginBottom: 16,
-    ...Platform.select({
-      ios: {
-        shadowColor: Colors.primary,
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.2,
-        shadowRadius: 16,
-      },
-      android: { elevation: 6 },
-    }),
+    borderRadius: theme.radius.xl,
+    padding: theme.spacing.xxl,
+    marginBottom: theme.spacing.lg,
+    ...theme.shadow.primary,
   },
   overviewHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    marginBottom: theme.spacing.sm,
   },
   overviewLabel: {
-    fontSize: 12,
+    fontSize: theme.typography.label.fontSize,
     fontWeight: '600',
     color: 'rgba(255,255,255,0.8)',
     letterSpacing: 0.5,
@@ -554,30 +548,30 @@ const styles = StyleSheet.create({
   savingsPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: theme.spacing.xs,
     backgroundColor: 'rgba(255,255,255,0.15)',
-    borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    borderRadius: theme.radius.pill,
+    paddingHorizontal: theme.spacing.sm + 2,
+    paddingVertical: theme.spacing.xs,
   },
   savingsPillText: {
-    fontSize: 12,
+    fontSize: theme.typography.label.fontSize,
     fontWeight: '600',
     color: '#FFFFFF',
   },
   overviewAmount: {
-    fontSize: 38,
+    fontSize: theme.typography.display.fontSize + 4,
     fontWeight: '700',
     color: '#FFFFFF',
-    marginBottom: 16,
+    marginBottom: theme.spacing.lg,
   },
   overviewBreakdown: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.14)',
-    borderRadius: 14,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
+    borderRadius: theme.radius.lg,
+    paddingVertical: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(255,255,255,0.12)',
   },
@@ -586,115 +580,99 @@ const styles = StyleSheet.create({
   },
   overviewDivider: {
     width: 1,
-    height: 28,
+    height: rs(28),
     backgroundColor: 'rgba(255,255,255,0.25)',
-    marginHorizontal: 14,
+    marginHorizontal: theme.spacing.lg,
   },
   overviewColLabel: {
-    fontSize: 9,
+    fontSize: theme.typography.micro.fontSize - 1,
     fontWeight: '700',
     color: 'rgba(255,255,255,0.7)',
     letterSpacing: 0.5,
     marginBottom: 2,
   },
   overviewIncome: {
-    fontSize: 14,
+    fontSize: theme.typography.caption.fontSize + 1,
     fontWeight: '700',
     color: '#FFFFFF',
   },
   overviewExpense: {
-    fontSize: 14,
+    fontSize: theme.typography.caption.fontSize + 1,
     fontWeight: '700',
     color: '#FFFFFF',
   },
 
   // Mini stats
   miniStatsGrid: {
-    marginBottom: 16,
+    marginBottom: theme.spacing.lg,
   },
   miniStatsRow: {
     flexDirection: 'row',
-    gap: 10,
-    marginBottom: 10,
+    gap: theme.spacing.sm + 2,
+    marginBottom: theme.spacing.sm + 2,
   },
   miniStat: {
     flex: 1,
     backgroundColor: Colors.surface,
-    borderRadius: 14,
-    padding: 12,
+    borderRadius: theme.radius.lg,
+    padding: theme.spacing.md,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(15,23,42,0.06)',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 4,
-      },
-      android: { elevation: 1 },
-    }),
+    ...theme.shadow.sm,
   },
   miniStatIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 10,
+    width: rs(28),
+    height: rs(28),
+    borderRadius: theme.radius.sm + 2,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 8,
+    marginBottom: theme.spacing.sm,
   },
   miniStatValue: {
-    fontSize: 14,
+    fontSize: theme.typography.caption.fontSize + 1,
     fontWeight: '700',
     color: Colors.textPrimary,
     marginBottom: 2,
   },
   miniStatLabel: {
-    fontSize: 10,
+    fontSize: theme.typography.micro.fontSize,
     color: Colors.textSecondary,
   },
 
   // Section card
   sectionCard: {
     backgroundColor: Colors.surface,
-    borderRadius: 16,
-    padding: 20,
-    marginBottom: 16,
+    borderRadius: theme.radius.xl,
+    padding: theme.spacing.xxl,
+    marginBottom: theme.spacing.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(15,23,42,0.06)',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.04,
-        shadowRadius: 8,
-      },
-      android: { elevation: 2 },
-    }),
+    ...theme.shadow.md,
   },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: theme.spacing.lg,
   },
   sectionIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
+    width: rs(36),
+    height: rs(36),
+    borderRadius: theme.radius.md,
     backgroundColor: 'rgba(13,148,136,0.1)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
+    marginRight: theme.spacing.md,
   },
   sectionHeaderText: {
     flex: 1,
   },
   sectionTitle: {
-    fontSize: 16,
+    fontSize: theme.typography.bodyMedium.fontSize,
     fontWeight: '700',
     color: Colors.textPrimary,
   },
   sectionSubtitle: {
-    fontSize: 12,
+    fontSize: theme.typography.label.fontSize,
     color: Colors.textSecondary,
     marginTop: 2,
   },
@@ -702,44 +680,44 @@ const styles = StyleSheet.create({
   // Donut
   donutWrap: {
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: theme.spacing.xxl,
   },
   donutTotal: {
-    fontSize: 20,
+    fontSize: theme.typography.title.fontSize - 8,
     fontWeight: '800',
     color: Colors.textPrimary,
   },
   donutLabel: {
-    fontSize: 11,
+    fontSize: theme.typography.micro.fontSize + 1,
     color: Colors.textSecondary,
     marginTop: 2,
   },
   legendList: {
-    gap: 10,
+    gap: theme.spacing.sm + 2,
   },
   legendRow: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   legendDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    marginRight: 10,
+    width: rs(10),
+    height: rs(10),
+    borderRadius: rs(5),
+    marginRight: theme.spacing.sm + 2,
   },
   legendName: {
     flex: 1,
-    fontSize: 14,
+    fontSize: theme.typography.body.fontSize - 1,
     fontWeight: '600',
     color: Colors.textPrimary,
   },
   legendPercent: {
-    fontSize: 12,
+    fontSize: theme.typography.label.fontSize,
     color: Colors.textSecondary,
-    marginRight: 10,
+    marginRight: theme.spacing.sm + 2,
   },
   legendAmount: {
-    fontSize: 14,
+    fontSize: theme.typography.body.fontSize - 1,
     fontWeight: '700',
     color: Colors.textPrimary,
   },
@@ -748,28 +726,28 @@ const styles = StyleSheet.create({
   legendInline: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: 24,
-    marginTop: 12,
+    gap: theme.spacing.xxl,
+    marginTop: theme.spacing.md,
   },
   legendInlineItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: theme.spacing.xs + 2,
   },
   legendInlineDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: rs(10),
+    height: rs(10),
+    borderRadius: rs(5),
   },
   legendInlineText: {
-    fontSize: 12,
+    fontSize: theme.typography.label.fontSize,
     fontWeight: '600',
     color: Colors.textSecondary,
   },
 
   // Progress rows
   progressList: {
-    gap: 16,
+    gap: theme.spacing.lg,
   },
   progressRow: {},
   progressTop: {
@@ -779,18 +757,18 @@ const styles = StyleSheet.create({
   },
   progressName: {
     flex: 1,
-    fontSize: 14,
+    fontSize: theme.typography.body.fontSize - 1,
     fontWeight: '600',
     color: Colors.textPrimary,
-    marginRight: 8,
+    marginRight: theme.spacing.sm,
   },
   progressAmount: {
-    fontSize: 13,
+    fontSize: theme.typography.caption.fontSize,
     fontWeight: '700',
     color: Colors.textPrimary,
   },
   progressTrack: {
-    height: 6,
+    height: rs(6),
     backgroundColor: Colors.borderLight,
     borderRadius: 3,
     overflow: 'hidden',
@@ -802,34 +780,34 @@ const styles = StyleSheet.create({
 
   // Accounts
   accountList: {
-    gap: 4,
+    gap: theme.spacing.xs,
   },
   accountRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
+    paddingVertical: theme.spacing.sm + 2,
     borderBottomWidth: 1,
     borderBottomColor: '#F1F5F9',
   },
   accountIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: rs(36),
+    height: rs(36),
+    borderRadius: rs(18),
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
+    marginRight: theme.spacing.md,
   },
   accountInfo: {
     flex: 1,
   },
   accountName: {
-    fontSize: 14,
+    fontSize: theme.typography.body.fontSize - 1,
     fontWeight: '600',
     color: Colors.textPrimary,
     marginBottom: 2,
   },
   accountMeta: {
-    fontSize: 12,
+    fontSize: theme.typography.label.fontSize,
   },
   incomeText: {
     color: '#059669',
@@ -840,7 +818,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   accountNet: {
-    fontSize: 14,
+    fontSize: theme.typography.body.fontSize - 1,
     fontWeight: '700',
     color: '#059669',
   },
@@ -854,87 +832,79 @@ const styles = StyleSheet.create({
     paddingVertical: 48,
   },
   emptyIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+    width: rs(72),
+    height: rs(72),
+    borderRadius: rs(36),
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 16,
+    marginBottom: theme.spacing.lg,
   },
   emptyTitle: {
-    fontSize: 18,
+    fontSize: theme.typography.heading.fontSize,
     fontWeight: '700',
     color: Colors.textPrimary,
-    marginBottom: 8,
+    marginBottom: theme.spacing.sm,
   },
   emptySubtitle: {
-    fontSize: 14,
+    fontSize: theme.typography.body.fontSize - 1,
     color: '#64748B',
     textAlign: 'center',
-    paddingHorizontal: 24,
+    paddingHorizontal: theme.spacing.xxl,
   },
   emptyInline: {
-    fontSize: 13,
+    fontSize: theme.typography.caption.fontSize,
     color: Colors.textSecondary,
     textAlign: 'center',
-    paddingVertical: 12,
+    paddingVertical: theme.spacing.md,
   },
 
   // AI CTA
   aiCardWrap: {
-    marginBottom: 16,
+    marginBottom: theme.spacing.lg,
   },
   aiCard: {
-    borderRadius: 16,
-    padding: 20,
+    borderRadius: theme.radius.xl,
+    padding: theme.spacing.xxl,
     flexDirection: 'row',
     alignItems: 'center',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#8B5CF6',
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.2,
-        shadowRadius: 16,
-      },
-      android: { elevation: 6 },
-    }),
+    ...theme.shadow.primary,
   },
   aiIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: rs(48),
+    height: rs(48),
+    borderRadius: rs(24),
     backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 14,
+    marginRight: theme.spacing.lg,
   },
   aiTextWrap: {
     flex: 1,
-    marginRight: 10,
+    marginRight: theme.spacing.sm + 2,
   },
   aiTitle: {
-    fontSize: 17,
+    fontSize: theme.typography.subheading.fontSize,
     fontWeight: '700',
     color: '#FFFFFF',
     marginBottom: 3,
   },
   aiSubtitle: {
-    fontSize: 12,
+    fontSize: theme.typography.label.fontSize,
     color: 'rgba(255,255,255,0.85)',
-    lineHeight: 16,
+    lineHeight: theme.spacing.lg,
   },
   aiButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: theme.spacing.xs,
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    borderRadius: theme.radius.pill,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
   },
   aiButtonText: {
-    fontSize: 13,
+    fontSize: theme.typography.caption.fontSize,
     fontWeight: '700',
     color: '#8B5CF6',
   },

@@ -1,8 +1,10 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { useState, useCallback } from 'react';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
+import theme from '../constants/theme';
+import { rs } from '../constants/responsive';
 import { LinearGradient } from 'expo-linear-gradient';
 import PageHeader from '../components/PageHeader';
 import { getAccounts, getCurrency, CURRENCIES } from '../utils/database';
@@ -169,48 +171,40 @@ const styles = StyleSheet.create({
 
   // Bank Icon
   bankIcon: {
-    width: 28,
-    height: 28,
+    width: rs(28),
+    height: rs(28),
     justifyContent: 'center',
     alignItems: 'center',
   },
 
   // Total Assets Card
   totalAssetsCard: {
-    marginHorizontal: 20,
-    marginBottom: 24,
-    padding: 20,
-    borderRadius: 16,
-    ...Platform.select({
-      ios: {
-        shadowColor: Colors.primary,
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.2,
-        shadowRadius: 16,
-      },
-      android: { elevation: 6 },
-    }),
+    marginHorizontal: theme.spacing.xxl,
+    marginBottom: theme.spacing.xxl,
+    padding: theme.spacing.xxl,
+    borderRadius: theme.radius.xl,
+    ...theme.shadow.primary,
   },
   totalAssetsHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: theme.spacing.md,
   },
   totalAssetsLabel: {
-    fontSize: 12,
+    fontSize: theme.typography.label.fontSize,
     fontWeight: '600',
     color: 'rgba(255, 255, 255, 0.8)',
     letterSpacing: 0.5,
   },
   totalAssetsAmount: {
-    fontSize: 36,
+    fontSize: theme.typography.display.fontSize + 2,
     fontWeight: '700',
     color: '#FFFFFF',
-    marginBottom: 8,
+    marginBottom: theme.spacing.sm,
   },
   totalAssetsSubtitle: {
-    fontSize: 14,
+    fontSize: theme.typography.body.fontSize - 1,
     color: 'rgba(255, 255, 255, 0.8)',
   },
 
@@ -220,48 +214,40 @@ const styles = StyleSheet.create({
     paddingVertical: 48,
   },
   emptyTitle: {
-    fontSize: 18,
+    fontSize: theme.typography.heading.fontSize,
     fontWeight: '700',
     color: Colors.textPrimary,
-    marginTop: 16,
-    marginBottom: 8,
+    marginTop: theme.spacing.lg,
+    marginBottom: theme.spacing.sm,
   },
   emptySubtitle: {
-    fontSize: 14,
+    fontSize: theme.typography.body.fontSize - 1,
     color: Colors.textSecondary,
-    lineHeight: 20,
+    lineHeight: theme.spacing.xl,
   },
 
   // Sections
   section: {
-    marginBottom: 24,
-    paddingHorizontal: 20,
+    marginBottom: theme.spacing.xxl,
+    paddingHorizontal: theme.spacing.xxl,
   },
   sectionTitle: {
-    fontSize: 17,
+    fontSize: theme.typography.subheading.fontSize,
     fontWeight: '700',
     color: Colors.textPrimary,
-    marginBottom: 14,
+    marginBottom: theme.spacing.lg,
     letterSpacing: -0.2,
   },
 
   // Account Card
   accountCard: {
     backgroundColor: Colors.surface,
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 10,
+    borderRadius: theme.radius.lg,
+    padding: theme.spacing.lg,
+    marginBottom: theme.spacing.sm + 2,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(15,23,42,0.06)',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 4,
-      },
-      android: { elevation: 1 },
-    }),
+    ...theme.shadow.sm,
   },
   creditCardNegative: {
     borderLeftWidth: 3,
@@ -273,32 +259,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   iconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: rs(48),
+    height: rs(48),
+    borderRadius: rs(24),
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
+    marginRight: theme.spacing.md,
   },
   accountInfo: {
     flex: 1,
-    marginRight: 8,
+    marginRight: theme.spacing.sm,
   },
   accountInfoCentered: {
     justifyContent: 'center',
   },
   accountName: {
-    fontSize: 16,
+    fontSize: theme.typography.bodyMedium.fontSize,
     fontWeight: '600',
     color: Colors.textPrimary,
-    marginBottom: 4,
+    marginBottom: theme.spacing.xs,
   },
   accountBank: {
-    fontSize: 13,
+    fontSize: theme.typography.caption.fontSize,
     color: Colors.textSecondary,
   },
   accountBalance: {
-    fontSize: 18,
+    fontSize: theme.typography.moneyLarge.fontSize,
     fontWeight: '700',
     color: Colors.textPrimary,
     flexShrink: 1,
@@ -306,14 +292,14 @@ const styles = StyleSheet.create({
 
   // Progress Bar
   progressContainer: {
-    marginTop: 16,
+    marginTop: theme.spacing.lg,
   },
   progressBarBackground: {
-    height: 5,
+    height: rs(5),
     backgroundColor: Colors.border,
     borderRadius: 3,
     overflow: 'hidden',
-    marginBottom: 8,
+    marginBottom: theme.spacing.sm,
   },
   progressBarFill: {
     height: '100%',
@@ -324,11 +310,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   progressTarget: {
-    fontSize: 12,
+    fontSize: theme.typography.label.fontSize,
     color: '#64748B',
   },
   progressPercent: {
-    fontSize: 12,
+    fontSize: theme.typography.label.fontSize,
     color: '#64748B',
     fontWeight: '500',
   },

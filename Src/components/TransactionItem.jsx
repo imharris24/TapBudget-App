@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
 import theme from '../constants/theme';
+import { rs } from '../constants/responsive';
 
 const TRANSFER_COLOR = Colors.transfer;
 
@@ -83,37 +84,38 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     borderRadius: theme.radius.lg,
     padding: theme.spacing.lg,
-    marginBottom: 10,
+    marginBottom: theme.spacing.sm + 2,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(15,23,42,0.06)',
     ...theme.shadow.sm,
   },
   iconContainer: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: rs(42),
+    height: rs(42),
+    borderRadius: rs(21),
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
+    marginRight: theme.spacing.md,
+    flexShrink: 0,
   },
   info: {
     flex: 1,
-    marginRight: 8,
+    marginRight: theme.spacing.sm,
   },
   title: {
-    fontSize: 16,
+    fontSize: theme.typography.subheading.fontSize,
     fontWeight: '600',
     color: Colors.textPrimary,
-    marginBottom: 3,
+    marginBottom: theme.spacing.xxs + 1,
     letterSpacing: -0.2,
   },
   subtitle: {
-    fontSize: 12,
+    fontSize: theme.typography.caption.fontSize,
     color: Colors.textSecondary,
-    lineHeight: 16,
+    lineHeight: theme.spacing.lg,
   },
   amount: {
-    fontSize: 16,
+    fontSize: theme.typography.money.fontSize,
     fontWeight: '700',
     flexShrink: 1,
     letterSpacing: -0.3,

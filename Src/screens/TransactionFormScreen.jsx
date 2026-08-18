@@ -2,7 +2,10 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert,
 import { useState, useEffect, useMemo } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '../constants/colors';
+import theme from '../constants/theme';
+import { rs } from '../constants/responsive';
 import PageHeader from '../components/PageHeader';
 import { getAccounts, getCategories, getCurrency, CURRENCIES, saveTransaction, updateTransaction, deleteTransaction as deleteTransactionDB, getTransactionById } from '../utils/database';
 import { getTodayISO, formatFullDate, getMonthLabel, getMonthKey, shiftMonth } from '../utils/dateUtils';
@@ -13,10 +16,12 @@ const TYPE_OPTIONS = [
   { value: 'transfer', label: 'Transfer', icon: 'swap-horizontal', color: Colors.primary },
 ];
 
-const SelectModal = ({ visible, title, options, selectedValue, onSelect, onClose, renderOption }) => (
+const SelectModal = ({ visible, title, options, selectedValue, onSelect, onClose, renderOption }) => {
+  const insets = useSafeAreaInsets();
+  return (
   <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
     <Pressable style={styles.modalOverlay} onPress={onClose}>
-      <Pressable style={styles.modalContent} onPress={() => {}}>
+      <Pressable style={[styles.modalContent, { paddingBottom: insets.bottom + theme.spacing.lg }]} onPress={() => {}}>
         <View style={styles.modalHeader}>
           <Text style={styles.modalTitle} numberOfLines={1} ellipsizeMode="tail">{title}</Text>
           <TouchableOpacity onPress={onClose} style={styles.modalCloseBtn}>
@@ -54,9 +59,11 @@ const SelectModal = ({ visible, title, options, selectedValue, onSelect, onClose
       </Pressable>
     </Pressable>
   </Modal>
-);
+  );
+};
 
 const DatePickerModal = ({ visible, value, onSelect, onClose }) => {
+  const insets = useSafeAreaInsets();
   const [displayMonth, setDisplayMonth] = useState(getMonthKey(getTodayISO()));
 
   useEffect(() => {
@@ -78,7 +85,7 @@ const DatePickerModal = ({ visible, value, onSelect, onClose }) => {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.modalOverlay} onPress={onClose}>
-        <Pressable style={styles.modalContent} onPress={() => {}}>
+        <Pressable style={[styles.modalContent, { paddingBottom: insets.bottom + theme.spacing.lg }]} onPress={() => {}}>
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>Select Date</Text>
             <TouchableOpacity onPress={onClose} style={styles.modalCloseBtn}>
@@ -686,54 +693,55 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   formContainer: {
-    padding: 24,
+    padding: theme.spacing.xxl,
   },
   fieldContainer: {
-    marginBottom: 20,
+    marginBottom: theme.spacing.xl,
   },
   fieldLabel: {
-    fontSize: 11,
+    fontSize: theme.typography.fieldLabel.fontSize,
     fontWeight: '700',
     color: '#64748B',
     letterSpacing: 1,
-    marginBottom: 8,
+    marginBottom: theme.spacing.sm,
   },
   fieldIcon: {
-    marginRight: 10,
+    marginRight: theme.spacing.sm + 2,
   },
   input: {
     backgroundColor: Colors.surface,
-    borderRadius: 14,
-    padding: 16,
-    fontSize: 16,
+    borderRadius: theme.radius.md,
+    padding: theme.spacing.lg,
+    fontSize: theme.typography.input.fontSize,
     color: Colors.textPrimary,
     borderWidth: 1.5,
     borderColor: Colors.border,
     textAlignVertical: 'top',
-    minHeight: 56,
+    minHeight: rs(56),
   },
   inputError: {
     borderColor: '#EF4444',
     backgroundColor: '#FEF2F2',
   },
   errorText: {
-    fontSize: 12,
+    fontSize: theme.typography.caption.fontSize - 1,
     color: '#EF4444',
-    marginTop: 6,
-    marginLeft: 2,
+    marginTop: theme.spacing.xs + 2,
+    marginLeft: theme.spacing.xxs,
   },
   selectInput: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 16,
+    borderRadius: theme.radius.md,
+    padding: theme.spacing.lg,
     borderWidth: 1.5,
     borderColor: '#E2E8F0',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    minHeight: rs(56),
   },
   selectInputText: {
-    fontSize: 16,
+    fontSize: theme.typography.input.fontSize,
     color: '#1E293B',
     flex: 1,
   },
@@ -746,71 +754,71 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   previewAccountIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: rs(32),
+    height: rs(32),
+    borderRadius: rs(16),
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 10,
+    marginRight: theme.spacing.sm + 2,
   },
   previewAccountInfo: {
     flex: 1,
   },
   previewAccountBalance: {
-    fontSize: 12,
+    fontSize: theme.typography.label.fontSize,
     color: '#64748B',
     marginTop: 1,
   },
   previewCategoryIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: rs(32),
+    height: rs(32),
+    borderRadius: rs(16),
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 10,
+    marginRight: theme.spacing.sm + 2,
   },
 
   amountInputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: Colors.surface,
-    borderRadius: 14,
+    borderRadius: theme.radius.md,
     borderWidth: 1.5,
     borderColor: Colors.border,
-    paddingHorizontal: 16,
+    paddingHorizontal: theme.spacing.lg,
   },
   amountSymbol: {
-    fontSize: 28,
+    fontSize: theme.typography.heading.fontSize + 10,
     fontWeight: '700',
     color: Colors.textPrimary,
-    marginRight: 8,
+    marginRight: theme.spacing.sm,
   },
   amountInput: {
     flex: 1,
-    fontSize: 32,
+    fontSize: theme.typography.display.fontSize - 2,
     fontWeight: '700',
     color: '#1E293B',
-    paddingVertical: 14,
+    paddingVertical: theme.spacing.lg - 2,
   },
 
   typeSelector: {
     flexDirection: 'row',
-    gap: 10,
+    gap: theme.spacing.sm + 2,
   },
   typeOption: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 14,
+    paddingVertical: theme.spacing.lg - 2,
+    borderRadius: theme.radius.md,
     borderWidth: 1.5,
     borderColor: Colors.border,
     backgroundColor: Colors.surface,
-    gap: 6,
+    gap: theme.spacing.xs + 2,
   },
   typeOptionText: {
-    fontSize: 14,
+    fontSize: theme.typography.caption.fontSize + 1,
     fontWeight: '600',
     color: '#1E293B',
   },
@@ -819,69 +827,53 @@ const styles = StyleSheet.create({
   },
 
   actionsContainer: {
-    paddingHorizontal: 24,
-    paddingBottom: 32,
-    gap: 12,
+    paddingHorizontal: theme.spacing.xxl,
+    paddingBottom: theme.spacing.xxxl,
+    gap: theme.spacing.md,
   },
   createButton: {
     backgroundColor: Colors.primary,
-    borderRadius: 28,
-    padding: 16,
+    borderRadius: theme.radius.pill,
+    padding: theme.spacing.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    ...Platform.select({
-      ios: {
-        shadowColor: Colors.primary,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.25,
-        shadowRadius: 10,
-      },
-      android: { elevation: 4 },
-    }),
+    gap: theme.spacing.sm,
+    ...theme.shadow.primary,
   },
   createButtonText: {
-    fontSize: 16,
+    fontSize: theme.typography.button.fontSize,
     fontWeight: '700',
     color: '#FFFFFF',
   },
   updateButton: {
     backgroundColor: Colors.primary,
-    borderRadius: 28,
-    padding: 16,
+    borderRadius: theme.radius.pill,
+    padding: theme.spacing.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    ...Platform.select({
-      ios: {
-        shadowColor: Colors.primary,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.25,
-        shadowRadius: 10,
-      },
-      android: { elevation: 4 },
-    }),
+    gap: theme.spacing.sm,
+    ...theme.shadow.primary,
   },
   updateButtonText: {
-    fontSize: 16,
+    fontSize: theme.typography.button.fontSize,
     fontWeight: '700',
     color: '#FFFFFF',
   },
   deleteButton: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 16,
+    borderRadius: theme.radius.lg,
+    padding: theme.spacing.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: theme.spacing.sm,
     borderWidth: 1.5,
     borderColor: '#FECACA',
   },
   deleteButtonText: {
-    fontSize: 16,
+    fontSize: theme.typography.button.fontSize,
     fontWeight: '600',
     color: '#DC2626',
   },
@@ -891,7 +883,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   loadingText: {
-    fontSize: 16,
+    fontSize: theme.typography.body.fontSize,
     color: '#64748B',
   },
 
@@ -902,37 +894,36 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 24,
-    paddingBottom: Platform.OS === 'ios' ? 40 : 24,
+    borderTopLeftRadius: theme.radius.xxl + 4,
+    borderTopRightRadius: theme.radius.xxl + 4,
+    paddingHorizontal: theme.spacing.xxl,
     maxHeight: '75%',
   },
   modalHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 20,
+    paddingVertical: theme.spacing.xl,
     borderBottomWidth: 1,
     borderBottomColor: '#F1F5F9',
   },
   modalTitle: {
-    fontSize: 18,
+    fontSize: theme.typography.heading.fontSize,
     fontWeight: '700',
     color: '#1E293B',
     flexShrink: 1,
   },
   modalCloseBtn: {
-    padding: 4,
+    padding: theme.spacing.xs,
   },
   modalEmpty: {
-    fontSize: 14,
+    fontSize: theme.typography.caption.fontSize + 1,
     color: '#94A3B8',
     textAlign: 'center',
-    paddingVertical: 24,
+    paddingVertical: theme.spacing.xxl,
   },
   modalOption: {
-    paddingVertical: 14,
+    paddingVertical: theme.spacing.lg - 2,
   },
   modalOptionBorder: {
     borderBottomWidth: 1,
@@ -940,9 +931,9 @@ const styles = StyleSheet.create({
   },
   modalOptionActive: {
     backgroundColor: '#F0FDFA',
-    marginHorizontal: -12,
-    paddingHorizontal: 12,
-    borderRadius: 10,
+    marginHorizontal: -theme.spacing.md,
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.radius.sm + 2,
   },
   modalOptionRow: {
     flexDirection: 'row',
@@ -952,7 +943,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   modalOptionText: {
-    fontSize: 16,
+    fontSize: theme.typography.input.fontSize,
     color: '#1E293B',
     flex: 1,
   },
@@ -961,17 +952,17 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   modalOptionSub: {
-    fontSize: 12,
+    fontSize: theme.typography.label.fontSize,
     color: '#94A3B8',
     marginTop: 1,
   },
   modalAccountIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: rs(36),
+    height: rs(36),
+    borderRadius: rs(18),
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
+    marginRight: theme.spacing.md,
   },
 
   // Calendar
@@ -979,13 +970,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 16,
+    paddingVertical: theme.spacing.lg,
   },
   calendarNavBtn: {
-    padding: 8,
+    padding: theme.spacing.sm,
   },
   calendarNavLabel: {
-    fontSize: 16,
+    fontSize: theme.typography.subheading.fontSize,
     fontWeight: '700',
     color: '#1E293B',
   },
@@ -995,10 +986,10 @@ const styles = StyleSheet.create({
   calendarWeekDay: {
     flex: 1,
     textAlign: 'center',
-    fontSize: 12,
+    fontSize: theme.typography.label.fontSize,
     fontWeight: '700',
     color: '#94A3B8',
-    paddingVertical: 8,
+    paddingVertical: theme.spacing.sm,
   },
   calendarDay: {
     flex: 1,
@@ -1008,10 +999,10 @@ const styles = StyleSheet.create({
   },
   calendarDaySelected: {
     backgroundColor: Colors.primary,
-    borderRadius: 22,
+    borderRadius: rs(22),
   },
   calendarDayText: {
-    fontSize: 15,
+    fontSize: theme.typography.body.fontSize,
     fontWeight: '500',
     color: '#1E293B',
   },
@@ -1027,12 +1018,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 16,
-    marginTop: 8,
+    gap: theme.spacing.xs + 2,
+    paddingVertical: theme.spacing.lg,
+    marginTop: theme.spacing.sm,
   },
   calendarTodayText: {
-    fontSize: 15,
+    fontSize: theme.typography.body.fontSize,
     fontWeight: '600',
     color: Colors.primary,
   },

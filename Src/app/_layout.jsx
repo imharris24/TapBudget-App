@@ -17,7 +17,7 @@ export default function RootLayout() {
     <SecurityProvider>
       <View style={{ flex: 1, backgroundColor: Colors.background }}>
         <StatusBar style="dark" backgroundColor={Colors.background} />
-        <SafeAreaView style={{ flex: 1 }}>
+        <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom', 'left', 'right']}>
           <Stack>
             <Stack.Screen name="index" options={{ headerShown: false }} />
             <Stack.Screen name="onboarding" options={{ headerShown: false }} />

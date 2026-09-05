@@ -1,6 +1,13 @@
 import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import { AppState } from 'react-native';
-import { getSecurityState, getPinLength } from '../utils/security';
+import {
+  getSecurityState,
+  getPinLength,
+  getLastAuthenticatedAt,
+  setLastAuthenticatedAt,
+} from '../utils/security';
+
+const GRACE_PERIOD_MS = 60 * 1000; // 60 seconds
 
 const SecurityContext = createContext(null);
 
@@ -13,6 +20,8 @@ export const SecurityProvider = ({ children }) => {
 
   const pinEnabledRef = useRef(false);
   pinEnabledRef.current = pinEnabled;
+
+  const backgroundTimestampRef = useRef(null);
 
   const refresh = useCallback(async () => {
     const state = await getSecurityState();
@@ -33,8 +42,10 @@ export const SecurityProvider = ({ children }) => {
       setBiometricEnabled(state.biometricEnabled);
       if (state.pinEnabled) {
         setPinLength(await getPinLength());
+        const lastAuth = await getLastAuthenticatedAt();
+        const elapsed = lastAuth ? Date.now() - lastAuth : Infinity;
+        setIsLocked(elapsed >= GRACE_PERIOD_MS);
       }
-      setIsLocked(state.pinEnabled);
       setReady(true);
     })();
     return () => {
@@ -44,8 +55,18 @@ export const SecurityProvider = ({ children }) => {
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState) => {
-      if (nextState === 'background' && pinEnabledRef.current) {
-        setIsLocked(true);
+      if (!pinEnabledRef.current) return;
+      if (nextState === 'background') {
+        backgroundTimestampRef.current = Date.now();
+      } else if (nextState === 'active') {
+        const bgTime = backgroundTimestampRef.current;
+        if (bgTime !== null) {
+          const elapsed = Date.now() - bgTime;
+          backgroundTimestampRef.current = null;
+          if (elapsed >= GRACE_PERIOD_MS) {
+            setIsLocked(true);
+          }
+        }
       }
     });
     return () => subscription.remove();
@@ -55,13 +76,15 @@ export const SecurityProvider = ({ children }) => {
     if (pinEnabledRef.current) setIsLocked(true);
   }, []);
 
-  const unlock = useCallback(() => {
+  const unlock = useCallback(async () => {
+    await setLastAuthenticatedAt(Date.now());
     setIsLocked(false);
   }, []);
 
   const onPinCreated = useCallback(async () => {
     const state = await refresh();
     setPinLength(await getPinLength());
+    await setLastAuthenticatedAt(Date.now());
     setIsLocked(false);
     return state;
   }, [refresh]);

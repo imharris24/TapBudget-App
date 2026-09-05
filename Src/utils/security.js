@@ -4,6 +4,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 
 const SECURITY_KEY = 'tapbudget.security';
 const PIN_KEY = 'tapbudget.pin';
+const LAST_AUTH_KEY = 'tapbudget.lastAuth';
 
 export const DEFAULT_PIN_LENGTH = 4;
 export const MAX_PIN_LENGTH = 6;
@@ -139,6 +140,22 @@ export const getBiometricLabel = async () => {
     }
   } catch (_) {}
   return 'Biometrics';
+};
+
+export const getLastAuthenticatedAt = async () => {
+  try {
+    const raw = await SecureStore.getItemAsync(LAST_AUTH_KEY);
+    if (!raw) return null;
+    return parseInt(raw, 10);
+  } catch (_) {
+    return null;
+  }
+};
+
+export const setLastAuthenticatedAt = async (timestamp) => {
+  try {
+    await SecureStore.setItemAsync(LAST_AUTH_KEY, String(timestamp));
+  } catch (_) {}
 };
 
 export const authenticateBiometric = async () => {

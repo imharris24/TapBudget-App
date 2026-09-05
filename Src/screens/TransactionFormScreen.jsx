@@ -172,7 +172,7 @@ const TransactionFormScreen = () => {
 
   const [accounts, setAccounts] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [currencySymbol, setCurrencySymbol] = useState('$');
+  const [currencySymbol, setCurrencySymbol] = useState('');
   const [loading, setLoading] = useState(true);
   const [oldTransaction, setOldTransaction] = useState(null);
 
@@ -196,7 +196,7 @@ const TransactionFormScreen = () => {
         isEdit ? getTransactionById(Number(transactionId)) : null,
       ]);
       const cur = CURRENCIES.find(c => c.code === currency);
-      setCurrencySymbol(cur?.symbol || '$');
+      setCurrencySymbol(cur?.symbol || '');
       setAccounts(accs);
       setCategories(cats);
       if (transaction) {

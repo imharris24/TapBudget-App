@@ -32,7 +32,7 @@ const TransactionDetailScreen = () => {
   const router = useRouter();
   const params = useLocalSearchParams();
   const [transaction, setTransaction] = useState(null);
-  const [currencySymbol, setCurrencySymbol] = useState('$');
+  const [currencySymbol, setCurrencySymbol] = useState('');
   const transactionId = params.id;
 
   useFocusEffect(
@@ -45,7 +45,7 @@ const TransactionDetailScreen = () => {
     if (transactionId) {
       const [txn, currency] = await Promise.all([getTransactionById(Number(transactionId)), getCurrency()]);
       const cur = CURRENCIES.find(c => c.code === currency);
-      setCurrencySymbol(cur?.symbol || '$');
+      setCurrencySymbol(cur?.symbol || '');
       setTransaction(txn);
     }
   };

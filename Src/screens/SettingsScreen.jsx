@@ -394,7 +394,7 @@ const SettingsScreen = () => {
 
   const getCurrencyDisplay = () => {
     const currency = CURRENCIES.find(c => c.code === selectedCurrency);
-    return currency ? `${currency.code} (${currency.symbol})` : 'USD ($)';
+    return currency ? `${currency.code} (${currency.symbol})` : '';
   };
 
   const SettingItem = ({ icon, title, description, value, showToggle, toggleValue, onToggle, onPress, showChevron, disabled }) => {

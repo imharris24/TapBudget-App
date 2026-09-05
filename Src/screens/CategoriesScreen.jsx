@@ -77,7 +77,7 @@ const CategoriesScreen = () => {
   const [categories, setCategories] = useState([]);
   const [expenseCount, setExpenseCount] = useState(0);
   const [incomeCount, setIncomeCount] = useState(0);
-  const [currencySymbol, setCurrencySymbol] = useState('$');
+  const [currencySymbol, setCurrencySymbol] = useState('');
 
   useFocusEffect(
     useCallback(() => {
@@ -89,7 +89,7 @@ const CategoriesScreen = () => {
     const all = await getCategories();
     const currency = await getCurrency();
     const found = CURRENCIES.find(c => c.code === currency);
-    setCurrencySymbol(found ? found.symbol : '$');
+    setCurrencySymbol(found ? found.symbol : '');
     setExpenseCount(all.filter(c => c.type === 'expense').length);
     setIncomeCount(all.filter(c => c.type === 'income').length);
     setCategories(all.filter(c => c.type === activeTab));

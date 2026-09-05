@@ -89,7 +89,7 @@ const StatsScreen = () => {
   const [transactions, setTransactions] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [currencySymbol, setCurrencySymbol] = useState('$');
+  const [currencySymbol, setCurrencySymbol] = useState('');
   const [period, setPeriod] = useState('all');
   const [loading, setLoading] = useState(true);
 
@@ -108,7 +108,7 @@ const StatsScreen = () => {
         getCurrency(),
       ]);
       const cur = CURRENCIES.find((c) => c.code === currency);
-      setCurrencySymbol(cur?.symbol || '$');
+      setCurrencySymbol(cur?.symbol || '');
       setTransactions(txns);
       setAccounts(accs);
       setCategories(cats);

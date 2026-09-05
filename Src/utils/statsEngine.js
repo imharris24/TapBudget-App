@@ -377,7 +377,7 @@ const toneColor = {
   neutral: '#0D9488',
 };
 
-export const analyzeFinances = ({ transactions, accounts, categories, range, period = 'all' }) => {
+export const analyzeFinances = ({ transactions, accounts, categories, range, period = 'all', currencySymbol = '' }) => {
   const scoped = transactions.filter((t) => inRange(t.date, range));
   const totals = computeTotals(scoped);
   const averages = computeAverages(scoped, range, range.end || '');
@@ -411,14 +411,14 @@ export const analyzeFinances = ({ transactions, accounts, categories, range, per
     anomalies.push({
       icon: 'alert-circle-outline',
       title: 'Large single expense detected',
-      message: `${largestExpense.category_name || 'Expense'} of ${formatMoney(largestExpense.amount)} is ${Math.round(largestExpense.amount / avgExpenseTxn)}x your average transaction.`,
+      message: `${largestExpense.category_name || 'Expense'} of ${formatMoney(largestExpense.amount, currencySymbol)} is ${Math.round(largestExpense.amount / avgExpenseTxn)}x your average transaction.`,
     });
   }
   if (largestIncome && averages.avgIncomeTransaction > 0 && largestIncome.amount > averages.avgIncomeTransaction * 4) {
     anomalies.push({
       icon: 'flash-outline',
       title: 'Unusual income spike',
-      message: `${largestIncome.category_name || 'Income'} of ${formatMoney(largestIncome.amount)} is notably higher than your typical credits.`,
+      message: `${largestIncome.category_name || 'Income'} of ${formatMoney(largestIncome.amount, currencySymbol)} is notably higher than your typical credits.`,
     });
   }
   const peakDay = computeWeekdayBreakdown(scoped, range).sort((a, b) => b.total - a.total)[0];
@@ -426,7 +426,7 @@ export const analyzeFinances = ({ transactions, accounts, categories, range, per
     anomalies.push({
       icon: 'calendar-outline',
       title: `${peakDay.label} is your biggest spending day`,
-      message: `You spend ${formatMoney(peakDay.total)} on ${peakDay.label}s — ${Math.round((peakDay.total / (totals.expense || 1)) * 100)}% of period expenses.`,
+      message: `You spend ${formatMoney(peakDay.total, currencySymbol)} on ${peakDay.label}s — ${Math.round((peakDay.total / (totals.expense || 1)) * 100)}% of period expenses.`,
     });
   }
 
@@ -435,14 +435,14 @@ export const analyzeFinances = ({ transactions, accounts, categories, range, per
     icon: 'pie-chart-outline',
     tone: 'positive',
     title: 'Savings rate',
-    message: `You kept ${totals.savingsRate.toFixed(1)}% of your income this period (${formatMoney(totals.net)} net of ${formatMoney(totals.income)}).`,
+    message: `You kept ${totals.savingsRate.toFixed(1)}% of your income this period (${formatMoney(totals.net, currencySymbol)} net of ${formatMoney(totals.income, currencySymbol)}).`,
   });
   if (topCategory) {
     findings.push({
       icon: topCategory.icon || 'pricetag-outline',
       tone: topCategory.percent > 35 ? 'warning' : 'neutral',
       title: `${topCategory.name} is your top expense`,
-      message: `${topCategory.name} accounts for ${topCategory.percent.toFixed(1)}% of spending (${formatMoney(topCategory.total)}).`,
+      message: `${topCategory.name} accounts for ${topCategory.percent.toFixed(1)}% of spending (${formatMoney(topCategory.total, currencySymbol)}).`,
     });
   }
   if (curr && prev) {
@@ -469,7 +469,7 @@ export const analyzeFinances = ({ transactions, accounts, categories, range, per
       icon: 'calendar-outline',
       tone: 'neutral',
       title: 'Average daily spend',
-      message: `You spend an average of ${formatMoney(averages.avgDailyExpense)} per day across ${averages.days} day(s).`,
+      message: `You spend an average of ${formatMoney(averages.avgDailyExpense, currencySymbol)} per day across ${averages.days} day(s).`,
     });
   }
   if (recurring.length) {
@@ -477,7 +477,7 @@ export const analyzeFinances = ({ transactions, accounts, categories, range, per
       icon: 'repeat-outline',
       tone: 'neutral',
       title: `${recurring.length} recurring charge${recurring.length === 1 ? '' : 's'} found`,
-      message: `Repeated ${formatMoney(recurring[0].amount)} payments detected on ${recurring[0].category || 'a category'}.`,
+      message: `Repeated ${formatMoney(recurring[0].amount, currencySymbol)} payments detected on ${recurring[0].category || 'a category'}.`,
     });
   }
 
@@ -515,7 +515,7 @@ export const analyzeFinances = ({ transactions, accounts, categories, range, per
     recommendations.push({
       icon: 'card-outline',
       title: 'Audit your subscriptions',
-      message: `${recurring.length} recurring charge(s) total about ${formatMoney(totalMonthly)}/month. Cancelling unused ones is easy savings.`,
+      message: `${recurring.length} recurring charge(s) total about ${formatMoney(totalMonthly, currencySymbol)}/month. Cancelling unused ones is easy savings.`,
     });
   }
   const budgetless = categories.filter((c) => c.type === 'expense' && num(c.monthly_budget) <= 0);
@@ -555,7 +555,7 @@ export const analyzeFinances = ({ transactions, accounts, categories, range, per
 
   const summaryText = !scoped.length
     ? 'Add transactions to unlock your personalized financial analysis.'
-    : `Based on ${scoped.length} transactions, your finances score ${score}/100 — ${scoreLabel.toLowerCase()}. Your net this period is ${formatMoney(totals.net)}.`;
+    : `Based on ${scoped.length} transactions, your finances score ${score}/100 — ${scoreLabel.toLowerCase()}. Your net this period is ${formatMoney(totals.net, currencySymbol)}.`;
 
   return {
     score,

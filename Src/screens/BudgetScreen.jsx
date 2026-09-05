@@ -67,7 +67,7 @@ const BudgetScreen = () => {
   const router = useRouter();
   const [transactions, setTransactions] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [currencySymbol, setCurrencySymbol] = useState('$');
+  const [currencySymbol, setCurrencySymbol] = useState('');
   const [monthKey, setMonthKey] = useState(getCurrentMonthKey());
   const [loading, setLoading] = useState(true);
 
@@ -85,7 +85,7 @@ const BudgetScreen = () => {
         getCurrency(),
       ]);
       const cur = CURRENCIES.find((c) => c.code === currency);
-      setCurrencySymbol(cur?.symbol || '$');
+      setCurrencySymbol(cur?.symbol || '');
       setTransactions(txns);
       setCategories(cats);
     } finally {

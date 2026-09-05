@@ -34,7 +34,7 @@ const TransactionsScreen = () => {
   const router = useRouter();
   const [transactions, setTransactions] = useState([]);
   const [accounts, setAccounts] = useState([]);
-  const [currencySymbol, setCurrencySymbol] = useState('$');
+  const [currencySymbol, setCurrencySymbol] = useState('');
   const [monthSummary, setMonthSummary] = useState({ income: 0, expense: 0, net: 0 });
   const [monthKey, setMonthKey] = useState(getCurrentMonthKey());
   const [filterType, setFilterType] = useState('all');
@@ -55,7 +55,7 @@ const TransactionsScreen = () => {
       getAccounts(),
     ]);
     const cur = CURRENCIES.find(c => c.code === currency);
-    setCurrencySymbol(cur?.symbol || '$');
+    setCurrencySymbol(cur?.symbol || '');
     setTransactions(txns);
     setMonthSummary(summary);
     setAccounts(accs);

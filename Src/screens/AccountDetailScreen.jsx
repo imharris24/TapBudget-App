@@ -30,7 +30,7 @@ const AccountDetailScreen = () => {
   const router = useRouter();
   const params = useLocalSearchParams();
   const [account, setAccount] = useState(null);
-  const [currencySymbol, setCurrencySymbol] = useState('$');
+  const [currencySymbol, setCurrencySymbol] = useState('');
   const [transactions, setTransactions] = useState([]);
   const [activeTab, setActiveTab] = useState('info');
   const [copied, setCopied] = useState(false);
@@ -51,7 +51,7 @@ const AccountDetailScreen = () => {
         getTransactions({ accountId: Number(accountId), limit: 20 }),
       ]);
       const cur = CURRENCIES.find(c => c.code === currency);
-      setCurrencySymbol(cur?.symbol || '$');
+      setCurrencySymbol(cur?.symbol || '');
       setAccount(acc);
       setTransactions(txns);
     }

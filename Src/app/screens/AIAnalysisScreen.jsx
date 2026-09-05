@@ -46,7 +46,7 @@ const AIAnalysisScreen = () => {
   const [transactions, setTransactions] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [currencySymbol, setCurrencySymbol] = useState('$');
+  const [currencySymbol, setCurrencySymbol] = useState('');
   const [phase, setPhase] = useState('loading');
   const [stepIndex, setStepIndex] = useState(0);
   const [analysisKey, setAnalysisKey] = useState(0);
@@ -96,7 +96,7 @@ const AIAnalysisScreen = () => {
         getCurrency(),
       ]);
       const cur = CURRENCIES.find((c) => c.code === currency);
-      setCurrencySymbol(cur?.symbol || '$');
+      setCurrencySymbol(cur?.symbol || '');
       setTransactions(txns);
       setAccounts(accs);
       setCategories(cats);
@@ -106,8 +106,8 @@ const AIAnalysisScreen = () => {
   useReloadOnActive(loadData);
 
   const analysis = useMemo(
-    () => analyzeFinances({ transactions, accounts, categories, range: getPeriodRange('all') }),
-    [transactions, accounts, categories]
+    () => analyzeFinances({ transactions, accounts, categories, range: getPeriodRange('all'), currencySymbol }),
+    [transactions, accounts, categories, currencySymbol]
   );
 
   useEffect(() => () => {

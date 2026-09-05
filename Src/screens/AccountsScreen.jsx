@@ -74,7 +74,7 @@ const AccountCard = ({ account, onPress, currencySymbol }) => {
 const AccountsScreen = () => {
   const router = useRouter();
   const [accounts, setAccounts] = useState([]);
-  const [currencySymbol, setCurrencySymbol] = useState('$');
+  const [currencySymbol, setCurrencySymbol] = useState('');
 
   useFocusEffect(
     useCallback(() => {
@@ -85,7 +85,7 @@ const AccountsScreen = () => {
   const loadData = async () => {
     const [data, currency] = await Promise.all([getAccounts(), getCurrency()]);
     const cur = CURRENCIES.find(c => c.code === currency);
-    setCurrencySymbol(cur?.symbol || '$');
+    setCurrencySymbol(cur?.symbol || '');
     setAccounts(data);
   };
 

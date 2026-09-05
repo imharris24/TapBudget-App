@@ -130,7 +130,7 @@ const BudgetScreen = () => {
     const unbudgetedCount = expenseCats.filter((c) => effBudget(c) <= 0).length;
 
     const totalBudget = budgetRows.reduce((s, r) => s + r.budget, 0);
-    const totalSpent = debits.reduce((s, t) => s + Number(t.amount), 0);
+    const totalSpent = budgetRows.reduce((s, r) => s + r.spent, 0);
     const totalRemaining = totalBudget - totalSpent;
     const utilization = totalBudget > 0 ? (totalSpent / totalBudget) * 100 : 0;
 

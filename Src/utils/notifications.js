@@ -7,7 +7,7 @@
  *
  * Both paths require notification permission + exact-alarm permission on Android 12+.
  */
-import { Platform, AppState, Alert } from 'react-native';
+import { Platform, AppState, Alert, NativeModules } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import * as IntentLauncher from 'expo-intent-launcher';
@@ -25,7 +25,15 @@ const PERMISSION_PROMPT_KEY = '@tapbudget/permissionPromptsShown';
 const REMINDER_SYNC_TASK = 'tapbudget-reminder-sync';
 const REMINDER_NOTIFICATION_TASK = 'tapbudget-reminder-notification';
 
-const NativeReminder = requireOptionalNativeModule('TapBudgetReminderService');
+let NativeReminder = requireOptionalNativeModule('TapBudgetReminderService');
+if (!NativeReminder && Platform.OS === 'android' && NativeModules.TapBudgetReminderService) {
+  NativeReminder = NativeModules.TapBudgetReminderService;
+}
+if (NativeReminder) {
+  console.log('[Reminders] Native module loaded successfully');
+} else {
+  console.warn('[Reminders] Native module unavailable — using expo-notifications fallback');
+}
 const useNativeAndroid =
   Platform.OS === 'android' && typeof NativeReminder?.scheduleReminders === 'function';
 
@@ -116,6 +124,13 @@ export async function getBackgroundDeliveryStatus() {
     }
     if (useNativeAndroid) {
       return { ready: true, reason: 'Native alarms active — works when app is closed' };
+    }
+    if (!NativeReminder) {
+      return {
+        ready: true,
+        reason:
+          'Native module not linked — using expo-notifications (requires app to be in background, not killed)',
+      };
     }
     if (exact === null) {
       return {
@@ -456,7 +471,13 @@ export function initReminderSystem() {
 }
 
 export async function bootstrapReminders() {
-  await stopLegacyKeepAlive();
+  if (useNativeAndroid) {
+    try {
+      if (NativeReminder?.startKeepAlive) await NativeReminder.startKeepAlive();
+    } catch (_) {}
+  } else {
+    await stopLegacyKeepAlive();
+  }
   initReminderSystem();
 
   const settings = await getReminderSettings();
@@ -478,12 +499,14 @@ export async function registerReminderBackgroundSync() {
   if (!useNativeAndroid) {
     try {
       await Notifications.registerTaskAsync(REMINDER_NOTIFICATION_TASK);
+      console.log('[Reminders] Registered notification background task');
     } catch (error) {
       console.error('[Reminders] Failed to register notification task:', error);
     }
   }
   try {
     await BackgroundTask.registerTaskAsync(REMINDER_SYNC_TASK, { minimumInterval: 15 });
+    console.log('[Reminders] Registered background sync task (15 min interval)');
   } catch (error) {
     console.error('[Reminders] Failed to register background sync:', error);
   }

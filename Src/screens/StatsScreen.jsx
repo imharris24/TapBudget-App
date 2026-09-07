@@ -152,6 +152,7 @@ const StatsScreen = () => {
   }
 
   const hasData = transactions.length > 0;
+  const hasEnoughData = transactions.length >= 10;
   const fmt = (v) => formatMoney(v, currencySymbol);
   const symbolFormatter = (v) => `${currencySymbol}${shortNumber(v)}`;
 
@@ -190,30 +191,44 @@ const StatsScreen = () => {
         ) : (
           <>
             {/* AI Analysis CTA */}
-            <TouchableOpacity
-              style={styles.aiCardWrap}
-              onPress={() => router.push('/screens/AIAnalysisScreen')}
-              activeOpacity={0.9}
-            >
-              <LinearGradient
-                colors={['#6366F1', '#8B5CF6']}
-                style={styles.aiCard}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
+            {hasEnoughData ? (
+              <TouchableOpacity
+                style={styles.aiCardWrap}
+                onPress={() => router.push('/screens/AIAnalysisScreen')}
+                activeOpacity={0.9}
               >
-                <View style={styles.aiIcon}>
-                  <Ionicons name="sparkles" size={26} color="#FFFFFF" />
+                <LinearGradient
+                  colors={['#6366F1', '#8B5CF6']}
+                  style={styles.aiCard}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                >
+                  <View style={styles.aiIcon}>
+                    <Ionicons name="sparkles" size={26} color="#FFFFFF" />
+                  </View>
+                  <View style={styles.aiTextWrap}>
+                    <Text style={styles.aiTitle}>AI Analysis</Text>
+                    <Text style={styles.aiSubtitle}>Get personalized insights, trends and smart recommendations from your data.</Text>
+                  </View>
+                  <View style={styles.aiButton}>
+                    <Text style={styles.aiButtonText}>Analyze</Text>
+                    <Ionicons name="arrow-forward" size={16} color="#8B5CF6" />
+                  </View>
+                </LinearGradient>
+              </TouchableOpacity>
+            ) : (
+              <View style={styles.aiCardWrap}>
+                <View style={[styles.aiCard, styles.aiCardDisabled]}>
+                  <View style={styles.aiIcon}>
+                    <Ionicons name="sparkles" size={26} color="#94A3B8" />
+                  </View>
+                  <View style={styles.aiTextWrap}>
+                    <Text style={styles.aiTitleDisabled}>AI Analysis</Text>
+                    <Text style={styles.aiSubtitleDisabled}>Add {10 - transactions.length} more transactions to unlock AI insights.</Text>
+                  </View>
                 </View>
-                <View style={styles.aiTextWrap}>
-                  <Text style={styles.aiTitle}>AI Analysis</Text>
-                  <Text style={styles.aiSubtitle}>Get personalized insights, trends and smart recommendations from your data.</Text>
-                </View>
-                <View style={styles.aiButton}>
-                  <Text style={styles.aiButtonText}>Analyze</Text>
-                  <Ionicons name="arrow-forward" size={16} color="#8B5CF6" />
-                </View>
-              </LinearGradient>
-            </TouchableOpacity>
+              </View>
+            )}
 
             {/* Overview */}
             <LinearGradient
@@ -907,6 +922,20 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.caption.fontSize,
     fontWeight: '700',
     color: '#8B5CF6',
+  },
+  aiCardDisabled: {
+    opacity: 0.5,
+  },
+  aiTitleDisabled: {
+    fontSize: theme.typography.subheading.fontSize,
+    fontWeight: '700',
+    color: '#64748B',
+    marginBottom: 3,
+  },
+  aiSubtitleDisabled: {
+    fontSize: theme.typography.label.fontSize,
+    color: '#94A3B8',
+    lineHeight: theme.spacing.lg,
   },
 });
 

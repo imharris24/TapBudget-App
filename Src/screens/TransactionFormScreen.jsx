@@ -509,7 +509,7 @@ const TransactionFormScreen = () => {
                   <Text style={[styles.selectInputText, styles.selectPlaceholder]}>Select an account</Text>
                 )}
               </View>
-              <Ionicons name="chevron-down" size={20} color=Colors.textMuted />
+              <Ionicons name="chevron-down" size={20} color={Colors.textMuted} />
             </TouchableOpacity>
             {errors.account && <Text style={styles.errorText}>{errors.account}</Text>}
           </View>
@@ -534,7 +534,7 @@ const TransactionFormScreen = () => {
                     <Text style={[styles.selectInputText, styles.selectPlaceholder]}>Select destination account</Text>
                   )}
                 </View>
-                <Ionicons name="chevron-down" size={20} color=Colors.textMuted />
+                <Ionicons name="chevron-down" size={20} color={Colors.textMuted} />
               </TouchableOpacity>
               {errors.toAccount && <Text style={styles.errorText}>{errors.toAccount}</Text>}
             </View>
@@ -557,7 +557,7 @@ const TransactionFormScreen = () => {
                     <Text style={[styles.selectInputText, styles.selectPlaceholder]}>Select a category</Text>
                   )}
                 </View>
-                <Ionicons name="chevron-down" size={20} color=Colors.textMuted />
+                <Ionicons name="chevron-down" size={20} color={Colors.textMuted} />
               </TouchableOpacity>
               {errors.category && <Text style={styles.errorText}>{errors.category}</Text>}
             </View>
@@ -580,7 +580,7 @@ const TransactionFormScreen = () => {
                     <Text style={[styles.selectInputText, styles.selectPlaceholder]}>Select a subcategory</Text>
                   )}
                 </View>
-                <Ionicons name="chevron-down" size={20} color=Colors.textMuted />
+                <Ionicons name="chevron-down" size={20} color={Colors.textMuted} />
               </TouchableOpacity>
             </View>
           )}
@@ -593,7 +593,7 @@ const TransactionFormScreen = () => {
               value={formData.note}
               onChangeText={(text) => setFormData({ ...formData, note: text })}
               placeholder="Add a note..."
-              placeholderTextColor=Colors.textMuted
+              placeholderTextColor={Colors.textMuted}
               multiline
               maxLength={500}
             />

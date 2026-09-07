@@ -352,26 +352,152 @@ export const niceMax = niceCeil;
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
 export const detectRecurring = (transactions, range) => {
-  const buckets = {};
-  for (const t of transactions) {
-    if (t.type !== 'debit' || !inRange(t.date, range)) continue;
-    const key = `${t.category_id || 0}|${Math.round(num(t.amount) * 100)}`;
-    if (!buckets[key]) buckets[key] = [];
-    buckets[key].push(t.date.slice(0, 7));
+  const debitTxns = transactions.filter((t) => t.type === 'debit' && inRange(t.date, range));
+  const candidates = {};
+
+  for (const t of debitTxns) {
+    const amt = num(t.amount);
+    const name = (t.category_name || t.subcategory_name || '').toLowerCase().trim();
+    const key = name || `amt-${Math.round(amt * 100)}`;
+    if (!candidates[key]) candidates[key] = [];
+    candidates[key].push({ ...t, amt, day: new Date(t.date).getDay(), dateNum: new Date(t.date).getTime() });
   }
+
   const recurring = [];
-  for (const [key, months] of Object.entries(buckets)) {
-    const unique = [...new Set(months)];
-    if (unique.length >= 2) {
-      const [catId, amt] = key.split('|');
-      const sample = transactions.find((t) => t.category_id === Number(catId) && Math.round(num(t.amount) * 100) === Number(amt));
-      recurring.push({ amount: amt / 100, months: unique, category: sample?.category_name || 'Unknown', icon: sample?.category_icon || 'repeat-outline' });
+  for (const [, txns] of Object.entries(candidates)) {
+    if (txns.length < 2) continue;
+    txns.sort((a, b) => a.dateNum - b.dateNum);
+    const amounts = txns.map((t) => t.amt);
+    const avg = amounts.reduce((s, v) => s + v, 0) / amounts.length;
+    if (avg <= 0) continue;
+    const withinTolerance = amounts.filter((a) => Math.abs(a - avg) / avg <= 0.05).length;
+    const confidence = withinTolerance / amounts.length;
+    if (confidence < 0.6) continue;
+
+    const monthKeys = txns.map((t) => t.date.slice(0, 7));
+    const uniqueMonths = [...new Set(monthKeys)];
+
+    const dayCounts = {};
+    for (const t of txns) { dayCounts[t.day] = (dayCounts[t.day] || 0) + 1; }
+    const maxDayCount = Math.max(...Object.values(dayCounts), 0);
+    const weekdayTxns = txns.filter((t) => t.day >= 1 && t.day <= 5).length;
+    const weekendTxns = txns.filter((t) => t.day === 0 || t.day === 6).length;
+    let pattern = 'monthly';
+    if (txns.length >= 8 && weekdayTxns / txns.length > 0.8) pattern = 'weekly';
+    else if (txns.length >= 4 && maxDayCount >= 2) pattern = 'bi-weekly';
+    else if (uniqueMonths.length >= 2) pattern = 'monthly';
+
+    const sample = txns[0];
+    const daysBetweenTxns = [];
+    for (let i = 1; i < txns.length; i++) {
+      daysBetweenTxns.push(Math.round((txns[i].dateNum - txns[i - 1].dateNum) / 86400000));
     }
+    const avgInterval = daysBetweenTxns.length ? daysBetweenTxns.reduce((s, v) => s + v, 0) / daysBetweenTxns.length : 30;
+
+    recurring.push({
+      amount: Math.round(avg * 100) / 100,
+      months: uniqueMonths,
+      category: sample.category_name || 'Unknown',
+      icon: sample.category_icon || 'repeat-outline',
+      confidence: Math.round(confidence * 100),
+      pattern,
+      avgIntervalDays: Math.round(avgInterval),
+      occurrences: txns.length,
+    });
   }
-  return recurring.sort((a, b) => b.months.length - a.months.length);
+  return recurring.sort((a, b) => b.confidence - a.confidence || b.occurrences - a.occurrences);
 };
 
-const toneColor = {
+export const computeTrendDirection = (values) => {
+  if (values.length < 2) return { direction: 'flat', slope: 0, acceleration: 0 };
+  const n = values.length;
+  let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+  for (let i = 0; i < n; i++) {
+    sumX += i;
+    sumY += values[i];
+    sumXY += i * values[i];
+    sumX2 += i * i;
+  }
+  const denom = n * sumX2 - sumX * sumX;
+  const slope = denom !== 0 ? (n * sumXY - sumX * sumY) / denom : 0;
+  const meanY = sumY / n;
+  const slopeNorm = meanY !== 0 ? slope / Math.abs(meanY) : 0;
+
+  let acceleration = 0;
+  if (n >= 3) {
+    const half = Math.floor(n / 2);
+    const firstHalf = values.slice(0, half);
+    const secondHalf = values.slice(half);
+    const avgFirst = firstHalf.reduce((s, v) => s + v, 0) / firstHalf.length;
+    const avgSecond = secondHalf.reduce((s, v) => s + v, 0) / secondHalf.length;
+    acceleration = avgFirst !== 0 ? (avgSecond - avgFirst) / Math.abs(avgFirst) : 0;
+  }
+
+  const direction = slopeNorm > 0.05 ? 'rising' : slopeNorm < -0.05 ? 'falling' : 'flat';
+  return { direction, slope, slopeNorm, acceleration };
+};
+
+export const computeRollingAverage = (values, window = 3) => {
+  if (!values.length) return [];
+  const result = [];
+  for (let i = 0; i < values.length; i++) {
+    const start = Math.max(0, i - window + 1);
+    const slice = values.slice(start, i + 1);
+    result.push(slice.reduce((s, v) => s + v, 0) / slice.length);
+  }
+  return result;
+};
+
+export const computeWeekendWeekdaySplit = (transactions, range) => {
+  let weekendExpense = 0, weekdayExpense = 0, weekendCount = 0, weekdayCount = 0;
+  for (const t of transactions) {
+    if (t.type !== 'debit' || !inRange(t.date, range)) continue;
+    const [, m, d] = t.date.split('-').map(Number);
+    const day = new Date(m - 1 + '-' + d + '-' + t.date.slice(0, 4)).getDay();
+    const isWeekend = day === 0 || day === 6;
+    if (isWeekend) { weekendExpense += num(t.amount); weekendCount++; }
+    else { weekdayExpense += num(t.amount); weekdayCount++; }
+  }
+  return {
+    weekendExpense, weekdayExpense, weekendCount, weekdayCount,
+    weekendAvg: weekendCount ? weekendExpense / weekendCount : 0,
+    weekdayAvg: weekdayCount ? weekdayExpense / weekdayCount : 0,
+  };
+};
+
+export const computeCategoryConcentration = (categoryBreakdown) => {
+  if (!categoryBreakdown.length) return { top1Percent: 0, top3Percent: 0, herfindahlIndex: 0, isConcentrated: false };
+  const top1Percent = categoryBreakdown[0]?.percent || 0;
+  const top3Percent = categoryBreakdown.slice(0, 3).reduce((s, c) => s + c.percent, 0);
+  const hhi = categoryBreakdown.reduce((s, c) => s + Math.pow(c.percent, 2), 0);
+  return { top1Percent, top3Percent, herfindahlIndex: hhi, isConcentrated: top1Percent > 50 };
+};
+
+export const detectSpendingVelocity = (trends) => {
+  if (trends.length < 3) return { velocity: 0, isAccelerating: false, recentChange: 0 };
+  const recent3 = trends.slice(-3).map((t) => t.expense);
+  const prev3 = trends.slice(-6, -3).map((t) => t.expense);
+  const recentAvg = recent3.reduce((s, v) => s + v, 0) / recent3.length;
+  const prevAvg = prev3.length ? prev3.reduce((s, v) => s + v, 0) / prev3.length : recentAvg;
+  const recentChange = prevAvg > 0 ? ((recentAvg - prevAvg) / prevAvg) * 100 : 0;
+  const velocity = recent3.length >= 2 ? recent3[recent3.length - 1] - recent3[0] : 0;
+  return { velocity, isAccelerating: recentChange > 15, recentChange };
+};
+
+export const computeIncomeDiversification = (transactions, range) => {
+  const incomeByCategory = {};
+  for (const t of transactions) {
+    if (t.type !== 'credit' || !inRange(t.date, range)) continue;
+    const cat = t.category_name || 'Other';
+    incomeByCategory[cat] = (incomeByCategory[cat] || 0) + num(t.amount);
+  }
+  const entries = Object.entries(incomeByCategory).sort((a, b) => b[1] - a[1]);
+  const total = entries.reduce((s, [, v]) => s + v, 0) || 1;
+  const topSourcePercent = entries.length ? (entries[0][1] / total) * 100 : 0;
+  return { sources: entries.length, topSourcePercent, topSource: entries[0]?.[0] || 'None', isDiversified: entries.length >= 3 && topSourcePercent < 70 };
+};
+
+const toneColorMap = {
   positive: '#059669',
   warning: '#D97706',
   neutral: '#0D9488',
@@ -407,6 +533,7 @@ export const analyzeFinances = ({ transactions, accounts, categories, range, per
   const largestExpense = computeTopTransactions(scoped, 'debit', range, 1)[0];
   const largestIncome = computeTopTransactions(scoped, 'credit', range, 1)[0];
   const anomalies = [];
+
   if (largestExpense && largestExpense.amount > avgExpenseTxn * 4) {
     anomalies.push({
       icon: 'alert-circle-outline',
@@ -421,12 +548,94 @@ export const analyzeFinances = ({ transactions, accounts, categories, range, per
       message: `${largestIncome.category_name || 'Income'} of ${formatMoney(largestIncome.amount, currencySymbol)} is notably higher than your typical credits.`,
     });
   }
+
   const peakDay = computeWeekdayBreakdown(scoped, range).sort((a, b) => b.total - a.total)[0];
   if (peakDay && peakDay.total > 0) {
     anomalies.push({
       icon: 'calendar-outline',
       title: `${peakDay.label} is your biggest spending day`,
       message: `You spend ${formatMoney(peakDay.total, currencySymbol)} on ${peakDay.label}s — ${Math.round((peakDay.total / (totals.expense || 1)) * 100)}% of period expenses.`,
+    });
+  }
+
+  const weekendSplit = computeWeekendWeekdaySplit(scoped, range);
+  if (weekendSplit.weekendCount >= 3 && weekendSplit.weekdayCount >= 3) {
+    const weekendAvg = weekendSplit.weekendAvg;
+    const weekdayAvg = weekendSplit.weekdayAvg;
+    if (weekdayAvg > 0) {
+      const ratio = weekendAvg / weekdayAvg;
+      if (ratio > 1.5) {
+        anomalies.push({
+          icon: 'sunny-outline',
+          title: 'Weekend spending is higher',
+          message: `Your weekend average (${formatMoney(weekendAvg, currencySymbol)}) is ${Math.round((ratio - 1) * 100)}% above weekday spending (${formatMoney(weekdayAvg, currencySymbol)}).`,
+        });
+      } else if (ratio < 0.5) {
+        anomalies.push({
+          icon: 'briefcase-outline',
+          title: 'Weekday spending dominates',
+          message: `You spend ${Math.round((1 - ratio) * 100)}% more on weekdays. Most of your spending happens ${Math.round(weekendSplit.weekdayCount / (weekendSplit.weekdayCount + weekendSplit.weekendCount) * 100)}% on workdays.`,
+        });
+      }
+    }
+  }
+
+  const spendingVelocity = detectSpendingVelocity(trends);
+  if (spendingVelocity.isAccelerating && trends.length >= 3) {
+    anomalies.push({
+      icon: 'speedometer-outline',
+      title: 'Spending is accelerating',
+      message: `Expenses rose ${spendingVelocity.recentChange.toFixed(1)}% over the last 3 months. This pace may be unsustainable.`,
+    });
+  }
+  if (spendingVelocity.isAccelerating && spendingVelocity.recentChange > 30 && trends.length >= 3) {
+    anomalies.push({
+      icon: 'warning-outline',
+      title: 'Rapid spending increase',
+      message: `A ${spendingVelocity.recentChange.toFixed(1)}% surge in spending suggests lifestyle creep. Review recent changes to stay on track.`,
+    });
+  }
+
+  const trendInfo = computeTrendDirection(trends.map((t) => t.expense));
+  if (trendInfo.direction === 'rising' && trends.length >= 4) {
+    const firstHalf = trends.slice(0, Math.floor(trends.length / 2));
+    const secondHalf = trends.slice(Math.floor(trends.length / 2));
+    const firstAvg = firstHalf.reduce((s, t) => s + t.expense, 0) / firstHalf.length;
+    const secondAvg = secondHalf.reduce((s, t) => s + t.expense, 0) / secondHalf.length;
+    if (firstAvg > 0) {
+      const totalRise = ((secondAvg - firstAvg) / firstAvg) * 100;
+      if (totalRise > 20) {
+        anomalies.push({
+          icon: 'trending-up-outline',
+          title: 'Upward spending trend',
+          message: `Spending has trended up ${totalRise.toFixed(1)}% over ${trends.length} months. Consider if this aligns with your goals.`,
+        });
+      }
+    }
+  }
+
+  const concentration = computeCategoryConcentration(categoriesBreakdown);
+  if (concentration.isConcentrated) {
+    anomalies.push({
+      icon: 'pie-chart-outline',
+      title: 'High category concentration',
+      message: `${topCategory?.name || 'Top category'} alone is ${concentration.top1Percent.toFixed(0)}% of spending. Diversifying could reduce risk.`,
+    });
+  }
+  if (concentration.top1Percent > 35 && concentration.top1Percent <= 50) {
+    anomalies.push({
+      icon: 'alert-circle-outline',
+      title: 'Category concentration',
+      message: `Top 3 categories account for ${concentration.top3Percent.toFixed(0)}% of total spending.`,
+    });
+  }
+
+  const incomeDivers = computeIncomeDiversification(scoped, range);
+  if (!incomeDivers.isDiversified && incomeDivers.sources >= 1) {
+    anomalies.push({
+      icon: 'git-branch-outline',
+      title: 'Income source concentration',
+      message: `${incomeDivers.topSourcePercent.toFixed(0)}% of income comes from ${incomeDivers.topSource}. Consider diversifying income streams.`,
     });
   }
 
@@ -483,10 +692,11 @@ export const analyzeFinances = ({ transactions, accounts, categories, range, per
 
   const recommendations = [];
   if (totals.savingsRate < 20) {
+    const suggestedAmount = totals.income > 0 ? formatMoney(totals.income * 0.2, currencySymbol) : '';
     recommendations.push({
       icon: 'save-outline',
       title: 'Raise your savings rate',
-      message: `Aim to save at least 20% of income. You're currently at ${totals.savingsRate.toFixed(1)}%. Automating a transfer right after payday helps.`,
+      message: `Aim to save at least 20% of income. You're currently at ${totals.savingsRate.toFixed(1)}%.${suggestedAmount ? ` Try saving ${suggestedAmount}/month.` : ''} Automating a transfer right after payday helps.`,
     });
   }
   if (topCategory && topCategory.percent > 35) {
@@ -526,6 +736,109 @@ export const analyzeFinances = ({ transactions, accounts, categories, range, per
       message: `${budgetless.length} expense categor${budgetless.length === 1 ? 'y' : 'ies'} have no budget. Budgets turn data into limits.`,
     });
   }
+
+  const hasSavingsAccount = accounts.some((a) => (a.name || '').toLowerCase().includes('saving') || (a.type || '').toLowerCase().includes('savings'));
+  if (!hasSavingsAccount && totals.savingsRate >= 20) {
+    recommendations.push({
+      icon: 'shield-checkmark-outline',
+      title: 'Build an emergency fund',
+      message: `Open a dedicated savings account. Aim for 3-6 months of expenses (${formatMoney(averages.avgDailyExpense * 90, currencySymbol)}).`,
+    });
+  }
+  if (!hasSavingsAccount && totals.savingsRate < 20) {
+    recommendations.push({
+      icon: 'shield-outline',
+      title: 'Start an emergency fund',
+      message: `Even ${formatMoney(averages.avgDailyExpense * 30, currencySymbol)} in savings covers a month of expenses. Build from there.`,
+    });
+  }
+
+  if (!incomeDivers.isDiversified && incomeDivers.sources >= 1) {
+    recommendations.push({
+      icon: 'git-branch-outline',
+      title: 'Diversify income',
+      message: `${incomeDivers.topSourcePercent.toFixed(0)}% of income comes from ${incomeDivers.topSource}. Exploring side income could reduce financial risk.`,
+    });
+  }
+
+  if (spendingVelocity.isAccelerating && trends.length >= 3) {
+    recommendations.push({
+      icon: 'speedometer-outline',
+      title: 'Slow spending momentum',
+      message: `Spending is accelerating at ${spendingVelocity.recentChange.toFixed(1)}%. Set a weekly spending limit to regain control.`,
+    });
+  }
+
+  const currentMonth = new Date().getMonth();
+  const isHolidaySeason = currentMonth === 10 || currentMonth === 11;
+  const isYearEnd = currentMonth === 11;
+  if (isHolidaySeason) {
+    recommendations.push({
+      icon: 'gift-outline',
+      title: 'Holiday spending ahead',
+      message: `Set a holiday budget now. Holiday spending often exceeds 30% of monthly budgets. Plan gifts and gatherings in advance.`,
+    });
+  }
+  if (isYearEnd && totals.savingsRate < 30) {
+    recommendations.push({
+      icon: 'calendar-outline',
+      title: 'Year-end financial review',
+      message: `Review your year. Max out retirement contributions if possible and check for unused flex spending.`,
+    });
+  }
+
+  if (recurring.length >= 3) {
+    const sortedRecurring = [...recurring].sort((a, b) => a.amount - b.amount);
+    const smallest = sortedRecurring[0];
+    if (smallest && smallest.amount > 0) {
+      recommendations.push({
+        icon: 'cut-outline',
+        title: 'Cut smallest recurring cost',
+        message: `Cancelling ${formatMoney(smallest.amount, currencySymbol)}/month on ${smallest.category} saves ${formatMoney(smallest.amount * 12, currencySymbol)}/year.`,
+      });
+    }
+  }
+
+  const clusterMonths = {};
+  for (const r of recurring) {
+    for (const m of r.months) {
+      clusterMonths[m] = (clusterMonths[m] || 0) + 1;
+    }
+  }
+  const clusterMonth = Object.entries(clusterMonths).sort((a, b) => b[1] - a[1])[0];
+  if (clusterMonth && clusterMonth[1] >= 4) {
+    recommendations.push({
+      icon: 'calendar-outline',
+      title: 'Batch bill payments',
+      message: `${clusterMonth[1]} recurring charges hit in ${clusterMonth[0]}. Staggering them could smooth monthly cash flow.`,
+    });
+  }
+
+  if (totals.savingsRate >= 30 && trends.length >= 3) {
+    const avgMonthlySavings = totals.net / Math.max(1, trends.length);
+    const annualProjection = avgMonthlySavings * 12;
+    recommendations.push({
+      icon: 'flag-outline',
+      title: 'Set a savings goal',
+      message: `At this rate you'll save ~${formatMoney(annualProjection, currencySymbol)}/year. Consider a specific goal to stay motivated.`,
+    });
+  }
+
+  if (trends.length >= 6) {
+    const recentMonths = trends.slice(-3).map((t) => t.expense);
+    const olderMonths = trends.slice(-6, -3).map((t) => t.expense);
+    const recentAvg = recentMonths.reduce((s, v) => s + v, 0) / recentMonths.length;
+    const olderAvg = olderMonths.reduce((s, v) => s + v, 0) / olderMonths.length;
+    if (olderAvg > 0 && recentAvg < olderAvg * 0.85) {
+      const saved = olderAvg - recentAvg;
+      recommendations.push({
+        icon: 'trophy-outline',
+        title: 'Nice spending reduction',
+        message: `You've cut spending by ${formatMoney(saved, currencySymbol)}/month vs 3 months ago. Keep it up!`,
+      });
+    }
+  }
+
   if (!recommendations.length) {
     recommendations.push({
       icon: 'sparkles-outline',
@@ -535,31 +848,69 @@ export const analyzeFinances = ({ transactions, accounts, categories, range, per
   }
 
   let score = 50;
-  score += clamp(totals.savingsRate * 1.25, 0, 25);
+  const scoreBreakdown = [];
+
+  const savingsContribution = clamp(totals.savingsRate * 1.25, 0, 25);
+  score += savingsContribution;
+  scoreBreakdown.push({ factor: 'Savings Rate', points: Math.round(savingsContribution), maxPoints: 25, detail: `${totals.savingsRate.toFixed(1)}% saved` });
+
+  let budgetContribution;
   if (budgetUtil.length) {
-    score += overBudget.length === 0 ? 10 : Math.max(0, 10 - overBudget.length * 3);
+    budgetContribution = overBudget.length === 0 ? 10 : Math.max(0, 10 - overBudget.length * 3);
   } else {
-    score += 2;
+    budgetContribution = 2;
   }
-  score += expenseChange <= 5 ? 8 : expenseChange <= 15 ? 4 : -8;
-  if (incomeStable) score += 7;
-  score += recurring.length <= 2 ? 3 : 0;
+  score += budgetContribution;
+  scoreBreakdown.push({ factor: 'Budget Adherence', points: Math.round(budgetContribution), maxPoints: 10, detail: overBudget.length ? `${overBudget.length} over budget` : 'On track' });
+
+  let expenseContribution;
+  if (expenseChange <= 5) expenseContribution = 8;
+  else if (expenseChange <= 15) expenseContribution = 4;
+  else expenseContribution = -8;
+  score += expenseContribution;
+  scoreBreakdown.push({ factor: 'Expense Trend', points: Math.round(expenseContribution), maxPoints: 8, detail: `${expenseChange >= 0 ? '+' : ''}${expenseChange.toFixed(1)}% change` });
+
+  const incomeContribution = incomeStable ? 7 : 0;
+  score += incomeContribution;
+  scoreBreakdown.push({ factor: 'Income Stability', points: Math.round(incomeContribution), maxPoints: 7, detail: incomeStable ? 'Stable' : 'Variable' });
+
+  const recurringContribution = recurring.length <= 2 ? 3 : 0;
+  score += recurringContribution;
+  scoreBreakdown.push({ factor: 'Recurring Costs', points: Math.round(recurringContribution), maxPoints: 3, detail: `${recurring.length} recurring` });
+
   if (monthlyIncomes.length < 2) score = Math.min(score, 70);
   if (!scoped.length) score = 0;
   score = Math.round(clamp(score, 0, 100));
+
+  const prevScore = prev ? (() => {
+    const prevTotals = computeTotals(trends.filter((t) => t.monthKey === prevMonthKey));
+    let ps = 50;
+    const prevSavingsContribution = clamp(prevTotals.savingsRate * 1.25, 0, 25);
+    ps += prevSavingsContribution;
+    ps += prevTotals.savingsRate >= 20 ? 10 : 2;
+    ps += expenseChange <= 5 ? 8 : expenseChange <= 15 ? 4 : -8;
+    if (incomeStable) ps += 7;
+    ps += recurring.length <= 2 ? 3 : 0;
+    return Math.round(clamp(ps, 0, 100));
+  })() : null;
 
   let scoreLabel = 'Needs Attention';
   if (score >= 80) scoreLabel = 'Excellent';
   else if (score >= 60) scoreLabel = 'Good';
   else if (score >= 40) scoreLabel = 'Fair';
 
+  const scoreTrend = prevScore !== null ? score - prevScore : null;
+
   const summaryText = !scoped.length
     ? 'Add transactions to unlock your personalized financial analysis.'
-    : `Based on ${scoped.length} transactions, your finances score ${score}/100 — ${scoreLabel.toLowerCase()}. Your net this period is ${formatMoney(totals.net, currencySymbol)}.`;
+    : `Based on ${scoped.length} transactions, your finances score ${score}/100 — ${scoreLabel.toLowerCase()}. Your net this period is ${formatMoney(totals.net, currencySymbol)}.${scoreTrend !== null ? ` That's ${scoreTrend >= 0 ? '+' : ''}${scoreTrend} from last month.` : ''}`;
 
   return {
     score,
     scoreLabel,
+    scoreBreakdown,
+    scoreTrend,
+    prevScore,
     summaryText,
     totals,
     averages,
@@ -572,6 +923,11 @@ export const analyzeFinances = ({ transactions, accounts, categories, range, per
     findings,
     recommendations,
     anomalies,
+    weekendSplit,
+    spendingVelocity,
+    trendInfo,
+    concentration,
+    incomeDiversification: incomeDivers,
   };
 };
 

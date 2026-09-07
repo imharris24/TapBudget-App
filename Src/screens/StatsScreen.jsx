@@ -1,11 +1,11 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, useWindowDimensions, ActivityIndicator } from 'react-native';
 import { useState, useCallback, useMemo } from 'react';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '../constants/colors';
 import theme from '../constants/theme';
-import { rs } from '../constants/responsive';
+import { rs, rf } from '../constants/responsive';
 import PageHeader from '../components/PageHeader';
 import TransactionItem from '../components/TransactionItem';
 import DonutChart from '../components/charts/DonutChart';
@@ -32,14 +32,18 @@ import {
   computeSubcategoryBreakdown,
 } from '../utils/statsEngine';
 
-const windowWidth = Dimensions.get('window').width;
-const chartWidth = Math.round(windowWidth - 80);
+const CARD_PADDING_CHART = theme.spacing.lg;
+const CARD_PADDING_DEFAULT = theme.spacing.xxl;
+const CHART_SECTION_ICON_MAP = {
+  daily: 'bar-chart-outline',
+  weekday: 'calendar-outline',
+};
 
-const SectionCard = ({ title, subtitle, icon, children }) => (
+const SectionCard = ({ title, subtitle, icon, children, chartMode }) => (
   <View style={styles.sectionCard}>
     <View style={styles.sectionHeader}>
       <View style={styles.sectionIcon}>
-        <Ionicons name={icon} size={18} color={Colors.primary} />
+        <Ionicons name={chartMode ? CHART_SECTION_ICON_MAP[chartMode] || icon : icon} size={18} color={Colors.primary} />
       </View>
       <View style={styles.sectionHeaderText}>
         <Text style={styles.sectionTitle}>{title}</Text>
@@ -70,7 +74,7 @@ const LegendRow = ({ color, name, amount, percent, showPercent = true }) => (
 );
 
 const ProgressRow = ({ color, name, amount, percent, rightText }) => {
-  const barColor = percent >= 100 ? '#DC2626' : percent >= 70 ? '#D97706' : color;
+  const barColor = percent >= 100 ? Colors.errorDark : percent >= 70 ? Colors.warningDark : color;
   return (
     <View style={styles.progressRow}>
       <View style={styles.progressTop}>
@@ -84,14 +88,27 @@ const ProgressRow = ({ color, name, amount, percent, rightText }) => {
   );
 };
 
+const SkeletonCard = ({ height }) => (
+  <View style={[styles.skeletonCard, { height: height || 120 }]}>
+    <View style={styles.skeletonLine} />
+    <View style={[styles.skeletonLine, { width: '60%', marginTop: 8 }]} />
+  </View>
+);
+
 const StatsScreen = () => {
   const router = useRouter();
+  const { width: windowWidth } = useWindowDimensions();
   const [transactions, setTransactions] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [currencySymbol, setCurrencySymbol] = useState('');
   const [period, setPeriod] = useState('all');
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(null);
+
+  const chartWidth = Math.round(windowWidth - 96);
+  const donutSize = Math.min(170, windowWidth - 120);
 
   useFocusEffect(
     useCallback(() => {
@@ -101,6 +118,7 @@ const StatsScreen = () => {
 
   const loadData = async () => {
     try {
+      setError(null);
       const [txns, accs, cats, currency] = await Promise.all([
         getTransactions(),
         getAccounts(),
@@ -112,10 +130,18 @@ const StatsScreen = () => {
       setTransactions(txns);
       setAccounts(accs);
       setCategories(cats);
+    } catch (e) {
+      setError('Failed to load stats. Please try again.');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    loadData();
+  }, []);
 
   useReloadOnActive(loadData);
 
@@ -144,8 +170,38 @@ const StatsScreen = () => {
     return (
       <View style={styles.container}>
         <PageHeader title="Stats" />
-        <View style={styles.loadingContainer}>
-          <Text style={styles.loadingText}>Loading analytics...</Text>
+        <ScrollView
+          style={styles.scrollView}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+        >
+          <SkeletonCard height={40} />
+          <SkeletonCard height={180} />
+          <SkeletonCard height={100} />
+          <SkeletonCard height={200} />
+          <SkeletonCard height={160} />
+          <SkeletonCard height={140} />
+        </ScrollView>
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={styles.container}>
+        <PageHeader title="Stats" />
+        <View style={styles.errorContainer}>
+          <Ionicons name="alert-circle-outline" size={48} color={Colors.error} />
+          <Text style={styles.errorTitle}>Something went wrong</Text>
+          <Text style={styles.errorMessage}>{error}</Text>
+          <TouchableOpacity
+            style={styles.retryButton}
+            onPress={loadData}
+            accessibilityLabel="Retry loading stats"
+            accessibilityRole="button"
+          >
+            <Text style={styles.retryButtonText}>Retry</Text>
+          </TouchableOpacity>
         </View>
       </View>
     );
@@ -160,9 +216,21 @@ const StatsScreen = () => {
     <View style={styles.container}>
       <PageHeader title="Stats" />
 
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        style={styles.scrollView}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={Colors.primary}
+            colors={[Colors.primary]}
+          />
+        }
+      >
         {/* Period selector */}
-        <View style={styles.periodRow}>
+        <View style={styles.periodRow} accessibilityRole="tablist" accessibilityLabel="Time period selector">
           {activePeriods.map((p) => {
             const active = period === p.value;
             return (
@@ -171,6 +239,9 @@ const StatsScreen = () => {
                 style={[styles.periodChip, active && styles.periodChipActive]}
                 onPress={() => setPeriod(p.value)}
                 activeOpacity={0.7}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={`${p.label} period`}
               >
                 <Text style={[styles.periodChipText, active && styles.periodChipTextActive]}>{p.label}</Text>
               </TouchableOpacity>
@@ -181,12 +252,21 @@ const StatsScreen = () => {
         {!hasData ? (
           <View style={styles.emptyState}>
             <View style={styles.emptyIcon}>
-              <Ionicons name="stats-chart-outline" size={40} color="#CBD5E1" />
+              <Ionicons name="stats-chart-outline" size={40} color={Colors.textDisabled} />
             </View>
             <Text style={styles.emptyTitle}>No Data Yet</Text>
             <Text style={styles.emptySubtitle}>
               Add some transactions and your stats will appear here automatically.
             </Text>
+            <TouchableOpacity
+              style={styles.emptyCta}
+              onPress={() => router.push('/screens/TransactionFormScreen')}
+              accessibilityLabel="Add your first transaction"
+              accessibilityRole="button"
+            >
+              <Ionicons name="add" size={18} color={Colors.surface} />
+              <Text style={styles.emptyCtaText}>Add Transaction</Text>
+            </TouchableOpacity>
           </View>
         ) : (
           <>
@@ -196,15 +276,17 @@ const StatsScreen = () => {
                 style={styles.aiCardWrap}
                 onPress={() => router.push('/screens/AIAnalysisScreen')}
                 activeOpacity={0.9}
+                accessibilityLabel="Open AI Analysis"
+                accessibilityRole="button"
               >
                 <LinearGradient
-                  colors={['#6366F1', '#8B5CF6']}
+                  colors={[Colors.info, Colors.accentPurple]}
                   style={styles.aiCard}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
                 >
                   <View style={styles.aiIcon}>
-                    <Ionicons name="sparkles" size={26} color="#FFFFFF" />
+                    <Ionicons name="sparkles" size={26} color={Colors.surface} />
                   </View>
                   <View style={styles.aiTextWrap}>
                     <Text style={styles.aiTitle}>AI Analysis</Text>
@@ -212,7 +294,7 @@ const StatsScreen = () => {
                   </View>
                   <View style={styles.aiButton}>
                     <Text style={styles.aiButtonText}>Analyze</Text>
-                    <Ionicons name="arrow-forward" size={16} color="#8B5CF6" />
+                    <Ionicons name="arrow-forward" size={16} color={Colors.accentPurple} />
                   </View>
                 </LinearGradient>
               </TouchableOpacity>
@@ -220,7 +302,7 @@ const StatsScreen = () => {
               <View style={styles.aiCardWrap}>
                 <View style={[styles.aiCard, styles.aiCardDisabled]}>
                   <View style={styles.aiIcon}>
-                    <Ionicons name="sparkles" size={26} color="#94A3B8" />
+                    <Ionicons name="sparkles" size={26} color={Colors.textMuted} />
                   </View>
                   <View style={styles.aiTextWrap}>
                     <Text style={styles.aiTitleDisabled}>AI Analysis</Text>
@@ -232,7 +314,7 @@ const StatsScreen = () => {
 
             {/* Overview */}
             <LinearGradient
-              colors={['#14B8A6', '#0D9488']}
+              colors={[Colors.primaryLight, Colors.primary]}
               style={styles.overviewCard}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
@@ -240,7 +322,7 @@ const StatsScreen = () => {
               <View style={styles.overviewHeader}>
                 <Text style={styles.overviewLabel}>NET · {activePeriods.find((p) => p.value === period)?.label.toUpperCase()}</Text>
                 <View style={styles.savingsPill}>
-                  <Ionicons name="trending-up" size={13} color="#FFFFFF" />
+                  <Ionicons name="trending-up" size={13} color={Colors.surface} />
                   <Text style={styles.savingsPillText}>{stats.scopedTotals.savingsRate.toFixed(1)}% saved</Text>
                 </View>
               </View>
@@ -267,13 +349,13 @@ const StatsScreen = () => {
                   label="Transactions"
                   value={String(stats.scopedTotals.count)}
                   icon="receipt-outline"
-                  color="#3B82F6"
+                  color={Colors.info}
                 />
                 <MiniStat
                   label="Avg Transaction"
                   value={fmt(stats.averages.avgTransaction)}
                   icon="swap-horizontal-outline"
-                  color="#0D9488"
+                  color={Colors.primary}
                 />
               </View>
               <View style={styles.miniStatsRow}>
@@ -281,28 +363,32 @@ const StatsScreen = () => {
                   label="Avg / Day"
                   value={fmt(stats.averages.avgDailyExpense)}
                   icon="calendar-outline"
-                  color="#F59E0B"
+                  color={Colors.warning}
                 />
                 <MiniStat
                   label="Top Category"
                   value={stats.expenseBreakdown[0]?.name || '—'}
                   icon="pricetag-outline"
-                  color="#8B5CF6"
+                  color={Colors.accentPurple}
                 />
               </View>
             </View>
 
             {/* Spending by Category */}
-            <SectionCard title="Spending by Category" subtitle={`Top expense categories · ${activePeriods.find((p) => p.value === period)?.label}`} icon="pie-chart-outline">
+            <SectionCard
+              title="Spending by Category"
+              subtitle={`Top expense categories · ${activePeriods.find((p) => p.value === period)?.label}`}
+              icon="pie-chart-outline"
+            >
               {stats.expenseBreakdown.length ? (
                 <>
                   <View style={styles.donutWrap}>
                     <DonutChart
                       data={stats.expenseBreakdown.map((e) => ({ value: e.total, color: e.color }))}
-                      size={170}
+                      size={donutSize}
                       strokeWidth={26}
                     >
-                      <Text style={styles.donutTotal}>{fmt(stats.scopedTotals.expense)}</Text>
+                      <Text style={styles.donutTotal} numberOfLines={1} adjustsFontSizeToFit>{fmt(stats.scopedTotals.expense)}</Text>
                       <Text style={styles.donutLabel}>Total Spent</Text>
                     </DonutChart>
                   </View>
@@ -325,12 +411,16 @@ const StatsScreen = () => {
 
             {/* Income by Category */}
             {stats.incomeBreakdown.length > 0 && (
-              <SectionCard title="Income by Category" subtitle={`Top income sources · ${activePeriods.find((p) => p.value === period)?.label}`} icon="trending-up-outline">
+              <SectionCard
+                title="Income by Category"
+                subtitle={`Top income sources · ${activePeriods.find((p) => p.value === period)?.label}`}
+                icon="trending-up-outline"
+              >
                 <View style={styles.progressList}>
                   {stats.incomeBreakdown.map((e) => (
                     <ProgressRow
                       key={e.name}
-                      color="#10B981"
+                      color={Colors.credit}
                       name={e.name}
                       amount={fmt(e.total)}
                       percent={e.percent}
@@ -382,17 +472,17 @@ const StatsScreen = () => {
                     height={190}
                     yLabelFormatter={symbolFormatter}
                     lines={[
-                      { data: stats.trends.map((m) => ({ label: m.label, value: m.income })), color: '#10B981' },
-                      { data: stats.trends.map((m) => ({ label: m.label, value: m.expense })), color: '#EF4444' },
+                      { data: stats.trends.map((m) => ({ label: m.label, value: m.income })), color: Colors.credit },
+                      { data: stats.trends.map((m) => ({ label: m.label, value: m.expense })), color: Colors.error },
                     ]}
                   />
                   <View style={styles.legendInline}>
                     <View style={styles.legendInlineItem}>
-                      <View style={[styles.legendInlineDot, { backgroundColor: '#10B981' }]} />
+                      <View style={[styles.legendInlineDot, { backgroundColor: Colors.credit }]} />
                       <Text style={styles.legendInlineText}>Income</Text>
                     </View>
                     <View style={styles.legendInlineItem}>
-                      <View style={[styles.legendInlineDot, { backgroundColor: '#EF4444' }]} />
+                      <View style={[styles.legendInlineDot, { backgroundColor: Colors.error }]} />
                       <Text style={styles.legendInlineText}>Expenses</Text>
                     </View>
                   </View>
@@ -403,22 +493,22 @@ const StatsScreen = () => {
             </SectionCard>
 
             {/* Daily Spending */}
-            <SectionCard title="Daily Spending" subtitle="Last 30 days" icon="calendar-outline">
+            <SectionCard title="Daily Spending" subtitle="Last 30 days" icon="bar-chart-outline" chartMode="daily">
               <BarChart
                 width={chartWidth}
                 height={140}
-                data={stats.daily.map((d) => ({ label: String(d.day), value: d.expense, color: d.expense > 0 ? '#0D9488' : '#E2E8F0' }))}
+                data={stats.daily.map((d) => ({ label: String(d.day), value: d.expense, color: d.expense > 0 ? Colors.primary : Colors.border }))}
                 formatValue={(v) => (v > 0 ? shortNumber(v) : '')}
                 formatLabel={(d, i) => (i % 5 === 0 || i === stats.daily.length - 1 ? d.label : '')}
               />
             </SectionCard>
 
             {/* Spending by Weekday */}
-            <SectionCard title="Spending by Day of Week" subtitle="Which days cost the most" icon="calendar-outline">
+            <SectionCard title="Spending by Day of Week" subtitle="Which days cost the most" icon="calendar-outline" chartMode="weekday">
               <BarChart
                 width={chartWidth}
                 height={150}
-                data={stats.weekdays.map((d) => ({ label: d.label, value: d.total, color: d.total > 0 ? '#F59E0B' : '#E2E8F0' }))}
+                data={stats.weekdays.map((d) => ({ label: d.label, value: d.total, color: d.total > 0 ? Colors.warning : Colors.border }))}
                 formatValue={(v) => (v > 0 ? shortNumber(v) : '')}
               />
             </SectionCard>
@@ -466,7 +556,7 @@ const StatsScreen = () => {
                   {stats.accountFlows.map((a) => (
                     <View key={a.id} style={styles.accountRow}>
                       <View style={[styles.accountIcon, { backgroundColor: a.color }]}>
-                        <Ionicons name={a.icon} size={18} color="#FFFFFF" />
+                        <Ionicons name={a.icon} size={18} color={Colors.surface} />
                       </View>
                       <View style={styles.accountInfo}>
                         <Text style={styles.accountName} numberOfLines={1}>{a.name}</Text>
@@ -503,6 +593,55 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.xxl,
     paddingBottom: theme.spacing.xxxl,
   },
+
+  // Skeleton
+  skeletonCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: theme.radius.xl,
+    marginBottom: theme.spacing.lg,
+    padding: CARD_PADDING_DEFAULT,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(15,23,42,0.06)',
+  },
+  skeletonLine: {
+    height: 12,
+    width: '80%',
+    backgroundColor: Colors.borderLight,
+    borderRadius: 6,
+  },
+
+  // Error
+  errorContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: theme.spacing.xxxl,
+  },
+  errorTitle: {
+    fontSize: theme.typography.heading.fontSize,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+    marginTop: theme.spacing.lg,
+    marginBottom: theme.spacing.sm,
+  },
+  errorMessage: {
+    fontSize: theme.typography.body.fontSize,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: theme.spacing.xxl,
+  },
+  retryButton: {
+    backgroundColor: Colors.primary,
+    paddingHorizontal: theme.spacing.xxl,
+    paddingVertical: theme.spacing.md,
+    borderRadius: theme.radius.pill,
+  },
+  retryButtonText: {
+    fontSize: theme.typography.button.fontSize,
+    fontWeight: '700',
+    color: Colors.surface,
+  },
+
   loadingContainer: {
     flex: 1,
     alignItems: 'center',
@@ -533,18 +672,18 @@ const styles = StyleSheet.create({
     borderColor: Colors.primary,
   },
   periodChipText: {
-    fontSize: theme.typography.micro.fontSize + 1,
+    fontSize: rf(11),
     fontWeight: '600',
     color: Colors.textSecondary,
   },
   periodChipTextActive: {
-    color: '#FFFFFF',
+    color: Colors.surface,
   },
 
   // Overview
   overviewCard: {
     borderRadius: theme.radius.xl,
-    padding: theme.spacing.xxl,
+    padding: CARD_PADDING_DEFAULT,
     marginBottom: theme.spacing.lg,
     ...theme.shadow.primary,
   },
@@ -572,12 +711,12 @@ const styles = StyleSheet.create({
   savingsPillText: {
     fontSize: theme.typography.label.fontSize,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: Colors.surface,
   },
   overviewAmount: {
     fontSize: theme.typography.display.fontSize + 4,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: Colors.surface,
     marginBottom: theme.spacing.lg,
   },
   overviewBreakdown: {
@@ -609,12 +748,12 @@ const styles = StyleSheet.create({
   overviewIncome: {
     fontSize: theme.typography.caption.fontSize + 1,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: Colors.surface,
   },
   overviewExpense: {
     fontSize: theme.typography.caption.fontSize + 1,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: Colors.surface,
   },
 
   // Mini stats
@@ -658,7 +797,7 @@ const styles = StyleSheet.create({
   sectionCard: {
     backgroundColor: Colors.surface,
     borderRadius: theme.radius.xl,
-    padding: theme.spacing.xxl,
+    padding: CARD_PADDING_DEFAULT,
     marginBottom: theme.spacing.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(15,23,42,0.06)',
@@ -673,7 +812,7 @@ const styles = StyleSheet.create({
     width: rs(36),
     height: rs(36),
     borderRadius: theme.radius.md,
-    backgroundColor: 'rgba(13,148,136,0.1)',
+    backgroundColor: `${Colors.primary}1A`,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: theme.spacing.md,
@@ -802,7 +941,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: theme.spacing.sm + 2,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: Colors.borderLight,
   },
   accountIcon: {
     width: rs(36),
@@ -825,20 +964,20 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.label.fontSize,
   },
   incomeText: {
-    color: '#059669',
+    color: Colors.successDark,
     fontWeight: '600',
   },
   expenseText: {
-    color: '#DC2626',
+    color: Colors.errorDark,
     fontWeight: '600',
   },
   accountNet: {
     fontSize: theme.typography.body.fontSize - 1,
     fontWeight: '700',
-    color: '#059669',
+    color: Colors.successDark,
   },
   accountNetNegative: {
-    color: '#DC2626',
+    color: Colors.errorDark,
   },
 
   // Empty
@@ -850,7 +989,7 @@ const styles = StyleSheet.create({
     width: rs(72),
     height: rs(72),
     borderRadius: rs(36),
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: theme.spacing.lg,
@@ -863,9 +1002,25 @@ const styles = StyleSheet.create({
   },
   emptySubtitle: {
     fontSize: theme.typography.body.fontSize - 1,
-    color: '#64748B',
+    color: Colors.textSecondary,
     textAlign: 'center',
     paddingHorizontal: theme.spacing.xxl,
+    marginBottom: theme.spacing.xl,
+  },
+  emptyCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    backgroundColor: Colors.primary,
+    paddingHorizontal: theme.spacing.xl,
+    paddingVertical: theme.spacing.md,
+    borderRadius: theme.radius.pill,
+    ...theme.shadow.primary,
+  },
+  emptyCtaText: {
+    fontSize: theme.typography.button.fontSize,
+    fontWeight: '700',
+    color: Colors.surface,
   },
   emptyInline: {
     fontSize: theme.typography.caption.fontSize,
@@ -880,7 +1035,7 @@ const styles = StyleSheet.create({
   },
   aiCard: {
     borderRadius: theme.radius.xl,
-    padding: theme.spacing.xxl,
+    padding: CARD_PADDING_DEFAULT,
     flexDirection: 'row',
     alignItems: 'center',
     ...theme.shadow.primary,
@@ -901,7 +1056,7 @@ const styles = StyleSheet.create({
   aiTitle: {
     fontSize: theme.typography.subheading.fontSize,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: Colors.surface,
     marginBottom: 3,
   },
   aiSubtitle: {
@@ -913,7 +1068,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.xs,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Colors.surface,
     borderRadius: theme.radius.pill,
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
@@ -921,7 +1076,7 @@ const styles = StyleSheet.create({
   aiButtonText: {
     fontSize: theme.typography.caption.fontSize,
     fontWeight: '700',
-    color: '#8B5CF6',
+    color: Colors.accentPurple,
   },
   aiCardDisabled: {
     opacity: 0.5,
@@ -929,12 +1084,12 @@ const styles = StyleSheet.create({
   aiTitleDisabled: {
     fontSize: theme.typography.subheading.fontSize,
     fontWeight: '700',
-    color: '#64748B',
+    color: Colors.textSecondary,
     marginBottom: 3,
   },
   aiSubtitleDisabled: {
     fontSize: theme.typography.label.fontSize,
-    color: '#94A3B8',
+    color: Colors.textMuted,
     lineHeight: theme.spacing.lg,
   },
 });

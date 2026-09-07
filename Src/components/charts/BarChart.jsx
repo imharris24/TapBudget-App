@@ -1,16 +1,32 @@
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Animated } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { rf } from '../../constants/responsive';
+import Colors from '../../constants/colors';
 
 const BarChart = ({
   data = [],
   width,
   height = 150,
-  barColor = '#0D9488',
+  barColor = Colors.primary,
   showValues = true,
   formatValue,
   formatLabel,
   valueColor,
   barRadius = 5,
 }) => {
+  const animatedValues = useRef(data.map(() => new Animated.Value(0))).current;
+
+  useEffect(() => {
+    animatedValues.forEach((val, i) => {
+      Animated.timing(val, {
+        toValue: 1,
+        duration: 400,
+        delay: i * 30,
+        useNativeDriver: false,
+      }).start();
+    });
+  }, [data.length]);
+
   const max = Math.max(...data.map((d) => Number(d.value) || 0), 1);
   const bottom = 20;
   const top = showValues ? 15 : 0;
@@ -32,21 +48,24 @@ const BarChart = ({
       >
         {data.map((d, i) => {
           const value = Number(d.value) || 0;
-          const h = Math.max(2, (value / max) * plotHeight);
+          const fullHeight = Math.max(2, (value / max) * plotHeight);
           return (
             <View key={i} style={{ width: barWidth, alignItems: 'center' }}>
               {includeLabelSpace && showValues && (
                 <Text
                   numberOfLines={1}
-                  style={[styles.valueLabel, { color: valueColor || d.valueColor || '#64748B' }]}
+                  style={[styles.valueLabel, { color: valueColor || d.valueColor || Colors.textMuted }]}
                 >
                   {formatValue ? formatValue(value) : Math.round(value)}
                 </Text>
               )}
-              <View
+              <Animated.View
                 style={{
                   width: '100%',
-                  height: h,
+                  height: animatedValues[i].interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0, fullHeight],
+                  }),
                   borderRadius: barRadius,
                   backgroundColor: d.color || barColor,
                 }}
@@ -84,13 +103,13 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   valueLabel: {
-    fontSize: 9,
+    fontSize: rf(9),
     marginBottom: 3,
     fontVariant: ['tabular-nums'],
   },
   xLabel: {
-    fontSize: 9,
-    color: '#94A3B8',
+    fontSize: rf(9),
+    color: Colors.textMuted,
   },
 });
 

@@ -5,6 +5,7 @@ const Colors = {
   primaryDark: "#0F766E",
   secondary: "#6EE7B7",      // Fresh Mint
   accent: "#F59E0B",         // Warm Amber
+  accentPurple: "#8B5CF6",   // AI CTA Purple
 
   // Neutrals
   background: "#F8FAFC",     // Cloud White

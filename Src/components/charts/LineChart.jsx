@@ -1,6 +1,9 @@
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { useState } from 'react';
 import Svg, { G, Path, Line, Circle, Defs, LinearGradient, Stop, Text as SvgText } from 'react-native-svg';
 import { niceMax, shortNumber } from '../../utils/statsEngine';
+import { rf } from '../../constants/responsive';
+import Colors from '../../constants/colors';
 
 const LineChart = ({
   lines = [],
@@ -9,17 +12,27 @@ const LineChart = ({
   yLabelFormatter = (v) => shortNumber(v),
   xLabelCount = 3,
   showArea = true,
+  showDots: showDotsProp,
+  padX: padXProp,
+  labelWidth: labelWidthProp,
+  padTop: padTopProp,
+  padBottom: padBottomProp,
 }) => {
-  const padX = 6;
-  const labelWidth = 42;
-  const padTop = 12;
-  const padBottom = 22;
+  const [activePoint, setActivePoint] = useState(null);
+
+  const padX = padXProp ?? 6;
+  const labelWidth = labelWidthProp ?? 42;
+  const padTop = padTopProp ?? 12;
+  const padBottom = padBottomProp ?? 22;
   const plotW = Math.max(50, width - labelWidth - padX);
   const plotH = Math.max(30, height - padTop - padBottom);
 
   const allValues = lines.flatMap((l) => l.data.map((d) => Number(d.value) || 0));
   const maxVal = Math.max(...allValues, 1);
   const max = niceMax(maxVal);
+
+  const totalPoints = lines.reduce((sum, l) => sum + l.data.length, 0);
+  const showDots = showDotsProp !== undefined ? showDotsProp : totalPoints <= 20;
 
   const yTicks = Array.from({ length: 4 }, (_, i) => (max / 3) * i);
 
@@ -28,6 +41,7 @@ const LineChart = ({
       x: labelWidth + padX + (plotW * i) / Math.max(1, l.data.length - 1),
       y: padTop + plotH - ((Number(d.value) || 0) / max) * plotH,
       label: d.label,
+      value: Number(d.value) || 0,
     }))
   );
 
@@ -48,8 +62,33 @@ const LineChart = ({
     xTicks.push(firstLine[firstLine.length - 1]);
   }
 
+  const handleTouch = (evt) => {
+    const { locationX } = evt.nativeEvent;
+    let closest = null;
+    let minDist = Infinity;
+    points.forEach((linePoints, li) => {
+      linePoints.forEach((p) => {
+        const dist = Math.abs(p.x - locationX);
+        if (dist < minDist) {
+          minDist = dist;
+          closest = { lineIndex: li, point: p, color: lines[li]?.color };
+        }
+      });
+    });
+    if (closest && minDist < 30) {
+      setActivePoint(closest);
+    } else {
+      setActivePoint(null);
+    }
+  };
+
   return (
-    <View style={{ width }}>
+    <TouchableOpacity
+      activeOpacity={1}
+      onPress={handleTouch}
+      onLongPress={() => setActivePoint(null)}
+      style={{ width }}
+    >
       <Svg width={width} height={height}>
         {yTicks.map((tick, i) => {
           const y = padTop + plotH - (tick / max) * plotH;
@@ -58,8 +97,8 @@ const LineChart = ({
               key={`ytick-${i}`}
               x={labelWidth - 4}
               y={y + 3}
-              fontSize={9}
-              fill="#94A3B8"
+              fontSize={rf(9)}
+              fill={Colors.textMuted}
               textAnchor="end"
             >
               {yLabelFormatter(tick)}
@@ -75,7 +114,7 @@ const LineChart = ({
               y1={y}
               x2={width - padX}
               y2={y}
-              stroke="#EEF2F7"
+              stroke={Colors.borderLight}
               strokeWidth={1}
             />
           );
@@ -109,20 +148,58 @@ const LineChart = ({
             </G>
           );
         })}
-        {points.map((pts, li) =>
-          pts.map((p, i) => (
+        {showDots &&
+          points.map((pts, li) =>
+            pts.map((p, i) => (
+              <Circle
+                key={`dot-${li}-${i}`}
+                cx={p.x}
+                cy={p.y}
+                r={3}
+                fill={Colors.surface}
+                stroke={lines[li]?.color || Colors.primary}
+                strokeWidth={2}
+              />
+            ))
+          )}
+        {activePoint && (
+          <G>
+            <Line
+              x1={activePoint.point.x}
+              y1={padTop}
+              x2={activePoint.point.x}
+              y2={padTop + plotH}
+              stroke={Colors.textMuted}
+              strokeWidth={1}
+              strokeDasharray="4,4"
+            />
             <Circle
-              key={`dot-${li}-${i}`}
-              cx={p.x}
-              cy={p.y}
-              r={3}
-              fill="#FFFFFF"
-              stroke={lines[li]?.color || '#0D9488'}
+              cx={activePoint.point.x}
+              cy={activePoint.point.y}
+              r={5}
+              fill={activePoint.color}
+              stroke={Colors.surface}
               strokeWidth={2}
             />
-          ))
+          </G>
         )}
       </Svg>
+      {activePoint && (
+        <View
+          style={[
+            styles.tooltip,
+            {
+              left: Math.max(0, Math.min(width - 90, activePoint.point.x - 45)),
+              top: activePoint.point.y - 40,
+            },
+          ]}
+        >
+          <Text style={[styles.tooltipValue, { color: activePoint.color }]}>
+            {yLabelFormatter(activePoint.point.value)}
+          </Text>
+          <Text style={styles.tooltipLabel}>{activePoint.point.label}</Text>
+        </View>
+      )}
       <View
         style={[
           styles.xAxisRow,
@@ -140,7 +217,7 @@ const LineChart = ({
           </Text>
         ))}
       </View>
-    </View>
+    </TouchableOpacity>
   );
 };
 
@@ -153,9 +230,30 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   xLabel: {
-    fontSize: 10,
-    color: '#94A3B8',
+    fontSize: rf(10),
+    color: Colors.textMuted,
     fontVariant: ['tabular-nums'],
+  },
+  tooltip: {
+    position: 'absolute',
+    backgroundColor: Colors.surface,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    alignItems: 'center',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  tooltipValue: {
+    fontSize: rf(13),
+    fontWeight: '700',
+  },
+  tooltipLabel: {
+    fontSize: rf(10),
+    color: Colors.textSecondary,
   },
 });
 

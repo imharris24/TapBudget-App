@@ -1,10 +1,32 @@
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, Animated } from 'react-native';
+import { useEffect, useRef } from 'react';
 import Svg, { Circle, G } from 'react-native-svg';
+import Colors from '../../constants/colors';
 
-const DonutChart = ({ data = [], size = 160, strokeWidth = 24, trackColor = '#EEF2F7', children }) => {
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
+const GAP_SIZE = 2;
+
+const DonutChart = ({ data = [], size = 160, strokeWidth = 24, trackColor = Colors.borderLight, children }) => {
   const total = data.reduce((s, d) => s + (Number(d.value) || 0), 0) || 1;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
+
+  const animatedProgress = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    animatedProgress.setValue(0);
+    Animated.timing(animatedProgress, {
+      toValue: 1,
+      duration: 800,
+      useNativeDriver: false,
+    }).start();
+  }, [data.length]);
+
+  const gapCount = Math.max(0, data.length - 1);
+  const totalGapLength = (gapCount * GAP_SIZE) / radius * (180 / Math.PI);
+  const availableCircumference = circumference - (gapCount * GAP_SIZE);
+
   let offset = 0;
 
   return (
@@ -21,9 +43,9 @@ const DonutChart = ({ data = [], size = 160, strokeWidth = 24, trackColor = '#EE
           />
           {data.map((d, i) => {
             const fraction = (Number(d.value) || 0) / total;
-            const dash = fraction * circumference;
+            const dash = fraction * availableCircumference;
             const segment = (
-              <Circle
+              <AnimatedCircle
                 key={i}
                 cx={size / 2}
                 cy={size / 2}
@@ -33,9 +55,14 @@ const DonutChart = ({ data = [], size = 160, strokeWidth = 24, trackColor = '#EE
                 strokeDasharray={`${dash} ${circumference - dash}`}
                 strokeDashoffset={-offset}
                 fill="none"
+                strokeLinecap="round"
+                opacity={animatedProgress.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0, 1],
+                })}
               />
             );
-            offset += dash;
+            offset += dash + GAP_SIZE;
             return segment;
           })}
         </G>

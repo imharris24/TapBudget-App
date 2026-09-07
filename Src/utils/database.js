@@ -104,6 +104,7 @@ export const getDatabase = async () => {
   await db.execAsync(`CREATE INDEX IF NOT EXISTS idx_transactions_account ON transactions(account_id)`);
 
   await seedDefaultCategories(db);
+  await seedDefaultAccount(db);
 
   return db;
   })();
@@ -150,6 +151,18 @@ const seedDefaultCategories = async (database) => {
       }
     }
   }
+};
+
+const seedDefaultAccount = async (database) => {
+  const existing = await database.getFirstAsync(
+    "SELECT id FROM accounts WHERE name = 'Cash' AND type = 'Cash' LIMIT 1"
+  );
+  if (existing) return;
+
+  await database.runAsync(
+    `INSERT INTO accounts (name, balance, type, icon, accent_color)
+     VALUES ('Cash', 0, 'Cash', 'wallet-outline', '#0D9488')`
+  );
 };
 
 export const getAccounts = () =>

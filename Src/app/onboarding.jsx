@@ -6,6 +6,9 @@ import { setOnboardingStatus } from '../utils/database';
 import OnboardingScreen1 from './onboarding/Screen1';
 import OnboardingScreen2 from './onboarding/Screen2';
 import OnboardingScreen3 from './onboarding/Screen3';
+import CurrencySetupScreen from './onboarding/CurrencySetupScreen';
+import AccountSetupScreen from './onboarding/AccountSetupScreen';
+import CategoryReviewScreen from './onboarding/CategoryReviewScreen';
 import Colors from '../constants/colors';
 import theme from '../constants/theme';
 import { rs } from '../constants/responsive';
@@ -22,6 +25,9 @@ const Onboarding = () => {
     { component: OnboardingScreen1 },
     { component: OnboardingScreen2 },
     { component: OnboardingScreen3 },
+    { component: CurrencySetupScreen },
+    { component: AccountSetupScreen },
+    { component: CategoryReviewScreen },
   ];
 
   const animateToScreen = (screenIndex) => {
@@ -192,7 +198,7 @@ const styles = StyleSheet.create({
   },
   slidesContainer: {
     flexDirection: 'row',
-    width: width * 3,
+    width: width * screens.length,
     height: '100%',
   },
   slide: {

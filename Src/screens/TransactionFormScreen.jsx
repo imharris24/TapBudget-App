@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Modal, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,8 +11,8 @@ import { getAccounts, getCategories, getCurrency, CURRENCIES, saveTransaction, u
 import { getTodayISO, formatFullDate, getMonthLabel, getMonthKey, shiftMonth } from '../utils/dateUtils';
 
 const TYPE_OPTIONS = [
-  { value: 'debit', label: 'Debit', icon: 'arrow-down-circle', color: '#EF4444' },
-  { value: 'credit', label: 'Credit', icon: 'arrow-up-circle', color: '#10B981' },
+  { value: 'debit', label: 'Debit', icon: 'arrow-down-circle', color: Colors.debit },
+  { value: 'credit', label: 'Credit', icon: 'arrow-up-circle', color: Colors.credit },
   { value: 'transfer', label: 'Transfer', icon: 'swap-horizontal', color: Colors.primary },
 ];
 
@@ -25,7 +25,7 @@ const SelectModal = ({ visible, title, options, selectedValue, onSelect, onClose
         <View style={styles.modalHeader}>
           <Text style={styles.modalTitle} numberOfLines={1} ellipsizeMode="tail">{title}</Text>
           <TouchableOpacity onPress={onClose} style={styles.modalCloseBtn}>
-            <Ionicons name="close" size={24} color="#64748B" />
+            <Ionicons name="close" size={24} color={Colors.textSecondary} />
           </TouchableOpacity>
         </View>
         <ScrollView showsVerticalScrollIndicator={false}>
@@ -89,7 +89,7 @@ const DatePickerModal = ({ visible, value, onSelect, onClose }) => {
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>Select Date</Text>
             <TouchableOpacity onPress={onClose} style={styles.modalCloseBtn}>
-              <Ionicons name="close" size={24} color="#64748B" />
+              <Ionicons name="close" size={24} color={Colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
@@ -104,7 +104,7 @@ const DatePickerModal = ({ visible, value, onSelect, onClose }) => {
           </View>
 
           <View style={styles.calendarWeekRow}>
-            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
+            {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d, i) => (
               <Text key={i} style={styles.calendarWeekDay}>{d}</Text>
             ))}
           </View>
@@ -182,6 +182,8 @@ const TransactionFormScreen = () => {
   const [showSubcategoryModal, setShowSubcategoryModal] = useState(false);
   const [showDateModal, setShowDateModal] = useState(false);
   const [errors, setErrors] = useState({});
+  const [isSaving, setIsSaving] = useState(false);
+  const scrollViewRef = useRef(null);
 
   useEffect(() => {
     loadData();
@@ -275,6 +277,8 @@ const TransactionFormScreen = () => {
       } else if (formData.toAccountId === formData.accountId) {
         newErrors.toAccount = 'Destination must be different from the source account';
       }
+    } else if (!formData.categoryId) {
+      newErrors.category = 'Please select a category';
     }
 
     setErrors(newErrors);
@@ -294,7 +298,12 @@ const TransactionFormScreen = () => {
       return;
     }
 
-    if (!validate()) return;
+    if (!validate()) {
+      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+      return;
+    }
+
+    setIsSaving(true);
 
     const data = {
       type: formData.type,
@@ -321,6 +330,8 @@ const TransactionFormScreen = () => {
         );
       } catch (error) {
         Alert.alert('Error', 'Failed to save transaction. Please try again.');
+      } finally {
+        setIsSaving(false);
       }
     };
 
@@ -334,7 +345,7 @@ const TransactionFormScreen = () => {
           'Negative Balance',
           `This transaction will bring "${sourceAccount.name}" to ${signed} (negative).\n\nDo you want to continue?`,
           [
-            { text: 'Cancel', style: 'cancel' },
+            { text: 'Cancel', style: 'cancel', onPress: () => setIsSaving(false) },
             { text: 'Proceed', onPress: performSave },
           ]
         );
@@ -369,27 +380,45 @@ const TransactionFormScreen = () => {
 
   const setType = (type) => {
     const isTransfer = type === 'transfer';
-    let categoryId = formData.categoryId;
-    let subcategoryId = formData.subcategoryId;
+    const hasCategory = formData.categoryId && !isTransfer;
 
-    if (isTransfer || (categoryId && selectedCategory && selectedCategory.type !== type)) {
-      categoryId = null;
-      subcategoryId = null;
+    const applyType = () => {
+      let categoryId = formData.categoryId;
+      let subcategoryId = formData.subcategoryId;
+
+      if (isTransfer || (categoryId && selectedCategory && selectedCategory.type !== type)) {
+        categoryId = null;
+        subcategoryId = null;
+      }
+
+      setFormData({
+        ...formData,
+        type,
+        toAccountId: isTransfer ? formData.toAccountId : null,
+        categoryId,
+        subcategoryId,
+      });
+    };
+
+    if (hasCategory && formData.type !== type) {
+      Alert.alert(
+        'Change Type',
+        'Switching type will clear the selected category. Continue?',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Continue', onPress: applyType },
+        ]
+      );
+      return;
     }
 
-    setFormData({
-      ...formData,
-      type,
-      toAccountId: isTransfer ? formData.toAccountId : null,
-      categoryId,
-      subcategoryId,
-    });
+    applyType();
   };
 
   if (loading) {
     return (
       <View style={styles.container}>
-        <PageHeader title={isEdit ? 'Edit Transaction' : 'Add Transaction'} showBackArrow={true} onBackPress={() => router.back()} />
+        <PageHeader title={isEdit ? 'Edit Transaction' : 'Add Transaction'} showBackArrow={true} onBackPress={() => router.back()} compact />
         <View style={styles.loadingContainer}>
           <Text style={styles.loadingText}>Loading...</Text>
         </View>
@@ -403,9 +432,10 @@ const TransactionFormScreen = () => {
         title={isEdit ? 'Edit Transaction' : 'Add Transaction'}
         showBackArrow={true}
         onBackPress={() => router.back()}
+        compact
       />
 
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollViewRef} style={styles.scrollView} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <View style={styles.formContainer}>
           {/* Type selector */}
           <View style={styles.fieldContainer}>
@@ -438,9 +468,9 @@ const TransactionFormScreen = () => {
               <TextInput
                 style={styles.amountInput}
                 value={formData.amount}
-                onChangeText={(text) => { setFormData({ ...formData, amount: text }); if (errors.amount) setErrors({ ...errors, amount: null }); }}
+                onChangeText={(text) => { const cleaned = text.replace(/[^0-9.]/g, ''); setFormData({ ...formData, amount: cleaned }); if (errors.amount) setErrors({ ...errors, amount: null }); }}
                 placeholder="0.00"
-                placeholderTextColor="#CBD5E1"
+                placeholderTextColor={Colors.textDisabled}
                 keyboardType="decimal-pad"
                 autoFocus={!isEdit}
               />
@@ -453,10 +483,10 @@ const TransactionFormScreen = () => {
             <Text style={styles.fieldLabel}>DATE</Text>
             <TouchableOpacity style={styles.selectInput} onPress={() => setShowDateModal(true)} activeOpacity={0.7}>
               <View style={styles.previewRow}>
-                <Ionicons name="calendar-outline" size={20} color="#64748B" style={styles.fieldIcon} />
+                <Ionicons name="calendar-outline" size={20} color={Colors.textSecondary} style={styles.fieldIcon} />
                 <Text style={styles.selectInputText}>{formatFullDate(formData.date)}</Text>
               </View>
-              <Ionicons name="chevron-down" size={20} color="#94A3B8" />
+              <Ionicons name="chevron-down" size={20} color={Colors.textMuted} />
             </TouchableOpacity>
           </View>
 
@@ -479,7 +509,7 @@ const TransactionFormScreen = () => {
                   <Text style={[styles.selectInputText, styles.selectPlaceholder]}>Select an account</Text>
                 )}
               </View>
-              <Ionicons name="chevron-down" size={20} color="#94A3B8" />
+              <Ionicons name="chevron-down" size={20} color=Colors.textMuted />
             </TouchableOpacity>
             {errors.account && <Text style={styles.errorText}>{errors.account}</Text>}
           </View>
@@ -504,7 +534,7 @@ const TransactionFormScreen = () => {
                     <Text style={[styles.selectInputText, styles.selectPlaceholder]}>Select destination account</Text>
                   )}
                 </View>
-                <Ionicons name="chevron-down" size={20} color="#94A3B8" />
+                <Ionicons name="chevron-down" size={20} color=Colors.textMuted />
               </TouchableOpacity>
               {errors.toAccount && <Text style={styles.errorText}>{errors.toAccount}</Text>}
             </View>
@@ -514,7 +544,7 @@ const TransactionFormScreen = () => {
           {formData.type !== 'transfer' && (
             <View style={styles.fieldContainer}>
               <Text style={styles.fieldLabel}>CATEGORY</Text>
-              <TouchableOpacity style={styles.selectInput} onPress={() => setShowCategoryModal(true)} activeOpacity={0.7}>
+              <TouchableOpacity style={[styles.selectInput, errors.category && styles.inputError]} onPress={() => setShowCategoryModal(true)} activeOpacity={0.7}>
                 <View style={styles.previewRow}>
                   {selectedCategory ? (
                     <>
@@ -527,8 +557,9 @@ const TransactionFormScreen = () => {
                     <Text style={[styles.selectInputText, styles.selectPlaceholder]}>Select a category</Text>
                   )}
                 </View>
-                <Ionicons name="chevron-down" size={20} color="#94A3B8" />
+                <Ionicons name="chevron-down" size={20} color=Colors.textMuted />
               </TouchableOpacity>
+              {errors.category && <Text style={styles.errorText}>{errors.category}</Text>}
             </View>
           )}
 
@@ -549,7 +580,7 @@ const TransactionFormScreen = () => {
                     <Text style={[styles.selectInputText, styles.selectPlaceholder]}>Select a subcategory</Text>
                   )}
                 </View>
-                <Ionicons name="chevron-down" size={20} color="#94A3B8" />
+                <Ionicons name="chevron-down" size={20} color=Colors.textMuted />
               </TouchableOpacity>
             </View>
           )}
@@ -562,8 +593,9 @@ const TransactionFormScreen = () => {
               value={formData.note}
               onChangeText={(text) => setFormData({ ...formData, note: text })}
               placeholder="Add a note..."
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor=Colors.textMuted
               multiline
+              maxLength={500}
             />
           </View>
         </View>
@@ -571,19 +603,19 @@ const TransactionFormScreen = () => {
         <View style={styles.actionsContainer}>
           {isEdit ? (
             <>
-              <TouchableOpacity style={styles.updateButton} onPress={handleSave} activeOpacity={0.8}>
+              <TouchableOpacity style={[styles.saveButton, isSaving && styles.saveButtonDisabled]} onPress={handleSave} activeOpacity={0.8} disabled={isSaving}>
                 <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
-                <Text style={styles.updateButtonText}>Update Transaction</Text>
+                <Text style={styles.saveButtonText}>Update Transaction</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.deleteButton} onPress={handleDelete} activeOpacity={0.8}>
-                <Ionicons name="trash-outline" size={20} color="#DC2626" />
+                <Ionicons name="trash-outline" size={20} color={Colors.errorDark} />
                 <Text style={styles.deleteButtonText}>Delete Transaction</Text>
               </TouchableOpacity>
             </>
           ) : (
-            <TouchableOpacity style={styles.createButton} onPress={handleSave} activeOpacity={0.8}>
+            <TouchableOpacity style={[styles.saveButton, isSaving && styles.saveButtonDisabled]} onPress={handleSave} activeOpacity={0.8} disabled={isSaving}>
               <Ionicons name="add-circle" size={20} color="#FFFFFF" />
-              <Text style={styles.createButtonText}>Add Transaction</Text>
+              <Text style={styles.saveButtonText}>{isSaving ? 'Saving...' : 'Add Transaction'}</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -701,7 +733,7 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: theme.typography.fieldLabel.fontSize,
     fontWeight: '700',
-    color: '#64748B',
+    color: Colors.textSecondary,
     letterSpacing: 1,
     marginBottom: theme.spacing.sm,
   },
@@ -720,21 +752,21 @@ const styles = StyleSheet.create({
     minHeight: rs(56),
   },
   inputError: {
-    borderColor: '#EF4444',
+    borderColor: Colors.error,
     backgroundColor: '#FEF2F2',
   },
   errorText: {
     fontSize: theme.typography.caption.fontSize - 1,
-    color: '#EF4444',
+    color: Colors.error,
     marginTop: theme.spacing.xs + 2,
     marginLeft: theme.spacing.xxs,
   },
   selectInput: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Colors.surface,
     borderRadius: theme.radius.md,
     padding: theme.spacing.lg,
     borderWidth: 1.5,
-    borderColor: '#E2E8F0',
+    borderColor: Colors.border,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -742,11 +774,11 @@ const styles = StyleSheet.create({
   },
   selectInputText: {
     fontSize: theme.typography.input.fontSize,
-    color: '#1E293B',
+    color: Colors.textPrimary,
     flex: 1,
   },
   selectPlaceholder: {
-    color: '#94A3B8',
+    color: Colors.textMuted,
   },
   previewRow: {
     flexDirection: 'row',
@@ -766,7 +798,7 @@ const styles = StyleSheet.create({
   },
   previewAccountBalance: {
     fontSize: theme.typography.label.fontSize,
-    color: '#64748B',
+    color: Colors.textSecondary,
     marginTop: 1,
   },
   previewCategoryIcon: {
@@ -797,7 +829,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: theme.typography.display.fontSize - 2,
     fontWeight: '700',
-    color: '#1E293B',
+    color: Colors.textPrimary,
     paddingVertical: theme.spacing.lg - 2,
   },
 
@@ -820,7 +852,7 @@ const styles = StyleSheet.create({
   typeOptionText: {
     fontSize: theme.typography.caption.fontSize + 1,
     fontWeight: '600',
-    color: '#1E293B',
+    color: Colors.textPrimary,
   },
   typeOptionTextActive: {
     color: '#FFFFFF',
@@ -831,7 +863,7 @@ const styles = StyleSheet.create({
     paddingBottom: theme.spacing.xxxl,
     gap: theme.spacing.md,
   },
-  createButton: {
+  saveButton: {
     backgroundColor: Colors.primary,
     borderRadius: theme.radius.pill,
     padding: theme.spacing.lg,
@@ -841,28 +873,16 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
     ...theme.shadow.primary,
   },
-  createButtonText: {
-    fontSize: theme.typography.button.fontSize,
-    fontWeight: '700',
-    color: '#FFFFFF',
+  saveButtonDisabled: {
+    opacity: 0.6,
   },
-  updateButton: {
-    backgroundColor: Colors.primary,
-    borderRadius: theme.radius.pill,
-    padding: theme.spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: theme.spacing.sm,
-    ...theme.shadow.primary,
-  },
-  updateButtonText: {
+  saveButtonText: {
     fontSize: theme.typography.button.fontSize,
     fontWeight: '700',
     color: '#FFFFFF',
   },
   deleteButton: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Colors.surface,
     borderRadius: theme.radius.lg,
     padding: theme.spacing.lg,
     flexDirection: 'row',
@@ -875,7 +895,7 @@ const styles = StyleSheet.create({
   deleteButtonText: {
     fontSize: theme.typography.button.fontSize,
     fontWeight: '600',
-    color: '#DC2626',
+    color: Colors.errorDark,
   },
   loadingContainer: {
     flex: 1,
@@ -884,7 +904,7 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: theme.typography.body.fontSize,
-    color: '#64748B',
+    color: Colors.textSecondary,
   },
 
   modalOverlay: {
@@ -893,7 +913,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Colors.surface,
     borderTopLeftRadius: theme.radius.xxl + 4,
     borderTopRightRadius: theme.radius.xxl + 4,
     paddingHorizontal: theme.spacing.xxl,
@@ -905,12 +925,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: theme.spacing.xl,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: Colors.borderLight,
   },
   modalTitle: {
     fontSize: theme.typography.heading.fontSize,
     fontWeight: '700',
-    color: '#1E293B',
+    color: Colors.textPrimary,
     flexShrink: 1,
   },
   modalCloseBtn: {
@@ -918,7 +938,7 @@ const styles = StyleSheet.create({
   },
   modalEmpty: {
     fontSize: theme.typography.caption.fontSize + 1,
-    color: '#94A3B8',
+    color: Colors.textMuted,
     textAlign: 'center',
     paddingVertical: theme.spacing.xxl,
   },
@@ -927,7 +947,7 @@ const styles = StyleSheet.create({
   },
   modalOptionBorder: {
     borderBottomWidth: 1,
-    borderBottomColor: '#F8FAFC',
+    borderBottomColor: Colors.background,
   },
   modalOptionActive: {
     backgroundColor: '#F0FDFA',
@@ -944,7 +964,7 @@ const styles = StyleSheet.create({
   },
   modalOptionText: {
     fontSize: theme.typography.input.fontSize,
-    color: '#1E293B',
+    color: Colors.textPrimary,
     flex: 1,
   },
   modalOptionTextActive: {
@@ -953,7 +973,7 @@ const styles = StyleSheet.create({
   },
   modalOptionSub: {
     fontSize: theme.typography.label.fontSize,
-    color: '#94A3B8',
+    color: Colors.textMuted,
     marginTop: 1,
   },
   modalAccountIcon: {
@@ -978,7 +998,7 @@ const styles = StyleSheet.create({
   calendarNavLabel: {
     fontSize: theme.typography.subheading.fontSize,
     fontWeight: '700',
-    color: '#1E293B',
+    color: Colors.textPrimary,
   },
   calendarWeekRow: {
     flexDirection: 'row',
@@ -988,7 +1008,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: theme.typography.label.fontSize,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: Colors.textMuted,
     paddingVertical: theme.spacing.sm,
   },
   calendarDay: {
@@ -1004,7 +1024,7 @@ const styles = StyleSheet.create({
   calendarDayText: {
     fontSize: theme.typography.body.fontSize,
     fontWeight: '500',
-    color: '#1E293B',
+    color: Colors.textPrimary,
   },
   calendarDayTextSelected: {
     color: '#FFFFFF',

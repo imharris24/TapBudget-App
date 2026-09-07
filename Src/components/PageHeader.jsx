@@ -4,7 +4,7 @@ import Colors from '../constants/colors';
 import theme from '../constants/theme';
 import { rs } from '../constants/responsive';
 
-const PageHeader = ({ title, showBackArrow = false, onBackPress, rightIcon, onRightPress }) => {
+const PageHeader = ({ title, showBackArrow = false, onBackPress, rightIcon, onRightPress, compact = false }) => {
   return (
     <View style={styles.header}>
       {showBackArrow && (
@@ -14,7 +14,7 @@ const PageHeader = ({ title, showBackArrow = false, onBackPress, rightIcon, onRi
           </View>
         </TouchableOpacity>
       )}
-      <Text style={[styles.headerTitle, (showBackArrow || rightIcon) && styles.headerTitleFlex]} numberOfLines={1} ellipsizeMode="tail">{title}</Text>
+      <Text style={[styles.headerTitle, compact && styles.headerTitleCompact, (showBackArrow || rightIcon) && styles.headerTitleFlex]} numberOfLines={1} ellipsizeMode="tail">{title}</Text>
       {rightIcon && (
         <TouchableOpacity style={styles.rightButton} onPress={onRightPress} activeOpacity={0.7} hitSlop={8}>
           <View style={styles.rightButtonInner}>
@@ -55,6 +55,9 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     letterSpacing: -0.5,
     flexShrink: 1,
+  },
+  headerTitleCompact: {
+    fontSize: theme.typography.heading.fontSize,
   },
   headerTitleFlex: {
     flex: 1,

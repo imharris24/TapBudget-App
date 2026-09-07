@@ -6,30 +6,40 @@ import Colors from '../constants/colors';
 import theme from '../constants/theme';
 import { rs } from '../constants/responsive';
 import PageHeader from '../components/PageHeader';
-import { getCategoriesByType, getCategories } from '../data/categoriesStore';
-import { getCurrency, CURRENCIES } from '../utils/database';
+import { getCategories } from '../data/categoriesStore';
+import { getTransactions, getCurrency, CURRENCIES } from '../utils/database';
 import useReloadOnActive from '../utils/useReloadOnActive';
 
 const formatAmount = (amount, symbol) => {
   return `${symbol}${Math.abs(amount).toLocaleString('en-US', { minimumFractionDigits: 0 })}`;
 };
 
-const CategoryCard = ({ category, onPress, currencySymbol }) => {
-  const accentColor = category.accent_color || '#0D9488';
+const getCurrentMonthKey = () => {
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  return `${yyyy}-${mm}`;
+};
+
+const CategoryCard = ({ category, onPress, currencySymbol, spentPercent }) => {
+  const accentColor = category.accent_color || Colors.primary;
   const hasBudget = category.monthly_budget > 0;
   const totalSubBudget = category.subcategories
     ? category.subcategories.reduce((sum, s) => sum + (s.monthly_budget || 0), 0)
     : 0;
+  const barWidth = Math.min(spentPercent || 0, 100);
 
   return (
     <TouchableOpacity
       style={styles.categoryCard}
       onPress={() => onPress(category)}
       activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={`${category.name} category`}
     >
       <View style={styles.categoryHeader}>
         <View style={[styles.iconContainer, { backgroundColor: accentColor }]}>
-          <Ionicons name={category.icon || 'pricetag-outline'} size={22} color="#FFFFFF" />
+          <Ionicons name={category.icon || 'pricetag-outline'} size={22} color={Colors.surface} />
         </View>
         <View style={styles.categoryInfo}>
           <Text style={styles.categoryName} numberOfLines={1} ellipsizeMode="tail">{category.name}</Text>
@@ -42,15 +52,15 @@ const CategoryCard = ({ category, onPress, currencySymbol }) => {
             </Text>
           )}
         </View>
-        <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
+        <Ionicons name="chevron-forward" size={18} color={Colors.textDisabled} />
       </View>
 
       {hasBudget && (
         <View style={styles.budgetBarOuter}>
           <View style={styles.budgetBarTrack}>
-            <View style={[styles.budgetBarFill, { width: '0%', backgroundColor: accentColor }]} />
+            <View style={[styles.budgetBarFill, { width: `${barWidth}%`, backgroundColor: accentColor }]} />
           </View>
-          <Text style={styles.budgetBarText}>0% of budget</Text>
+          <Text style={styles.budgetBarText}>{Math.round(barWidth)}% of budget</Text>
         </View>
       )}
 
@@ -78,6 +88,7 @@ const CategoriesScreen = () => {
   const [expenseCount, setExpenseCount] = useState(0);
   const [incomeCount, setIncomeCount] = useState(0);
   const [currencySymbol, setCurrencySymbol] = useState('');
+  const [spentByCategory, setSpentByCategory] = useState({});
 
   useFocusEffect(
     useCallback(() => {
@@ -93,6 +104,15 @@ const CategoriesScreen = () => {
     setExpenseCount(all.filter(c => c.type === 'expense').length);
     setIncomeCount(all.filter(c => c.type === 'income').length);
     setCategories(all.filter(c => c.type === activeTab));
+
+    const monthKey = getCurrentMonthKey();
+    const transactions = await getTransactions({ monthKey });
+    const spent = {};
+    for (const t of transactions) {
+      if (t.type !== 'debit' || !t.category_id) continue;
+      spent[t.category_id] = (spent[t.category_id] || 0) + (t.amount || 0);
+    }
+    setSpentByCategory(spent);
   };
 
   useReloadOnActive(loadData);
@@ -122,17 +142,20 @@ const CategoriesScreen = () => {
           style={[styles.tab, activeTab === 'expense' && styles.tabActiveExpense]}
           onPress={() => setActiveTab('expense')}
           activeOpacity={0.7}
+          accessibilityRole="tab"
+          accessibilityLabel="Expense categories"
+          accessibilityState={{ selected: activeTab === 'expense' }}
         >
           <Ionicons
             name="trending-down-outline"
             size={18}
-            color={activeTab === 'expense' ? '#FFFFFF' : '#EF4444'}
+            color={activeTab === 'expense' ? Colors.surface : Colors.error}
           />
           <Text style={[styles.tabText, activeTab === 'expense' && styles.tabTextActiveExpense]}>
             Expense
           </Text>
-          <View style={[styles.tabCount, { backgroundColor: activeTab === 'expense' ? '#FFFFFF' : '#E2E8F0' }]}>
-            <Text style={[styles.tabCountText, { color: activeTab === 'expense' ? '#EF4444' : '#64748B' }]}>
+          <View style={[styles.tabCount, { backgroundColor: activeTab === 'expense' ? Colors.surface : Colors.border }]}>
+            <Text style={[styles.tabCountText, { color: activeTab === 'expense' ? Colors.error : Colors.textSecondary }]}>
               {expenseCount}
             </Text>
           </View>
@@ -141,17 +164,20 @@ const CategoriesScreen = () => {
           style={[styles.tab, activeTab === 'income' && styles.tabActiveIncome]}
           onPress={() => setActiveTab('income')}
           activeOpacity={0.7}
+          accessibilityRole="tab"
+          accessibilityLabel="Income categories"
+          accessibilityState={{ selected: activeTab === 'income' }}
         >
           <Ionicons
             name="trending-up-outline"
             size={18}
-            color={activeTab === 'income' ? '#FFFFFF' : '#10B981'}
+            color={activeTab === 'income' ? Colors.surface : Colors.credit}
           />
           <Text style={[styles.tabText, activeTab === 'income' && styles.tabTextActiveIncome]}>
             Income
           </Text>
-          <View style={[styles.tabCount, { backgroundColor: activeTab === 'income' ? '#FFFFFF' : '#E2E8F0' }]}>
-            <Text style={[styles.tabCountText, { color: activeTab === 'income' ? '#10B981' : '#64748B' }]}>
+          <View style={[styles.tabCount, { backgroundColor: activeTab === 'income' ? Colors.surface : Colors.border }]}>
+            <Text style={[styles.tabCountText, { color: activeTab === 'income' ? Colors.credit : Colors.textSecondary }]}>
               {incomeCount}
             </Text>
           </View>
@@ -161,20 +187,26 @@ const CategoriesScreen = () => {
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {currentCategories.length === 0 && (
           <View style={styles.emptyState}>
-            <Ionicons name="pricetag-outline" size={48} color="#94A3B8" />
+            <Ionicons name="pricetag-outline" size={48} color={Colors.textMuted} />
             <Text style={styles.emptyTitle} numberOfLines={2} ellipsizeMode="tail">No {activeTab === 'income' ? 'Income' : 'Expense'} Categories</Text>
             <Text style={styles.emptySubtitle} numberOfLines={2} ellipsizeMode="tail">Tap + to create your first category</Text>
           </View>
         )}
 
-        {currentCategories.map((category) => (
-          <CategoryCard
-            key={category.id}
-            category={category}
-            onPress={handleCategoryPress}
-            currencySymbol={currencySymbol}
-          />
-        ))}
+        {currentCategories.map((category) => {
+          const budget = category.monthly_budget || 0;
+          const spent = spentByCategory[category.id] || 0;
+          const percent = budget > 0 ? Math.min((spent / budget) * 100, 100) : 0;
+          return (
+            <CategoryCard
+              key={category.id}
+              category={category}
+              onPress={handleCategoryPress}
+              currencySymbol={currencySymbol}
+              spentPercent={percent}
+            />
+          );
+        })}
 
         <View style={styles.bottomSpacer} />
       </ScrollView>
@@ -216,21 +248,21 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs + 2,
   },
   tabActiveExpense: {
-    backgroundColor: '#EF4444',
+    backgroundColor: Colors.error,
   },
   tabActiveIncome: {
-    backgroundColor: '#10B981',
+    backgroundColor: Colors.credit,
   },
   tabText: {
     fontSize: theme.typography.caption.fontSize + 1,
     fontWeight: '600',
-    color: '#94A3B8',
+    color: Colors.textMuted,
   },
   tabTextActiveExpense: {
-    color: '#FFFFFF',
+    color: Colors.surface,
   },
   tabTextActiveIncome: {
-    color: '#FFFFFF',
+    color: Colors.surface,
   },
   tabCount: {
     minWidth: rs(22),
@@ -258,7 +290,7 @@ const styles = StyleSheet.create({
   },
   emptySubtitle: {
     fontSize: theme.typography.caption.fontSize + 1,
-    color: '#64748B',
+    color: Colors.textSecondary,
   },
 
   categoryCard: {
@@ -293,12 +325,12 @@ const styles = StyleSheet.create({
   },
   budgetLabel: {
     fontSize: theme.typography.label.fontSize,
-    color: '#64748B',
+    color: Colors.textSecondary,
     marginTop: 2,
   },
   budgetSubNote: {
     fontSize: theme.typography.label.fontSize - 1,
-    color: '#94A3B8',
+    color: Colors.textMuted,
   },
 
   budgetBarOuter: {
@@ -317,7 +349,7 @@ const styles = StyleSheet.create({
   },
   budgetBarText: {
     fontSize: theme.typography.label.fontSize - 1,
-    color: '#94A3B8',
+    color: Colors.textMuted,
   },
 
   subcategoryList: {
@@ -334,7 +366,7 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing.xs + 2,
     borderRadius: theme.radius.sm,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
+    borderColor: Colors.borderLight,
     gap: theme.spacing.xs,
     maxWidth: '90%',
   },

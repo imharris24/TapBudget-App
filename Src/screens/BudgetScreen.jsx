@@ -432,7 +432,6 @@ const BudgetScreen = () => {
                   <Ionicons name="albums-outline" size={20} color={Colors.primary} />
                   <Text style={styles.menuItemTitle}>Manage Categories</Text>
                 </View>
-                <Text style={styles.menuItemMeta}>Income & Expense</Text>
                 <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
               </TouchableOpacity>
               <View style={styles.divider} />

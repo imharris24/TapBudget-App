@@ -121,14 +121,14 @@ const CategoriesScreen = () => {
 
   const handleCreate = () => {
     router.push({
-      pathname: '/screens/CategoryFormScreen',
+      pathname: '/CategoryFormScreen',
       params: { type: activeTab }
     });
   };
 
   const handleCategoryPress = (category) => {
     router.push({
-      pathname: '/screens/CategoryFormScreen',
+      pathname: '/CategoryFormScreen',
       params: { category: JSON.stringify(category), mode: 'edit' }
     });
   };

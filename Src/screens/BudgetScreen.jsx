@@ -158,7 +158,7 @@ const BudgetScreen = () => {
   if (loading) {
     return (
       <View style={styles.container}>
-        <PageHeader title="Budget" rightIcon="pricetag-outline" onRightPress={() => router.push('/screens/CategoriesScreen')} />
+        <PageHeader title="Budget" rightIcon="pricetag-outline" onRightPress={() => router.push('/CategoriesScreen')} />
         <View style={styles.loadingContainer}>
           <Text style={styles.loadingText}>Loading budget...</Text>
         </View>
@@ -208,7 +208,7 @@ const BudgetScreen = () => {
 
   return (
     <View style={styles.container}>
-      <PageHeader title="Budget" rightIcon="pricetag-outline" onRightPress={() => router.push('/screens/CategoriesScreen')} />
+      <PageHeader title="Budget" rightIcon="pricetag-outline" onRightPress={() => router.push('/CategoriesScreen')} />
 
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         {transactions.length === 0 && categories.length === 0 ? (
@@ -309,7 +309,7 @@ const BudgetScreen = () => {
                   <Text style={styles.heroNoBudgetSubtitle}>Set monthly budgets on your categories to start tracking progress.</Text>
                   <TouchableOpacity
                     style={styles.heroNoBudgetButton}
-                    onPress={() => router.push('/screens/CategoriesScreen')}
+                    onPress={() => router.push('/CategoriesScreen')}
                     activeOpacity={0.8}
                   >
                     <Text style={styles.heroNoBudgetButtonText}>Set Budgets</Text>
@@ -376,7 +376,7 @@ const BudgetScreen = () => {
 
             {/* Unbudgeted */}
             {data.unbudgetedCount > 0 && (
-              <TouchableOpacity style={styles.unbudgetedCard} onPress={() => router.push('/screens/CategoriesScreen')} activeOpacity={0.8}>
+              <TouchableOpacity style={styles.unbudgetedCard} onPress={() => router.push('/CategoriesScreen')} activeOpacity={0.8}>
                 <View style={styles.unbudgetedIcon}>
                   <Ionicons name="add-circle-outline" size={22} color={Colors.primary} />
                 </View>
@@ -427,7 +427,7 @@ const BudgetScreen = () => {
                 </View>
               </View>
 
-              <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/screens/CategoriesScreen')} activeOpacity={0.7}>
+              <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/CategoriesScreen')} activeOpacity={0.7}>
                 <View style={styles.menuItemLeft}>
                   <Ionicons name="albums-outline" size={20} color={Colors.primary} />
                   <Text style={styles.menuItemTitle}>Manage Categories</Text>

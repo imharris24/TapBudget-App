@@ -384,12 +384,12 @@ const SettingsScreen = () => {
       await enableBiometric();
       await onSecuritySettingsChanged();
     } else {
-      router.push({ pathname: '/screens/VerifyPinScreen', params: { action: 'disableBiometric' } });
+      router.push({ pathname: '/VerifyPinScreen', params: { action: 'disableBiometric' } });
     }
   };
 
   const handleDisablePin = () => {
-    router.push({ pathname: '/screens/VerifyPinScreen', params: { action: 'disablePin' } });
+    router.push({ pathname: '/VerifyPinScreen', params: { action: 'disablePin' } });
   };
 
   const getCurrencyDisplay = () => {
@@ -584,7 +584,7 @@ const SettingsScreen = () => {
             title={pinEnabled ? 'Change PIN' : 'Set Up PIN'}
             description={pinEnabled ? 'Update your security PIN' : 'Protect your app with a PIN'}
             showChevron
-            onPress={() => router.push(pinEnabled ? '/screens/ChangePinScreen' : '/screens/PinSetupScreen')}
+            onPress={() => router.push(pinEnabled ? '/ChangePinScreen' : '/PinSetupScreen')}
           />
           {pinEnabled && (
             <>
@@ -622,7 +622,7 @@ const SettingsScreen = () => {
             title="Help & Support"
             description="FAQs and contact"
             showChevron
-            onPress={() => router.push({ pathname: '/screens/LegalDocumentScreen', params: { type: 'help' } })}
+            onPress={() => router.push({ pathname: '/LegalDocumentScreen', params: { type: 'help' } })}
           />
           <View style={styles.divider} />
           <SettingItem
@@ -638,7 +638,7 @@ const SettingsScreen = () => {
             title="Terms of Service"
             description="Usage terms and conditions"
             showChevron
-            onPress={() => router.push({ pathname: '/screens/LegalDocumentScreen', params: { type: 'terms' } })}
+            onPress={() => router.push({ pathname: '/LegalDocumentScreen', params: { type: 'terms' } })}
           />
         </View>
 

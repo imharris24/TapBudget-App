@@ -260,7 +260,7 @@ const StatsScreen = () => {
             </Text>
             <TouchableOpacity
               style={styles.emptyCta}
-              onPress={() => router.push('/screens/TransactionFormScreen')}
+              onPress={() => router.push('/TransactionFormScreen')}
               accessibilityLabel="Add your first transaction"
               accessibilityRole="button"
             >
@@ -274,7 +274,7 @@ const StatsScreen = () => {
             {hasEnoughData ? (
               <TouchableOpacity
                 style={styles.aiCardWrap}
-                onPress={() => router.push('/screens/AIAnalysisScreen')}
+                onPress={() => router.push('/AIAnalysisScreen')}
                 activeOpacity={0.9}
                 accessibilityLabel="Open AI Analysis"
                 accessibilityRole="button"
@@ -439,7 +439,7 @@ const StatsScreen = () => {
                     key={t.id}
                     transaction={t}
                     currencySymbol={currencySymbol}
-                    onPress={() => router.push({ pathname: '/screens/TransactionDetailScreen', params: { id: t.id } })}
+                    onPress={() => router.push({ pathname: '/TransactionDetailScreen', params: { id: t.id } })}
                   />
                 ))
               ) : (
@@ -455,7 +455,7 @@ const StatsScreen = () => {
                     key={t.id}
                     transaction={t}
                     currencySymbol={currencySymbol}
-                    onPress={() => router.push({ pathname: '/screens/TransactionDetailScreen', params: { id: t.id } })}
+                    onPress={() => router.push({ pathname: '/TransactionDetailScreen', params: { id: t.id } })}
                   />
                 ))
               ) : (

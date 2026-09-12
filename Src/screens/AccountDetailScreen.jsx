@@ -60,12 +60,12 @@ const AccountDetailScreen = () => {
   useReloadOnActive(loadAccount);
 
   const handleTransactionPress = (transaction) => {
-    router.push({ pathname: '/screens/TransactionDetailScreen', params: { id: transaction.id } });
+    router.push({ pathname: '/TransactionDetailScreen', params: { id: transaction.id } });
   };
 
   const handleEdit = () => {
     router.push({
-      pathname: '/screens/AccountFormScreen',
+      pathname: '/AccountFormScreen',
       params: { account: JSON.stringify(account), mode: 'edit' }
     });
   };

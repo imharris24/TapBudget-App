@@ -292,7 +292,7 @@ const TransactionFormScreen = () => {
         'Create an account first so you can add transactions.',
         [
           { text: 'Cancel', style: 'cancel' },
-          { text: 'Create Account', onPress: () => router.push('/screens/AccountFormScreen') },
+          { text: 'Create Account', onPress: () => router.push('/AccountFormScreen') },
         ]
       );
       return;

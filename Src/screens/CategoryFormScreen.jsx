@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Modal, Pressable, KeyboardAvoidingView, Platform, Keyboard } from 'react-native';
 import { useState, useEffect, useRef } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { usePreventRemove } from '@react-navigation/core';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '../constants/colors';
@@ -340,22 +341,16 @@ const CategoryFormScreen = () => {
     formData.monthlyBudget !== initialFormData.current.monthlyBudget ||
     JSON.stringify(subcategories) !== initialSubcategories.current;
 
-  useEffect(() => {
-    if (!isEdit) return;
-    const unsubscribe = router.beforeRemove((e) => {
-      if (!isDirty) return;
-      e.preventDefault();
-      Alert.alert(
-        'Discard changes?',
-        'You have unsaved changes. Are you sure you want to discard them?',
-        [
-          { text: 'Stay', style: 'cancel' },
-          { text: 'Discard', style: 'destructive', onPress: () => router.dispatch(e.data.action) },
-        ]
-      );
-    });
-    return unsubscribe;
-  }, [isDirty, isEdit, router]);
+  usePreventRemove(isEdit && isDirty, ({ data }) => {
+    Alert.alert(
+      'Discard changes?',
+      'You have unsaved changes. Are you sure you want to discard them?',
+      [
+        { text: 'Stay', style: 'cancel' },
+        { text: 'Discard', style: 'destructive', onPress: () => router.dispatch(data.action) },
+      ]
+    );
+  });
 
   const validateBudget = (value) => {
     if (!value.trim()) {
@@ -509,12 +504,12 @@ const CategoryFormScreen = () => {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        accessibilityRole="form"
+        accessibilityRole="none"
       >
         <View style={styles.formContainer}>
           <View style={styles.fieldContainer}>
             <Text style={styles.fieldLabel}>CATEGORY TYPE</Text>
-            <View style={styles.typeSelector} accessibilityRole="radiogroup">
+            <View style={styles.typeSelector} accessibilityRole="none" accessibilityLabel="Category type selector">
               <TouchableOpacity
                 style={[styles.typeOption, formData.type === 'expense' && styles.typeOptionActiveExpense]}
                 onPress={() => handleTypeChange('expense')}

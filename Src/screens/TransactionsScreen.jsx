@@ -106,16 +106,16 @@ const TransactionsScreen = () => {
         'Create an account first so you can add transactions.',
         [
           { text: 'Cancel', style: 'cancel' },
-          { text: 'Create Account', onPress: () => router.push('/screens/AccountFormScreen') },
+          { text: 'Create Account', onPress: () => router.push('/AccountFormScreen') },
         ]
       );
       return;
     }
-    router.push({ pathname: '/screens/TransactionFormScreen', params: { type } });
+    router.push({ pathname: '/TransactionFormScreen', params: { type } });
   };
 
   const handleTransactionPress = (transaction) => {
-    router.push({ pathname: '/screens/TransactionDetailScreen', params: { id: transaction.id } });
+    router.push({ pathname: '/TransactionDetailScreen', params: { id: transaction.id } });
   };
 
   const isNextMonth = shiftMonth(monthKey, 1) > getCurrentMonthKey();

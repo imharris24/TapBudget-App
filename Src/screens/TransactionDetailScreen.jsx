@@ -54,7 +54,7 @@ const TransactionDetailScreen = () => {
 
   const handleEdit = () => {
     router.push({
-      pathname: '/screens/TransactionFormScreen',
+      pathname: '/TransactionFormScreen',
       params: { id: transaction.id }
     });
   };

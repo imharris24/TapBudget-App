@@ -100,12 +100,12 @@ const AccountsScreen = () => {
   const totalAssets = accounts.reduce((sum, acc) => sum + acc.balance, 0);
 
   const handleCreateAccount = () => {
-    router.push('/screens/AccountFormScreen');
+    router.push('/AccountFormScreen');
   };
 
   const handleAccountPress = (account) => {
     router.push({
-      pathname: '/screens/AccountDetailScreen',
+      pathname: '/AccountDetailScreen',
       params: { id: account.id }
     });
   };

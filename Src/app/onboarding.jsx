@@ -3,32 +3,32 @@ import { View, Text, StyleSheet, TouchableOpacity, Dimensions, Animated, PanResp
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { setOnboardingStatus } from '../utils/database';
-import OnboardingScreen1 from './onboarding/Screen1';
-import OnboardingScreen2 from './onboarding/Screen2';
-import OnboardingScreen3 from './onboarding/Screen3';
-import CurrencySetupScreen from './onboarding/CurrencySetupScreen';
-import AccountSetupScreen from './onboarding/AccountSetupScreen';
-import CategoryReviewScreen from './onboarding/CategoryReviewScreen';
+import OnboardingScreen1 from '../components/onboarding/Screen1';
+import OnboardingScreen2 from '../components/onboarding/Screen2';
+import OnboardingScreen3 from '../components/onboarding/Screen3';
+import CurrencySetupScreen from '../components/onboarding/CurrencySetupScreen';
+import AccountSetupScreen from '../components/onboarding/AccountSetupScreen';
+import CategoryReviewScreen from '../components/onboarding/CategoryReviewScreen';
 import Colors from '../constants/colors';
 import theme from '../constants/theme';
 import { rs } from '../constants/responsive';
 
 const { width } = Dimensions.get('window');
 
+const screens = [
+  { component: OnboardingScreen1 },
+  { component: OnboardingScreen2 },
+  { component: OnboardingScreen3 },
+  { component: CurrencySetupScreen },
+  { component: AccountSetupScreen },
+  { component: CategoryReviewScreen },
+];
+
 const Onboarding = () => {
   const [currentScreen, setCurrentScreen] = useState(0);
   const router = useRouter();
   const slideAnim = useRef(new Animated.Value(0)).current;
   const dotAnim = useRef(new Animated.Value(0)).current;
-
-  const screens = [
-    { component: OnboardingScreen1 },
-    { component: OnboardingScreen2 },
-    { component: OnboardingScreen3 },
-    { component: CurrencySetupScreen },
-    { component: AccountSetupScreen },
-    { component: CategoryReviewScreen },
-  ];
 
   const animateToScreen = (screenIndex) => {
     Animated.parallel([
@@ -56,10 +56,10 @@ const Onboarding = () => {
   const completeOnboarding = async () => {
     try {
       await setOnboardingStatus();
-      router.replace('/screens/SecuritySetupScreen');
+      router.replace('/SecuritySetupScreen');
     } catch (error) {
       console.error('Error saving onboarding status:', error);
-      router.replace('/screens/SecuritySetupScreen');
+      router.replace('/SecuritySetupScreen');
     }
   };
 

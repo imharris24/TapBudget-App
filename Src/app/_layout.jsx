@@ -19,21 +19,21 @@ export default function RootLayout() {
       <View style={{ flex: 1, backgroundColor: Colors.background }}>
         <StatusBar style="dark" backgroundColor={Colors.background} />
         <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom', 'left', 'right']}>
-          <Stack>
-            <Stack.Screen name="index" options={{ headerShown: false }} />
-            <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-            <Stack.Screen name="screens/AccountFormScreen" options={{ headerShown: false }} />
-            <Stack.Screen name="screens/AccountDetailScreen" options={{ headerShown: false }} />
-            <Stack.Screen name="screens/CategoriesScreen" options={{ headerShown: false }} />
-            <Stack.Screen name="screens/CategoryFormScreen" options={{ headerShown: false }} />
-            <Stack.Screen name="screens/TransactionFormScreen" options={{ headerShown: false }} />
-            <Stack.Screen name="screens/TransactionDetailScreen" options={{ headerShown: false }} />
-            <Stack.Screen name="screens/PinSetupScreen" options={{ headerShown: false }} />
-            <Stack.Screen name="screens/ChangePinScreen" options={{ headerShown: false }} />
-            <Stack.Screen name="screens/VerifyPinScreen" options={{ headerShown: false }} />
-            <Stack.Screen name="screens/SecuritySetupScreen" options={{ headerShown: false }} />
-            <Stack.Screen name="screens/AIAnalysisScreen" options={{ headerShown: false }} />
-            <Stack.Screen name="screens/LegalDocumentScreen" options={{ headerShown: false }} />
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="index" />
+            <Stack.Screen name="onboarding" />
+            <Stack.Screen name="AccountFormScreen" />
+            <Stack.Screen name="AccountDetailScreen" />
+            <Stack.Screen name="CategoriesScreen" />
+            <Stack.Screen name="CategoryFormScreen" />
+            <Stack.Screen name="TransactionFormScreen" />
+            <Stack.Screen name="TransactionDetailScreen" />
+            <Stack.Screen name="PinSetupScreen" />
+            <Stack.Screen name="ChangePinScreen" />
+            <Stack.Screen name="VerifyPinScreen" />
+            <Stack.Screen name="SecuritySetupScreen" />
+            <Stack.Screen name="AIAnalysisScreen" />
+            <Stack.Screen name="LegalDocumentScreen" />
           </Stack>
         </SafeAreaView>
         <SecurityLock />

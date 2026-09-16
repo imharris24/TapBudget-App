@@ -1,18 +1,19 @@
 /**
- * Reminder notifications — designed to fire when the app is closed.
+ * Reminder notifications — fires via native AlarmManager.setAlarmClock.
  *
- * Android dev/production build: native AlarmManager.setAlarmClock via tapbudget-reminder
- *   module. Shows notification from native code — no JS runtime required.
- * Android Expo Go / fallback: expo-notifications with DAILY/DATE triggers.
+ * Android dev/production build: native AlarmManager.setAlarmClock via
+ *   tapbudget-reminder module. Shows notification from native code — no JS
+ *   runtime required. Survives Doze mode and process death.
  *
- * Both paths require notification permission + exact-alarm permission on Android 12+.
+ * Android Expo Go / fallback: expo-notifications with DAILY triggers.
+ *
+ * Both paths require notification permission + exact-alarm permission on
+ * Android 12+.
  */
 import { Platform, AppState, Alert, NativeModules } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import * as IntentLauncher from 'expo-intent-launcher';
-import * as TaskManager from 'expo-task-manager';
-import * as BackgroundTask from 'expo-background-task';
 import Constants from 'expo-constants';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { getReminderSettings } from './database';
@@ -22,15 +23,13 @@ const REMINDER_ID = 'tapbudget-daily-reminder';
 const REMINDER_CONFIG_KEY = '@tapbudget/reminderConfig';
 const PENDING_SCHEDULE_KEY = '@tapbudget/reminderPendingSchedule';
 const PERMISSION_PROMPT_KEY = '@tapbudget/permissionPromptsShown';
-const REMINDER_SYNC_TASK = 'tapbudget-reminder-sync';
-const REMINDER_NOTIFICATION_TASK = 'tapbudget-reminder-notification';
 
 let NativeReminder = requireOptionalNativeModule('TapBudgetReminderService');
 if (!NativeReminder && Platform.OS === 'android' && NativeModules.TapBudgetReminderService) {
   NativeReminder = NativeModules.TapBudgetReminderService;
 }
 if (NativeReminder) {
-  console.log('[Reminders] Native module loaded successfully');
+  console.log('[Reminders] Native module loaded');
 } else {
   console.warn('[Reminders] Native module unavailable — using expo-notifications fallback');
 }
@@ -99,7 +98,6 @@ export async function requestPermissions() {
   }
 }
 
-/** Android 12+ requires exact-alarm permission for background delivery. */
 export function canScheduleExactAlarms() {
   if (Platform.OS !== 'android') return true;
   try {
@@ -128,14 +126,13 @@ export async function getBackgroundDeliveryStatus() {
     if (!NativeReminder) {
       return {
         ready: true,
-        reason:
-          'Native module not linked — using expo-notifications (requires app to be in background, not killed)',
+        reason: 'Using expo-notifications (best effort when app is in background)',
       };
     }
     if (exact === null) {
       return {
         ready: true,
-        reason: 'Using Expo notifications — grant exact alarms to Expo Go for background delivery',
+        reason: 'Grant exact alarms for reliable background delivery',
       };
     }
     return { ready: true, reason: 'Scheduled — works when app is closed' };
@@ -185,14 +182,6 @@ function confirmAndOpenSettings({ title, message, confirmLabel, open }) {
   });
 }
 
-/**
- * Asks for every permission the app needs as soon as it opens.
- *
- * Notification permission uses the system runtime dialog. Permissions that are
- * granted in system Settings ("Alarms & reminders", battery optimization) are
- * explained in-app and opened from Settings; these prompts appear only once per
- * install so they never nag the user on every launch.
- */
 export async function requestPermissionsOnLaunch() {
   await requestPermissions();
   if (Platform.OS !== 'android') return;
@@ -211,24 +200,12 @@ export async function requestPermissionsOnLaunch() {
       });
     }
 
-    await confirmAndOpenSettings({
-      title: 'Background Reminders',
-      message:
-        'To help reminders arrive even when your phone is saving battery, consider letting TapBudget run in the background on the next screen. You can change this anytime in your device settings.',
-      confirmLabel: 'Open Settings',
-      open: openBatteryOptimizationSettings,
-    });
-
     await AsyncStorage.setItem(PERMISSION_PROMPT_KEY, 'true');
   } catch (error) {
     console.error('[Reminders] Permission prompt failed:', error);
   }
 }
 
-/**
- * Returns false if exact-alarm permission is missing on Android 12+.
- * Opens system settings and saves a pending schedule for when the user returns.
- */
 export async function ensureBackgroundDeliveryReady(settings) {
   if (Platform.OS !== 'android') return true;
 
@@ -247,7 +224,7 @@ async function completePendingSchedule() {
   if (exact === false) return;
   await AsyncStorage.removeItem(PENDING_SCHEDULE_KEY);
   const settings = JSON.parse(raw);
-  await scheduleNextReminder(settings);
+  await doSchedule(settings);
 }
 
 export function nextOccurrence(day, hour, minute, after = new Date()) {
@@ -304,6 +281,7 @@ async function cancelAllScheduled() {
 
 async function scheduleViaNative(settings) {
   await cancelExpoReminder();
+  await ensureChannel();
   await NativeReminder.scheduleReminders(settings.hour, settings.minute, settings.days);
   console.log(
     `[Reminders] Native alarms set for ${settings.days.length} day(s) at ${String(
@@ -313,7 +291,7 @@ async function scheduleViaNative(settings) {
   return true;
 }
 
-async function scheduleViaExpo(settings, after = new Date()) {
+async function scheduleViaExpo(settings) {
   await cancelExpoReminder();
   const channelReady = await ensureChannel();
   if (!channelReady) return false;
@@ -336,7 +314,7 @@ async function scheduleViaExpo(settings, after = new Date()) {
     return true;
   }
 
-  const nextDate = computeNextReminderDate(settings.hour, settings.minute, settings.days, after);
+  const nextDate = computeNextReminderDate(settings.hour, settings.minute, settings.days);
   if (!nextDate) return false;
 
   await Notifications.scheduleNotificationAsync({
@@ -352,7 +330,7 @@ async function scheduleViaExpo(settings, after = new Date()) {
   return true;
 }
 
-export async function scheduleNextReminder(settings, after = new Date()) {
+async function doSchedule(settings) {
   if (!settings?.enabled || !settings.days?.length) {
     await cancelAllScheduled();
     return true;
@@ -364,11 +342,15 @@ export async function scheduleNextReminder(settings, after = new Date()) {
     return scheduleViaNative(settings);
   }
 
-  return scheduleViaExpo(settings, after);
+  return scheduleViaExpo(settings);
+}
+
+export async function scheduleNextReminder(settings) {
+  return doSchedule(settings);
 }
 
 export async function scheduleReminder(hour, minute, days) {
-  return scheduleNextReminder({ enabled: true, hour, minute, days });
+  return doSchedule({ enabled: true, hour, minute, days });
 }
 
 export async function cancelReminder() {
@@ -380,8 +362,6 @@ export async function applyReminderSettings(settings) {
 
   if (!settings?.enabled) {
     await cancelReminder();
-    await unregisterReminderBackgroundSync();
-    await stopLegacyKeepAlive();
     await AsyncStorage.removeItem(PENDING_SCHEDULE_KEY);
     return true;
   }
@@ -392,8 +372,7 @@ export async function applyReminderSettings(settings) {
   const backgroundReady = await ensureBackgroundDeliveryReady(settings);
   if (!backgroundReady) return false;
 
-  await registerReminderBackgroundSync();
-  return scheduleNextReminder(settings);
+  return doSchedule(settings);
 }
 
 export async function getNextReminderPreview(settings) {
@@ -421,50 +400,20 @@ export async function ensureRemindersScheduled(settings) {
   const granted = await requestPermissions();
   if (!granted) return false;
   if (Platform.OS === 'android' && canScheduleExactAlarms() === false) return false;
-  return scheduleNextReminder(settings);
+  return doSchedule(settings);
 }
 
-async function chainScheduleNext(after = new Date()) {
-  const settings = await readReminderConfig();
-  if (settings?.enabled && !useNativeAndroid) {
-    await scheduleNextReminder(settings, after);
-  }
-}
-
-TaskManager.defineTask(REMINDER_NOTIFICATION_TASK, async () => {
-  await chainScheduleNext(new Date());
-});
-
-TaskManager.defineTask(REMINDER_SYNC_TASK, async () => {
-  try {
-    const settings = await readReminderConfig();
-    if (settings?.enabled) {
-      await scheduleNextReminder(settings);
-    }
-    return BackgroundTask.BackgroundTaskResult.Success;
-  } catch (error) {
-    console.error('[Reminders] Background sync failed:', error);
-    return BackgroundTask.BackgroundTaskResult.Failed;
-  }
-});
-
-let listenersAttached = false;
+let appStateSubscription = null;
 
 export function initReminderSystem() {
-  if (listenersAttached) return;
-  listenersAttached = true;
+  if (appStateSubscription) return;
 
-  Notifications.addNotificationReceivedListener(async (notification) => {
-    if (notification.request.identifier !== REMINDER_ID) return;
-    await chainScheduleNext(new Date());
-  });
-
-  AppState.addEventListener('change', (state) => {
+  appStateSubscription = AppState.addEventListener('change', (state) => {
     if (state !== 'active') return;
     completePendingSchedule().catch(() => {});
     readReminderConfig().then((settings) => {
       if (settings?.enabled) {
-        scheduleNextReminder(settings).catch(() => {});
+        doSchedule(settings).catch(() => {});
       }
     });
   });
@@ -473,11 +422,10 @@ export function initReminderSystem() {
 export async function bootstrapReminders() {
   if (useNativeAndroid) {
     try {
-      if (NativeReminder?.startKeepAlive) await NativeReminder.startKeepAlive();
+      if (NativeReminder?.stopKeepAlive) await NativeReminder.stopKeepAlive();
     } catch (_) {}
-  } else {
-    await stopLegacyKeepAlive();
   }
+
   initReminderSystem();
 
   const settings = await getReminderSettings();
@@ -487,38 +435,10 @@ export async function bootstrapReminders() {
 
   if (settings.enabled) {
     await requestPermissions();
-    if (Platform.OS === 'android' && canScheduleExactAlarms() === false) return;
-    await registerReminderBackgroundSync();
-    await scheduleNextReminder(settings);
+    await doSchedule(settings);
   } else {
-    await unregisterReminderBackgroundSync();
+    await cancelAllScheduled();
   }
-}
-
-export async function registerReminderBackgroundSync() {
-  if (!useNativeAndroid) {
-    try {
-      await Notifications.registerTaskAsync(REMINDER_NOTIFICATION_TASK);
-      console.log('[Reminders] Registered notification background task');
-    } catch (error) {
-      console.error('[Reminders] Failed to register notification task:', error);
-    }
-  }
-  try {
-    await BackgroundTask.registerTaskAsync(REMINDER_SYNC_TASK, { minimumInterval: 15 });
-    console.log('[Reminders] Registered background sync task (15 min interval)');
-  } catch (error) {
-    console.error('[Reminders] Failed to register background sync:', error);
-  }
-}
-
-export async function unregisterReminderBackgroundSync() {
-  try {
-    await Notifications.unregisterTaskAsync(REMINDER_NOTIFICATION_TASK);
-  } catch (_) {}
-  try {
-    await BackgroundTask.unregisterTaskAsync(REMINDER_SYNC_TASK);
-  } catch (_) {}
 }
 
 export async function stopLegacyKeepAlive() {

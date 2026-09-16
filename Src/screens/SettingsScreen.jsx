@@ -1,7 +1,6 @@
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform, Alert, TextInput, Keyboard, Pressable, ActivityIndicator, useWindowDimensions, Linking } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -10,7 +9,7 @@ import Colors from '../constants/colors';
 import theme from '../constants/theme';
 import { rs } from '../constants/responsive';
 import { getCurrency, setCurrency, CURRENCIES, getReminderSettings, setReminderSettings } from '../utils/database';
-import { requestPermissions, applyReminderSettings, openBatteryOptimizationSettings, openExactAlarmSettings, getNextReminderPreview, getBackgroundDeliveryStatus, canScheduleExactAlarms } from '../utils/notifications';
+import { requestPermissions, applyReminderSettings, openExactAlarmSettings, getNextReminderPreview, getBackgroundDeliveryStatus, canScheduleExactAlarms } from '../utils/notifications';
 import PageHeader from '../components/PageHeader';
 import { useSecurity } from '../context/SecurityContext';
 import useReloadOnActive from '../utils/useReloadOnActive';
@@ -298,23 +297,6 @@ const SettingsScreen = () => {
         return;
       }
       refreshReminderPreview(true, reminderHour, reminderMinute, reminderDays);
-      if (Platform.OS === 'android') {
-        try {
-          const shown = await AsyncStorage.getItem('batteryGuidanceShown');
-          if (shown !== 'true') {
-            await AsyncStorage.setItem('batteryGuidanceShown', 'true');
-            Alert.alert(
-              'Background Reminders',
-              'Allow notifications and "Alarms & reminders" for TapBudget so reminders fire when the app is closed. On Samsung/Xiaomi/Oppo also disable battery optimization for this app.',
-              [
-                { text: 'Not Now', style: 'cancel' },
-                { text: 'Allow Exact Alarms', onPress: () => openExactAlarmSettings() },
-                { text: 'Battery Settings', onPress: () => openBatteryOptimizationSettings() },
-              ]
-            );
-          }
-        } catch (_) {}
-      }
     } else {
       const settings = { enabled: false, hour: reminderHour, minute: reminderMinute, days: reminderDays };
       setReminderEnabled(false);

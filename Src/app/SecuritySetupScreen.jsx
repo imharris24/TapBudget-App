@@ -1,10 +1,10 @@
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
 import theme from '../constants/theme';
 import { rs } from '../constants/responsive';
+import { Button } from '../components/ui';
 
 const BENEFITS = [
   { icon: 'finger-print-outline', text: 'Unlock with PIN or fingerprint / Face ID' },
@@ -16,7 +16,7 @@ const SecuritySetupScreen = () => {
   const router = useRouter();
 
   return (
-    <SafeAreaView style={styles.container} edges={['left', 'right']}>
+    <View style={styles.container}>
       <View style={styles.content}>
         <View style={styles.heroWrap}>
           <View style={styles.heroGlow} />
@@ -44,24 +44,20 @@ const SecuritySetupScreen = () => {
       </View>
 
       <View style={styles.footer}>
-        <TouchableOpacity
-          style={styles.primaryButton}
+        <Button
+          label="Set Up PIN"
+          variant="primary"
+          fullWidth
           onPress={() => router.push({ pathname: '/PinSetupScreen', params: { returnTo: 'onboarding' } })}
-          activeOpacity={0.85}
-        >
-          <Ionicons name="lock-closed" size={18} color="#FFFFFF" />
-          <Text style={styles.primaryButtonText}>Set Up PIN</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.skipButton}
+        />
+        <Button
+          label="Skip for now"
+          variant="ghost"
+          fullWidth
           onPress={() => router.replace('/')}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.skipText}>Skip for now</Text>
-        </TouchableOpacity>
+        />
       </View>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -159,30 +155,8 @@ const styles = StyleSheet.create({
   footer: {
     paddingHorizontal: theme.spacing.xxxl,
     paddingBottom: theme.spacing.xxl,
-  },
-  primaryButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    marginTop: theme.spacing.lg,
     gap: theme.spacing.sm,
-    backgroundColor: Colors.primary,
-    paddingVertical: theme.spacing.lg,
-    borderRadius: theme.radius.pill,
-    ...theme.shadow.primary,
-  },
-  primaryButtonText: {
-    fontSize: theme.typography.button.fontSize + 1,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  skipButton: {
-    alignItems: 'center',
-    paddingVertical: theme.spacing.lg,
-  },
-  skipText: {
-    fontSize: theme.typography.body.fontSize,
-    fontWeight: '600',
-    color: Colors.textSecondary,
   },
 });
 

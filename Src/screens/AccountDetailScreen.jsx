@@ -1,5 +1,5 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
-import { useState, useCallback, useRef } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
@@ -7,7 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '../constants/colors';
 import theme from '../constants/theme';
 import { rs } from '../constants/responsive';
-import PageHeader from '../components/PageHeader';
+import { ConfirmDialog, Screen, Card, ValueRow, List, IconButton, Button, LoadErrorState, EmptyState, LoadingState } from '../components/ui';
 import { getAccountById, deleteAccount as deleteAccountDB, getCurrency, CURRENCIES, getTransactions } from '../utils/database';
 import TransactionItem from '../components/TransactionItem';
 import useReloadOnActive from '../utils/useReloadOnActive';
@@ -35,6 +35,7 @@ const AccountDetailScreen = () => {
   const [activeTab, setActiveTab] = useState('info');
   const [copied, setCopied] = useState(false);
   const copyTimeout = useRef(null);
+  const [loadError, setLoadError] = useState(null);
   const accountId = params.id;
 
   useFocusEffect(
@@ -44,7 +45,12 @@ const AccountDetailScreen = () => {
   );
 
   const loadAccount = async () => {
-    if (accountId) {
+    if (!accountId) {
+      setLoadError('Account not found.');
+      return;
+    }
+    try {
+      setLoadError(null);
       const [acc, currency, txns] = await Promise.all([
         getAccountById(Number(accountId)),
         getCurrency(),
@@ -54,10 +60,17 @@ const AccountDetailScreen = () => {
       setCurrencySymbol(cur?.symbol || '');
       setAccount(acc);
       setTransactions(txns);
+    } catch (error) {
+      console.warn('AccountDetailScreen: failed to load', error);
+      setLoadError('Failed to load this account. Please try again.');
     }
   };
 
   useReloadOnActive(loadAccount);
+
+  useEffect(() => () => {
+    if (copyTimeout.current) clearTimeout(copyTimeout.current);
+  }, []);
 
   const handleTransactionPress = (transaction) => {
     router.push({ pathname: '/TransactionDetailScreen', params: { id: transaction.id } });
@@ -70,28 +83,22 @@ const AccountDetailScreen = () => {
     });
   };
 
-  const handleDelete = () => {
-    Alert.alert(
-      'Delete Account',
-      'Are you sure you want to delete this account? This action cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              if (account?.id) {
-                await deleteAccountDB(account.id);
-              }
-              router.back();
-            } catch (error) {
-              Alert.alert('Error', 'Failed to delete account.');
-            }
-          },
-        },
-      ]
-    );
+  const handleDelete = async () => {
+    const confirmed = await ConfirmDialog.confirmDestructive({
+      title: 'Delete Account',
+      message: 'Are you sure you want to delete this account? This action cannot be undone.',
+      confirmLabel: 'Delete',
+    });
+    if (!confirmed) return;
+
+    try {
+      if (account?.id) {
+        await deleteAccountDB(account.id);
+      }
+      router.back();
+    } catch (error) {
+      ConfirmDialog.alert('Error', 'Failed to delete account.');
+    }
   };
 
   const handleCopy = async () => {
@@ -104,14 +111,25 @@ const AccountDetailScreen = () => {
     }
   };
 
+  const headerProps = {
+    title: 'Account Details',
+    showBackArrow: true,
+    onBackPress: () => router.back(),
+  };
+
+  if (loadError) {
+    return (
+      <Screen {...headerProps}>
+        <LoadErrorState message={loadError} onRetry={loadAccount} />
+      </Screen>
+    );
+  }
+
   if (!account) {
     return (
-      <View style={styles.container}>
-        <PageHeader title="Account Details" showBackArrow={true} onBackPress={() => router.back()} />
-        <View style={styles.loadingContainer}>
-          <Text style={styles.loadingText}>Loading...</Text>
-        </View>
-      </View>
+      <Screen {...headerProps}>
+        <LoadingState />
+      </Screen>
     );
   }
 
@@ -120,7 +138,7 @@ const AccountDetailScreen = () => {
 
   const accountNumber = account.accountNumber || account.account_number;
   const infoFields = [
-    ...(accountNumber ? [{ label: 'Account Number', value: accountNumber, copyable: true }] : []),
+    ...(accountNumber ? [{ label: 'Account Number', value: String(accountNumber), copyable: true }] : []),
     ...(account.type ? [{ label: 'Account Type', value: account.type }] : []),
     ...(account.bank ? [{ label: 'Bank', value: account.bank }] : []),
     ...(Number(account.target_amount) > 0 ? [{ label: 'Target Amount', value: formatAmount(account.target_amount, currencySymbol) }] : []),
@@ -128,148 +146,134 @@ const AccountDetailScreen = () => {
   ];
 
   return (
-    <View style={styles.container}>
-      <PageHeader title="Account Details" showBackArrow={true} onBackPress={() => router.back()} />
-
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        {/* Balance Card */}
-        <LinearGradient
-          colors={[bgColor, darkenColor(bgColor, 40)]}
-          style={styles.balanceCard}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-        >
-          <View style={styles.balanceHeader}>
-            <View style={styles.balanceHeaderLeft}>
-              <View style={styles.iconCircle}>
-                <Ionicons name={account.icon || 'wallet-outline'} size={28} color="#FFFFFF" />
-              </View>
-            </View>
-            <View style={styles.balanceHeaderRight}>
-              <TouchableOpacity onPress={handleEdit} style={styles.headerIconBtn} activeOpacity={0.7}>
-                <Ionicons name="create-outline" size={22} color="rgba(255,255,255,0.9)" />
-              </TouchableOpacity>
-              <TouchableOpacity onPress={handleDelete} style={styles.headerIconBtn} activeOpacity={0.7}>
-                <Ionicons name="trash-outline" size={22} color="rgba(255,255,255,0.9)" />
-              </TouchableOpacity>
-            </View>
+    <Screen {...headerProps}>
+      {/* Balance Card */}
+      <LinearGradient
+        colors={[bgColor, darkenColor(bgColor, 40)]}
+        style={styles.balanceCard}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+      >
+        <View style={styles.balanceHeader}>
+          <View style={styles.iconCircle}>
+            <Ionicons name={account.icon || 'wallet-outline'} size={28} color="#FFFFFF" />
           </View>
-          <Text style={styles.accountNameWhite} numberOfLines={1} ellipsizeMode="tail">{account.name}</Text>
-          <Text style={[styles.balanceAmount, isNegative && styles.balanceNegative]}>
-            {formatAmount(account.balance, currencySymbol)}
-          </Text>
-        </LinearGradient>
-
-        {/* Tabs */}
-        <View style={styles.tabBar}>
-          <TouchableOpacity
-            style={[styles.tab, activeTab === 'info' && styles.tabActive]}
-            onPress={() => setActiveTab('info')}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="information-circle-outline" size={18} color={activeTab === 'info' ? Colors.primary : '#94A3B8'} />
-            <Text style={[styles.tabText, activeTab === 'info' && styles.tabTextActive]}>Account Info</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.tab, activeTab === 'transactions' && styles.tabActive]}
-            onPress={() => setActiveTab('transactions')}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="swap-horizontal-outline" size={18} color={activeTab === 'transactions' ? Colors.primary : '#94A3B8'} />
-            <Text style={[styles.tabText, activeTab === 'transactions' && styles.tabTextActive]}>Transactions</Text>
-          </TouchableOpacity>
+          <View style={styles.balanceHeaderRight}>
+            <IconButton
+              name="edit"
+              variant="plain"
+              color="rgba(255,255,255,0.9)"
+              onPress={handleEdit}
+              accessibilityLabel="Edit account"
+            />
+            <IconButton
+              name="trash"
+              variant="plain"
+              color="rgba(255,255,255,0.9)"
+              onPress={handleDelete}
+              accessibilityLabel="Delete account"
+            />
+          </View>
         </View>
+        <Text style={styles.accountNameWhite} numberOfLines={1} ellipsizeMode="tail">{account.name}</Text>
+        <Text style={[styles.balanceAmount, isNegative && styles.balanceNegative]}>
+          {formatAmount(account.balance, currencySymbol)}
+        </Text>
+      </LinearGradient>
 
-        {activeTab === 'info' ? (
-          /* Account Information */
-          <View style={styles.infoSection}>
-            <View style={styles.infoCard}>
-              {infoFields.map((field, index) => (
-                <View key={index} style={[styles.infoField, index < infoFields.length - 1 && styles.infoFieldBorder]}>
-                  <Text style={styles.infoLabel}>{field.label}</Text>
-                  <View style={styles.infoValueRow}>
-                    <Text
-                      style={[styles.infoValue, field.valueColor ? { color: field.valueColor } : null]}
-                      numberOfLines={2}
-                      ellipsizeMode="tail"
-                    >
-                      {field.value}
-                    </Text>
-                    {field.copyable && (
-                      <TouchableOpacity onPress={handleCopy} style={styles.copyBtn} activeOpacity={0.7}>
-                        <Ionicons
-                          name={copied ? 'checkmark-circle' : 'copy-outline'}
-                          size={20}
-                          color={copied ? '#22C55E' : '#94A3B8'}
-                        />
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                </View>
-              ))}
-            </View>
-          </View>
-        ) : (
-          /* Recent Transactions */
-          <View style={styles.transactionsSection}>
-            <View style={styles.transactionsHeader}>
-              <Ionicons name="time-outline" size={18} color="#64748B" />
-              <Text style={styles.transactionsHeaderText}>Recent Transactions</Text>
-            </View>
-            {transactions.length === 0 ? (
-              <View style={styles.emptyTx}>
-                <Ionicons name="receipt-outline" size={40} color="#CBD5E1" />
-                <Text style={styles.emptyTxText}>No transactions for this account</Text>
-              </View>
-            ) : (
-              <>
-                {transactions.map((transaction) => (
-                  <TransactionItem
-                    key={transaction.id}
-                    transaction={transaction}
-                    currencySymbol={currencySymbol}
-                    showAccount={false}
-                    onPress={() => handleTransactionPress(transaction)}
+      {/* Tabs */}
+      <View style={styles.tabBar}>
+        <TouchableOpacity
+          style={[styles.tab, activeTab === 'info' && styles.tabActive]}
+          onPress={() => setActiveTab('info')}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="information-circle-outline" size={18} color={activeTab === 'info' ? Colors.primary : '#94A3B8'} />
+          <Text style={[styles.tabText, activeTab === 'info' && styles.tabTextActive]}>Account Info</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.tab, activeTab === 'transactions' && styles.tabActive]}
+          onPress={() => setActiveTab('transactions')}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="swap-horizontal-outline" size={18} color={activeTab === 'transactions' ? Colors.primary : '#94A3B8'} />
+          <Text style={[styles.tabText, activeTab === 'transactions' && styles.tabTextActive]}>Transactions</Text>
+        </TouchableOpacity>
+      </View>
+
+      {activeTab === 'info' ? (
+        /* Account Information — native value rows */
+        <Card padded={false} style={styles.infoCard}>
+          {infoFields.map((field) => (
+            <ValueRow
+              key={field.label}
+              label={field.label}
+              value={field.value}
+              valueColor={field.valueColor}
+              trailing={
+                field.copyable ? (
+                  <IconButton
+                    name={copied ? 'check' : 'copy'}
+                    variant="plain"
+                    color={copied ? '#22C55E' : '#94A3B8'}
+                    onPress={handleCopy}
+                    accessibilityLabel={copied ? 'Copied' : 'Copy account number'}
+                    style={styles.copyBtn}
                   />
-                ))}
-                <TouchableOpacity style={styles.viewAllBtn} onPress={() => router.navigate('/')} activeOpacity={0.7}>
-                  <Text style={styles.viewAllText}>View All Transactions</Text>
-                  <Ionicons name="arrow-forward" size={16} color={Colors.primary} />
-                </TouchableOpacity>
-              </>
-            )}
+                ) : undefined
+              }
+            />
+          ))}
+        </Card>
+      ) : (
+        /* Recent Transactions */
+        <View style={styles.transactionsSection}>
+          <View style={styles.transactionsHeader}>
+            <Ionicons name="time-outline" size={18} color="#64748B" />
+            <Text style={styles.transactionsHeaderText}>Recent Transactions</Text>
           </View>
-        )}
-      </ScrollView>
-    </View>
+          {transactions.length === 0 ? (
+            <EmptyState
+              icon="receipt-outline"
+              title="No transactions yet"
+              message="Transactions for this account will appear here."
+              style={styles.emptyTx}
+            />
+          ) : (
+            <>
+              <View style={styles.txListWrap}>
+                <List>
+                  {transactions.map((transaction) => (
+                    <TransactionItem
+                      key={transaction.id}
+                      transaction={transaction}
+                      currencySymbol={currencySymbol}
+                      showAccount={false}
+                      onPress={() => handleTransactionPress(transaction)}
+                    />
+                  ))}
+                </List>
+              </View>
+              <Button
+                label="View All Transactions"
+                variant="ghost"
+                onPress={() => router.navigate('/')}
+                style={styles.viewAllBtn}
+              />
+            </>
+          )}
+        </View>
+      )}
+    </Screen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingBottom: theme.spacing.xxxl,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    fontSize: theme.typography.body.fontSize,
-    color: '#64748B',
-  },
 
   // Balance Card
   balanceCard: {
-    marginHorizontal: theme.spacing.lg,
     marginTop: theme.spacing.sm,
+    marginBottom: theme.spacing.xl,
     padding: theme.spacing.xl,
     borderRadius: theme.radius.xl,
     ...theme.shadow.primary,
@@ -280,22 +284,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: theme.spacing.lg,
   },
-  balanceHeaderLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
   balanceHeaderRight: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.sm,
-  },
-  headerIconBtn: {
-    width: rs(36),
-    height: rs(36),
-    borderRadius: rs(18),
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   iconCircle: {
     width: rs(48),
@@ -323,8 +315,6 @@ const styles = StyleSheet.create({
   // Tabs
   tabBar: {
     flexDirection: 'row',
-    marginHorizontal: theme.spacing.lg,
-    marginTop: theme.spacing.xl,
     marginBottom: theme.spacing.xs,
     backgroundColor: Colors.surface,
     borderRadius: theme.radius.lg,
@@ -351,57 +341,22 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
   },
   tabTextActive: {
-    color: Colors.primary,
+    color: Colors.primaryDark,
   },
 
   // Account Info
-  infoSection: {
-    paddingHorizontal: theme.spacing.lg,
-    marginTop: theme.spacing.lg,
-  },
   infoCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: theme.radius.lg,
-    overflow: 'hidden',
+    marginTop: theme.spacing.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(15,23,42,0.06)',
     ...theme.shadow.sm,
   },
-  infoField: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md + 2,
-  },
-  infoFieldBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-  },
-  infoLabel: {
-    fontSize: theme.typography.label.fontSize,
-    fontWeight: '600',
-    color: '#94A3B8',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    marginBottom: theme.spacing.xs,
-  },
-  infoValueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  infoValue: {
-    fontSize: theme.typography.bodyMedium.fontSize,
-    color: Colors.textPrimary,
-    fontWeight: '600',
-    flexShrink: 1,
-  },
   copyBtn: {
-    padding: theme.spacing.xs,
-    marginLeft: theme.spacing.sm,
+    marginLeft: theme.spacing.xs,
   },
 
   // Transactions
   transactionsSection: {
-    paddingHorizontal: theme.spacing.lg,
     marginTop: theme.spacing.xl,
   },
   transactionsHeader: {
@@ -409,33 +364,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: theme.spacing.sm,
     marginBottom: theme.spacing.md,
+    paddingHorizontal: theme.spacing.xs,
   },
   transactionsHeaderText: {
     fontSize: theme.typography.bodyMedium.fontSize,
     fontWeight: '700',
     color: Colors.textPrimary,
   },
+  txListWrap: {
+    borderRadius: theme.radius.lg,
+    overflow: 'hidden',
+    backgroundColor: Colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(15,23,42,0.06)',
+  },
   emptyTx: {
     alignItems: 'center',
     paddingVertical: theme.spacing.xxxl,
     gap: theme.spacing.sm,
   },
-  emptyTxText: {
-    fontSize: theme.typography.caption.fontSize + 1,
-    color: '#94A3B8',
-  },
   viewAllBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: theme.spacing.xs + 2,
-    paddingVertical: theme.spacing.md,
     marginTop: theme.spacing.xs,
-  },
-  viewAllText: {
-    fontSize: theme.typography.caption.fontSize + 1,
-    fontWeight: '600',
-    color: Colors.primary,
   },
 });
 

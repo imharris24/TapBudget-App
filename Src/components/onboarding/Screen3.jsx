@@ -1,18 +1,17 @@
 import React from 'react';
-import { View, Text, StyleSheet, Dimensions, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, useWindowDimensions, Image } from 'react-native';
 import Colors from '../../constants/colors';
 import theme from '../../constants/theme';
 import { rs } from '../../constants/responsive';
 import onboarding3Image from '../../assets/img/onboarding-3.png';
 
-const { width, height } = Dimensions.get('window');
-
-const OnboardingScreen3 = ({ onGetStarted }) => {
+const OnboardingScreen3 = () => {
+  const { height } = useWindowDimensions();
   return (
     <View style={styles.container}>
       <View style={styles.content}>
         {/* Illustration Area */}
-        <View style={styles.illustrationContainer}>
+        <View style={[styles.illustrationContainer, { height: height * 0.45 }]}>
           <Image 
             source={onboarding3Image}
             style={styles.image}
@@ -44,7 +43,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.xxxl,
   },
   illustrationContainer: {
-    height: height * 0.45,
     justifyContent: 'center',
     alignItems: 'center',
   },

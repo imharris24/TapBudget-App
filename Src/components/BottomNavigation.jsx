@@ -1,47 +1,42 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback } from 'react';
 import { View, TouchableOpacity, Text, StyleSheet, Platform, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
 import theme from '../constants/theme';
 import { rs } from '../constants/responsive';
 
+const TABS = [
+  { id: 'transactions', label: 'Transactions', icon: 'list-outline', iconActive: 'list' },
+  { id: 'accounts',     label: 'Accounts',     icon: 'wallet-outline', iconActive: 'wallet' },
+  { id: 'budget',       label: 'Budget',       icon: 'pie-chart-outline', iconActive: 'pie-chart' },
+  { id: 'stats',        label: 'Stats',        icon: 'bar-chart-outline', iconActive: 'bar-chart' },
+  { id: 'settings',     label: 'Settings',     icon: 'settings-outline', iconActive: 'settings' },
+];
+
+const createTabValues = (activeTab) =>
+  TABS.reduce((acc, tab) => {
+    const isActive = activeTab === tab.id;
+    acc[tab.id] = {
+      scale: new Animated.Value(1),
+      opacity: new Animated.Value(1),
+      pillHeight: new Animated.Value(isActive ? 3 : 0),
+      iconBgScale: new Animated.Value(isActive ? 1 : 0),
+    };
+    return acc;
+  }, {});
+
 const BottomNavigation = ({ activeTab, onTabPress }) => {
   const [pressedTab, setPressedTab] = useState(null);
-  const animatedValues = useRef({}).current;
-  
-  const tabs = [
-    { id: 'transactions', label: 'Transactions', icon: 'list-outline', iconActive: 'list' },
-    { id: 'accounts',     label: 'Accounts',     icon: 'wallet-outline', iconActive: 'wallet' },
-    { id: 'budget',       label: 'Budget',       icon: 'pie-chart-outline', iconActive: 'pie-chart' },
-    { id: 'stats',        label: 'Stats',        icon: 'bar-chart-outline', iconActive: 'bar-chart' },
-    { id: 'settings',     label: 'Settings',     icon: 'settings-outline', iconActive: 'settings' },
-  ];
-  
-  // Initialize animated values for each tab immediately
-  tabs.forEach(tab => {
-    if (!animatedValues[tab.id]) {
-      animatedValues[tab.id] = {
-        scale: new Animated.Value(1),
-        opacity: new Animated.Value(1),
-        pillHeight: new Animated.Value(activeTab === tab.id ? 3 : 0),
-        iconBgScale: new Animated.Value(activeTab === tab.id ? 1 : 0),
-      };
-    }
-  });
+  // Created once during the initial render (lazy initializer — no per-render
+  // side effects, Strict-Mode safe). All five tabs are static, so nothing
+  // needs to be allocated later.
+  const [animatedValues] = useState(() => createTabValues(activeTab));
+
+  const tabs = TABS;
 
   const handleTabPress = useCallback((tabId) => {
     setPressedTab(tabId);
-    
-    // Ensure animated values exist
-    if (!animatedValues[tabId]) {
-      animatedValues[tabId] = {
-        scale: new Animated.Value(1),
-        opacity: new Animated.Value(1),
-        pillHeight: new Animated.Value(activeTab === tabId ? 3 : 0),
-        iconBgScale: new Animated.Value(activeTab === tabId ? 1 : 0),
-      };
-    }
-    
+
     // Press animation
     Animated.parallel([
       Animated.timing(animatedValues[tabId].scale, {
@@ -71,56 +66,41 @@ const BottomNavigation = ({ activeTab, onTabPress }) => {
         }),
       ]).start();
     });
-    
+
     setTimeout(() => setPressedTab(null), 150);
     onTabPress(tabId);
-  }, [onTabPress, animatedValues, activeTab]);
+  }, [onTabPress, animatedValues]);
   
   // Animate active state changes
   React.useEffect(() => {
     tabs.forEach(tab => {
       const isActive = activeTab === tab.id;
-      
-      // Ensure animated values exist
-      if (!animatedValues[tab.id]) {
-        animatedValues[tab.id] = {
-          scale: new Animated.Value(1),
-          opacity: new Animated.Value(1),
-          pillHeight: new Animated.Value(isActive ? 3 : 0),
-          iconBgScale: new Animated.Value(isActive ? 1 : 0),
-        };
-      }
-      
+      const values = animatedValues[tab.id];
+
       // Animate pill height
-      Animated.spring(animatedValues[tab.id].pillHeight, {
+      Animated.spring(values.pillHeight, {
         toValue: isActive ? 3 : 0,
         tension: 200,
         friction: 7,
         useNativeDriver: false,
       }).start();
-      
+
       // Animate icon background
-      Animated.spring(animatedValues[tab.id].iconBgScale, {
+      Animated.spring(values.iconBgScale, {
         toValue: isActive ? 1 : 0,
         tension: 150,
         friction: 8,
         useNativeDriver: true,
       }).start();
     });
-  }, [activeTab, animatedValues]);
+  }, [activeTab, animatedValues, tabs]);
 
 
   const renderTab = useCallback((tab) => {
     const isActive  = activeTab === tab.id;
     const isPressed = pressedTab === tab.id;
-    
-    // Get animated values with fallbacks
-    const animValues = animatedValues[tab.id] || {
-      scale: new Animated.Value(1),
-      opacity: new Animated.Value(1),
-      pillHeight: new Animated.Value(isActive ? 3 : 0),
-      iconBgScale: new Animated.Value(isActive ? 1 : 0),
-    };
+
+    const animValues = animatedValues[tab.id];
 
     return (
       <TouchableOpacity
@@ -170,7 +150,7 @@ const BottomNavigation = ({ activeTab, onTabPress }) => {
         </Text>
       </TouchableOpacity>
     );
-  }, [activeTab, pressedTab, handleTabPress]);
+  }, [activeTab, pressedTab, handleTabPress, animatedValues]);
 
   return (
     <View style={styles.safeArea}>
@@ -219,10 +199,6 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing.sm,
     gap: theme.spacing.xs - 1,
   },
-  navItemPressed: {
-    opacity: 0.6,
-    transform: [{ scale: 0.93 }],
-  },
 
   activePill: {
     position: 'absolute',
@@ -268,7 +244,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
   },
   labelActive: {
-    color: Colors.primary,
+    color: Colors.primaryDark,
     fontWeight: '700',
   },
   labelInactive: {

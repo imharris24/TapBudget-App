@@ -4,11 +4,18 @@ import Colors from '../constants/colors';
 import theme from '../constants/theme';
 import { rs } from '../constants/responsive';
 
-const PageHeader = ({ title, showBackArrow = false, onBackPress, rightIcon, onRightPress, compact = false }) => {
+const PageHeader = ({ title, showBackArrow = false, onBackPress, rightIcon, onRightPress, rightAccessibilityLabel = 'More options', compact = false }) => {
   return (
     <View style={styles.header}>
       {showBackArrow && (
-        <TouchableOpacity style={styles.backButton} onPress={onBackPress} activeOpacity={0.7} hitSlop={8}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={onBackPress}
+          activeOpacity={0.7}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+        >
           <View style={styles.backButtonInner}>
             <Ionicons name="arrow-back" size={22} color={Colors.textPrimary} />
           </View>
@@ -16,7 +23,14 @@ const PageHeader = ({ title, showBackArrow = false, onBackPress, rightIcon, onRi
       )}
       <Text style={[styles.headerTitle, compact && styles.headerTitleCompact, (showBackArrow || rightIcon) && styles.headerTitleFlex]} numberOfLines={1} ellipsizeMode="tail">{title}</Text>
       {rightIcon && (
-        <TouchableOpacity style={styles.rightButton} onPress={onRightPress} activeOpacity={0.7} hitSlop={8}>
+        <TouchableOpacity
+          style={styles.rightButton}
+          onPress={onRightPress}
+          activeOpacity={0.7}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={rightAccessibilityLabel}
+        >
           <View style={styles.rightButtonInner}>
             <Ionicons name={rightIcon} size={22} color={Colors.textPrimary} />
           </View>

@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, SectionList, TouchableOpacity, TextInput, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import { useState, useCallback, useMemo } from 'react';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '../constants/colors';
 import theme from '../constants/theme';
 import { rs } from '../constants/responsive';
-import PageHeader from '../components/PageHeader';
+import { ConfirmDialog, Screen, List, LoadErrorState, EmptyState } from '../components/ui';
 import TransactionItem from '../components/TransactionItem';
 import { getTransactions, getMonthSummary, getCurrency, CURRENCIES, getAccounts } from '../utils/database';
 import { getCurrentMonthKey, getMonthLabel, formatDateLabel, shiftMonth } from '../utils/dateUtils';
@@ -40,6 +40,7 @@ const TransactionsScreen = () => {
   const [filterType, setFilterType] = useState('all');
   const [searchVisible, setSearchVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [loadError, setLoadError] = useState(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -48,17 +49,23 @@ const TransactionsScreen = () => {
   );
 
   const loadData = async () => {
-    const [txns, summary, currency, accs] = await Promise.all([
-      getTransactions({ monthKey }),
-      getMonthSummary(monthKey),
-      getCurrency(),
-      getAccounts(),
-    ]);
-    const cur = CURRENCIES.find(c => c.code === currency);
-    setCurrencySymbol(cur?.symbol || '');
-    setTransactions(txns);
-    setMonthSummary(summary);
-    setAccounts(accs);
+    try {
+      setLoadError(null);
+      const [txns, summary, currency, accs] = await Promise.all([
+        getTransactions({ monthKey }),
+        getMonthSummary(monthKey),
+        getCurrency(),
+        getAccounts(),
+      ]);
+      const cur = CURRENCIES.find(c => c.code === currency);
+      setCurrencySymbol(cur?.symbol || '');
+      setTransactions(txns);
+      setMonthSummary(summary);
+      setAccounts(accs);
+    } catch (error) {
+      console.warn('TransactionsScreen: failed to load', error);
+      setLoadError('Failed to load your transactions. Please try again.');
+    }
   };
 
   useReloadOnActive(loadData);
@@ -99,16 +106,14 @@ const TransactionsScreen = () => {
       });
   }, [filtered]);
 
-  const handleQuickAdd = (type) => {
+  const handleQuickAdd = async (type) => {
     if (accounts.length === 0) {
-      Alert.alert(
-        'No Accounts Yet',
-        'Create an account first so you can add transactions.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Create Account', onPress: () => router.push('/AccountFormScreen') },
-        ]
-      );
+      const createAccount = await ConfirmDialog.confirm({
+        title: 'No Accounts Yet',
+        message: 'Create an account first so you can add transactions.',
+        confirmLabel: 'Create Account',
+      });
+      if (createAccount) router.push('/AccountFormScreen');
       return;
     }
     router.push({ pathname: '/TransactionFormScreen', params: { type } });
@@ -121,19 +126,23 @@ const TransactionsScreen = () => {
   const isNextMonth = shiftMonth(monthKey, 1) > getCurrentMonthKey();
   const isCurrentMonth = monthKey === getCurrentMonthKey();
 
-  const renderSectionHeader = ({ section }) => (
-    <View style={styles.sectionHeader}>
-      <Text style={styles.sectionTitle}>{section.title}</Text>
-      {section.net !== 0 && (
-        <Text style={[styles.sectionNet, section.net < 0 ? styles.sectionNetNegative : styles.sectionNetPositive]}>
-          {formatAmount(section.net, currencySymbol)}
-        </Text>
-      )}
-    </View>
-  );
+  const headerProps = {
+    title: 'Transactions',
+    rightIcon: searchVisible ? 'close' : 'search',
+    rightAccessibilityLabel: searchVisible ? 'Close search' : 'Search',
+    onRightPress: () => { setSearchVisible(v => !v); setSearchQuery(''); },
+  };
 
-  const renderHeader = () => (
-    <View>
+  if (loadError) {
+    return (
+      <Screen {...headerProps}>
+        <LoadErrorState message={loadError} onRetry={loadData} />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen {...headerProps} scroll={false}>
       {/* Monthly Summary */}
       <LinearGradient
         colors={['#14B8A6', '#0D9488']}
@@ -146,6 +155,9 @@ const TransactionsScreen = () => {
             <TouchableOpacity
               onPress={() => setMonthKey(shiftMonth(monthKey, -1))}
               activeOpacity={0.7}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Previous month"
               style={styles.monthArrow}
             >
               <Ionicons name="chevron-back" size={20} color="#FFFFFF" />
@@ -155,6 +167,9 @@ const TransactionsScreen = () => {
               onPress={() => setMonthKey(shiftMonth(monthKey, 1))}
               disabled={isNextMonth}
               activeOpacity={0.7}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Next month"
               style={styles.monthArrow}
             >
               <Ionicons name="chevron-forward" size={20} color={isNextMonth ? 'rgba(255,255,255,0.4)' : '#FFFFFF'} />
@@ -214,7 +229,13 @@ const TransactionsScreen = () => {
               returnKeyType="search"
             />
             {searchQuery.length > 0 && (
-              <TouchableOpacity onPress={() => setSearchQuery('')} activeOpacity={0.7}>
+              <TouchableOpacity
+                onPress={() => setSearchQuery('')}
+                activeOpacity={0.7}
+                hitSlop={13}
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+              >
                 <Ionicons name="close-circle" size={18} color="#94A3B8" />
               </TouchableOpacity>
             )}
@@ -238,72 +259,64 @@ const TransactionsScreen = () => {
           );
         })}
       </View>
-    </View>
-  );
 
-  const renderEmpty = () => {
-    const hasAny = transactions.length > 0;
-    return (
-      <View style={styles.emptyState}>
-        <View style={styles.emptyIcon}>
-          <Ionicons name={hasAny ? 'search-outline' : 'receipt-outline'} size={40} color="#CBD5E1" />
+      {sections.length === 0 ? (
+        (() => {
+          const hasAny = transactions.length > 0;
+          return (
+            <EmptyState
+              icon={hasAny ? 'search-outline' : 'receipt-outline'}
+              title={hasAny ? 'No matching transactions' : 'No Transactions Yet'}
+              message={
+                hasAny
+                  ? 'Try a different search or filter.'
+                  : isCurrentMonth
+                    ? 'Use Quick Add above to log your first debit, credit or transfer.'
+                    : 'No transactions were added in this month.'
+              }
+              actionLabel={hasAny ? undefined : 'Add Transaction'}
+              onAction={hasAny ? undefined : () => router.push({ pathname: '/TransactionFormScreen' })}
+            />
+          );
+        })()
+      ) : (
+        <View style={styles.listWrap}>
+          <List onRefresh={loadData}>
+            {sections.map(section => (
+              <View key={section.date}>
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionTitle}>{section.title}</Text>
+                  {section.net !== 0 && (
+                    <Text style={[styles.sectionNet, section.net < 0 ? styles.sectionNetNegative : styles.sectionNetPositive]}>
+                      {formatAmount(section.net, currencySymbol)}
+                    </Text>
+                  )}
+                </View>
+                {section.data.map(item => (
+                  <TransactionItem
+                    key={item.id}
+                    transaction={item}
+                    currencySymbol={currencySymbol}
+                    onPress={() => handleTransactionPress(item)}
+                  />
+                ))}
+              </View>
+            ))}
+          </List>
         </View>
-        <Text style={styles.emptyTitle}>
-          {hasAny ? 'No matching transactions' : 'No Transactions Yet'}
-        </Text>
-        <Text style={styles.emptySubtitle}>
-          {hasAny
-            ? 'Try a different search or filter.'
-            : isCurrentMonth
-              ? 'Use Quick Add above to log your first debit, credit or transfer.'
-              : 'No transactions were added in this month.'}
-        </Text>
-      </View>
-    );
-  };
-
-  return (
-    <View style={styles.container}>
-      <PageHeader
-        title="Transactions"
-        rightIcon={searchVisible ? 'close' : 'search'}
-        onRightPress={() => { setSearchVisible(v => !v); setSearchQuery(''); }}
-      />
-
-      <SectionList
-        style={styles.list}
-        contentContainerStyle={styles.listContent}
-        sections={sections}
-        keyExtractor={(item) => String(item.id)}
-        renderItem={({ item }) => (
-          <TransactionItem
-            transaction={item}
-            currencySymbol={currencySymbol}
-            onPress={() => handleTransactionPress(item)}
-          />
-        )}
-        renderSectionHeader={renderSectionHeader}
-        ListHeaderComponent={renderHeader}
-        ListEmptyComponent={renderEmpty}
-        stickySectionHeadersEnabled={false}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      />
-    </View>
+      )}
+    </Screen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  listWrap: {
     flex: 1,
-    backgroundColor: Colors.background,
-  },
-  list: {
-    flex: 1,
-  },
-  listContent: {
-    paddingHorizontal: theme.spacing.xxl,
-    paddingBottom: theme.spacing.xxl,
+    minHeight: 0,
+    borderRadius: theme.radius.lg,
+    overflow: 'hidden',
+    backgroundColor: Colors.surface,
+    marginTop: theme.spacing.xs,
   },
 
   // Summary
@@ -471,8 +484,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
     marginTop: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.xs,
   },
   sectionTitle: {
     fontSize: theme.typography.bodyMedium.fontSize,
@@ -492,35 +506,6 @@ const styles = StyleSheet.create({
   },
 
   // Empty
-  emptyState: {
-    alignItems: 'center',
-    paddingVertical: 48,
-  },
-  emptyIcon: {
-    width: rs(80),
-    height: rs(80),
-    borderRadius: rs(40),
-    backgroundColor: Colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: theme.spacing.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(15,23,42,0.06)',
-    ...theme.shadow.sm,
-  },
-  emptyTitle: {
-    fontSize: theme.typography.heading.fontSize,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginBottom: theme.spacing.sm,
-  },
-  emptySubtitle: {
-    fontSize: theme.typography.body.fontSize - 1,
-    color: Colors.textSecondary,
-    textAlign: 'center',
-    paddingHorizontal: theme.spacing.xxl,
-    lineHeight: theme.spacing.xl,
-  },
 });
 
 export default TransactionsScreen;

@@ -23,6 +23,8 @@ const REMINDER_ID = 'tapbudget-daily-reminder';
 const REMINDER_CONFIG_KEY = '@tapbudget/reminderConfig';
 const PENDING_SCHEDULE_KEY = '@tapbudget/reminderPendingSchedule';
 const PERMISSION_PROMPT_KEY = '@tapbudget/permissionPromptsShown';
+const PERMISSION_DECLINED_KEY = '@tapbudget/permissionPromptsDeclined';
+const PROMPT_RETRY_DAYS = 7;
 
 let NativeReminder = requireOptionalNativeModule('TapBudgetReminderService');
 if (!NativeReminder && Platform.OS === 'android' && NativeModules.TapBudgetReminderService) {
@@ -190,17 +192,28 @@ export async function requestPermissionsOnLaunch() {
     const prompted = await AsyncStorage.getItem(PERMISSION_PROMPT_KEY);
     if (prompted === 'true') return;
 
-    if (canScheduleExactAlarms() === false) {
-      await confirmAndOpenSettings({
-        title: 'Allow Alarms & Reminders',
-        message:
-          'TapBudget can send a daily reminder so you never miss logging your spending. To deliver reminders on time when the app is closed, allow "Alarms & reminders" for TapBudget on the next screen.',
-        confirmLabel: 'Open Settings',
-        open: openExactAlarmSettings,
-      });
-    }
+    if (canScheduleExactAlarms() !== false) return;
 
-    await AsyncStorage.setItem(PERMISSION_PROMPT_KEY, 'true');
+    // A declined prompt must not lock the user out forever: retry after a
+    // cooldown instead of recording it as shown.
+    const declinedAt = Number(await AsyncStorage.getItem(PERMISSION_DECLINED_KEY)) || 0;
+    const retryAfter = declinedAt + PROMPT_RETRY_DAYS * 24 * 60 * 60 * 1000;
+    if (declinedAt && Date.now() < retryAfter) return;
+
+    const accepted = await confirmAndOpenSettings({
+      title: 'Allow Alarms & Reminders',
+      message:
+        'TapBudget can send a daily reminder so you never miss logging your spending. To deliver reminders on time when the app is closed, allow "Alarms & reminders" for TapBudget on the next screen.',
+      confirmLabel: 'Open Settings',
+      open: openExactAlarmSettings,
+    });
+
+    if (accepted) {
+      await AsyncStorage.setItem(PERMISSION_PROMPT_KEY, 'true');
+      await AsyncStorage.removeItem(PERMISSION_DECLINED_KEY);
+    } else {
+      await AsyncStorage.setItem(PERMISSION_DECLINED_KEY, String(Date.now()));
+    }
   } catch (error) {
     console.error('[Reminders] Permission prompt failed:', error);
   }

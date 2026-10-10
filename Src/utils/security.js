@@ -57,9 +57,7 @@ export const getSecurityState = async () => {
   };
 };
 
-const setSecurityState = async (state) => {
-  await writeJson(SECURITY_KEY, state);
-};
+const setSecurityState = async (state) => writeJson(SECURITY_KEY, state);
 
 export const isPinEnabled = async () => {
   const state = await getSecurityState();
@@ -90,18 +88,34 @@ export const changePin = async (newPin) => {
   await writeJson(PIN_KEY, { salt, hash, length: newPin.length });
 };
 
+const timingSafeEqual = (a, b) => {
+  const left = String(a);
+  const right = String(b);
+  if (left.length !== right.length) return false;
+  let diff = 0;
+  for (let i = 0; i < left.length; i += 1) {
+    diff |= left.charCodeAt(i) ^ right.charCodeAt(i);
+  }
+  return diff === 0;
+};
+
 export const verifyPin = async (pin) => {
   const stored = await readJson(PIN_KEY);
   if (!stored || !stored.salt || !stored.hash) return false;
   const candidate = await hashPin(pin, stored.salt);
-  return candidate === stored.hash;
+  return timingSafeEqual(candidate, stored.hash);
 };
 
 export const clearPin = async () => {
-  try {
-    await SecureStore.deleteItemAsync(PIN_KEY);
-  } catch (_) {}
-  await setSecurityState({ pinEnabled: false, biometricEnabled: false });
+  // Delete the stored hash first — the "PIN disabled" flag may only be
+  // written once the hash is really gone, otherwise a failed deletion would
+  // leave the app claiming the PIN is off while the hash still exists.
+  await SecureStore.deleteItemAsync(PIN_KEY);
+  const updated = await setSecurityState({ pinEnabled: false, biometricEnabled: false });
+  if (updated === false) {
+    throw new Error('clearPin: failed to update security state');
+  }
+  return true;
 };
 
 export const enableBiometric = async () => {

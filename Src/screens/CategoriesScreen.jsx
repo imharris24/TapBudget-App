@@ -1,11 +1,11 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useState, useCallback } from 'react';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
 import theme from '../constants/theme';
 import { rs } from '../constants/responsive';
-import PageHeader from '../components/PageHeader';
+import { Screen, List, ListItem, LoadErrorState, EmptyState } from '../components/ui';
 import { getCategories } from '../data/categoriesStore';
 import { getTransactions, getCurrency, CURRENCIES } from '../utils/database';
 import useReloadOnActive from '../utils/useReloadOnActive';
@@ -21,7 +21,7 @@ const getCurrentMonthKey = () => {
   return `${yyyy}-${mm}`;
 };
 
-const CategoryCard = ({ category, onPress, currencySymbol, spentPercent }) => {
+const CategoryRow = ({ category, onPress, currencySymbol, spentPercent }) => {
   const accentColor = category.accent_color || Colors.primary;
   const hasBudget = category.monthly_budget > 0;
   const totalSubBudget = category.subcategories
@@ -29,31 +29,18 @@ const CategoryCard = ({ category, onPress, currencySymbol, spentPercent }) => {
     : 0;
   const barWidth = Math.min(spentPercent || 0, 100);
 
-  return (
-    <TouchableOpacity
-      style={styles.categoryCard}
-      onPress={() => onPress(category)}
-      activeOpacity={0.7}
-      accessibilityRole="button"
-      accessibilityLabel={`${category.name} category`}
-    >
-      <View style={styles.categoryHeader}>
-        <View style={[styles.iconContainer, { backgroundColor: accentColor }]}>
-          <Ionicons name={category.icon || 'pricetag-outline'} size={22} color={Colors.surface} />
-        </View>
-        <View style={styles.categoryInfo}>
-          <Text style={styles.categoryName} numberOfLines={1} ellipsizeMode="tail">{category.name}</Text>
-          {hasBudget && (
-            <Text style={styles.budgetLabel} numberOfLines={1} ellipsizeMode="tail">
-              Budget: {formatAmount(category.monthly_budget, currencySymbol)}
-              {totalSubBudget > 0 && totalSubBudget !== category.monthly_budget && (
-                <Text style={styles.budgetSubNote}>{`  (${formatAmount(totalSubBudget, currencySymbol)} in subs)`}</Text>
-              )}
-            </Text>
+  const hasSupporting = hasBudget || (category.subcategories && category.subcategories.length > 0);
+
+  const supporting = hasSupporting ? (
+    <View>
+      {hasBudget && (
+        <Text style={styles.budgetLabel} numberOfLines={2} ellipsizeMode="tail">
+          Budget: {formatAmount(category.monthly_budget, currencySymbol)}
+          {totalSubBudget > 0 && totalSubBudget !== category.monthly_budget && (
+            <Text style={styles.budgetSubNote}>{`  (${formatAmount(totalSubBudget, currencySymbol)} in subs)`}</Text>
           )}
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={Colors.textDisabled} />
-      </View>
+        </Text>
+      )}
 
       {hasBudget && (
         <View style={styles.budgetBarOuter}>
@@ -77,7 +64,23 @@ const CategoryCard = ({ category, onPress, currencySymbol, spentPercent }) => {
           ))}
         </View>
       )}
-    </TouchableOpacity>
+    </View>
+  ) : undefined;
+
+  return (
+    <ListItem
+      onPress={() => onPress(category)}
+      colors={{ containerColor: 'transparent', contentColor: Colors.textPrimary, supportingContentColor: Colors.textSecondary }}
+      leading={
+        <View style={[styles.iconContainer, { backgroundColor: accentColor }]}>
+          <Ionicons name={category.icon || 'pricetag-outline'} size={22} color={Colors.surface} />
+        </View>
+      }
+      supportingText={supporting}
+      trailing={<Ionicons name="chevron-forward" size={18} color={Colors.textDisabled} />}
+    >
+      {category.name}
+    </ListItem>
   );
 };
 
@@ -89,6 +92,7 @@ const CategoriesScreen = () => {
   const [incomeCount, setIncomeCount] = useState(0);
   const [currencySymbol, setCurrencySymbol] = useState('');
   const [spentByCategory, setSpentByCategory] = useState({});
+  const [loadError, setLoadError] = useState(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -97,22 +101,28 @@ const CategoriesScreen = () => {
   );
 
   const loadData = async () => {
-    const all = await getCategories();
-    const currency = await getCurrency();
-    const found = CURRENCIES.find(c => c.code === currency);
-    setCurrencySymbol(found ? found.symbol : '');
-    setExpenseCount(all.filter(c => c.type === 'expense').length);
-    setIncomeCount(all.filter(c => c.type === 'income').length);
-    setCategories(all.filter(c => c.type === activeTab));
+    try {
+      setLoadError(null);
+      const all = await getCategories();
+      const currency = await getCurrency();
+      const found = CURRENCIES.find(c => c.code === currency);
+      setCurrencySymbol(found ? found.symbol : '');
+      setExpenseCount(all.filter(c => c.type === 'expense').length);
+      setIncomeCount(all.filter(c => c.type === 'income').length);
+      setCategories(all.filter(c => c.type === activeTab));
 
-    const monthKey = getCurrentMonthKey();
-    const transactions = await getTransactions({ monthKey });
-    const spent = {};
-    for (const t of transactions) {
-      if (t.type !== 'debit' || !t.category_id) continue;
-      spent[t.category_id] = (spent[t.category_id] || 0) + (t.amount || 0);
+      const monthKey = getCurrentMonthKey();
+      const transactions = await getTransactions({ monthKey });
+      const spent = {};
+      for (const t of transactions) {
+        if (t.type !== 'debit' || !t.category_id) continue;
+        spent[t.category_id] = (spent[t.category_id] || 0) + (t.amount || 0);
+      }
+      setSpentByCategory(spent);
+    } catch (error) {
+      console.warn('CategoriesScreen: failed to load', error);
+      setLoadError('Failed to load your categories. Please try again.');
     }
-    setSpentByCategory(spent);
   };
 
   useReloadOnActive(loadData);
@@ -133,10 +143,25 @@ const CategoriesScreen = () => {
     });
   };
 
-  return (
-    <View style={styles.container}>
-      <PageHeader title="Categories" showBackArrow={true} onBackPress={() => router.back()} rightIcon="add" onRightPress={handleCreate} />
+  const headerProps = {
+    title: 'Categories',
+    showBackArrow: true,
+    onBackPress: () => router.back(),
+    rightIcon: 'add',
+    rightAccessibilityLabel: 'Add category',
+    onRightPress: handleCreate,
+  };
 
+  if (loadError) {
+    return (
+      <Screen {...headerProps}>
+        <LoadErrorState message={loadError} onRetry={loadData} />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen {...headerProps} scroll={false}>
       <View style={styles.tabBar}>
         <TouchableOpacity
           style={[styles.tab, activeTab === 'expense' && styles.tabActiveExpense]}
@@ -184,52 +209,49 @@ const CategoriesScreen = () => {
         </TouchableOpacity>
       </View>
 
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
-        {currentCategories.length === 0 && (
-          <View style={styles.emptyState}>
-            <Ionicons name="pricetag-outline" size={48} color={Colors.textMuted} />
-            <Text style={styles.emptyTitle} numberOfLines={2} ellipsizeMode="tail">No {activeTab === 'income' ? 'Income' : 'Expense'} Categories</Text>
-            <Text style={styles.emptySubtitle} numberOfLines={2} ellipsizeMode="tail">Tap + to create your first category</Text>
-          </View>
-        )}
-
-        {currentCategories.map((category) => {
-          const budget = category.monthly_budget || 0;
-          const spent = spentByCategory[category.id] || 0;
-          const percent = budget > 0 ? Math.min((spent / budget) * 100, 100) : 0;
-          return (
-            <CategoryCard
-              key={category.id}
-              category={category}
-              onPress={handleCategoryPress}
-              currencySymbol={currencySymbol}
-              spentPercent={percent}
-            />
-          );
-        })}
-
-        <View style={styles.bottomSpacer} />
-      </ScrollView>
-    </View>
+      {currentCategories.length === 0 ? (
+        <EmptyState
+          icon="pricetag-outline"
+          title={`No ${activeTab === 'income' ? 'Income' : 'Expense'} Categories`}
+          message="Create your first category to start tracking budgets."
+          actionLabel="Add Category"
+          onAction={handleCreate}
+        />
+      ) : (
+        <View style={styles.listWrap}>
+          <List onRefresh={loadData}>
+            {currentCategories.map((category) => {
+              const budget = category.monthly_budget || 0;
+              const spent = spentByCategory[category.id] || 0;
+              const percent = budget > 0 ? Math.min((spent / budget) * 100, 100) : 0;
+              return (
+                <CategoryRow
+                  key={category.id}
+                  category={category}
+                  onPress={handleCategoryPress}
+                  currencySymbol={currencySymbol}
+                  spentPercent={percent}
+                />
+              );
+            })}
+          </List>
+        </View>
+      )}
+    </Screen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  listWrap: {
     flex: 1,
-    backgroundColor: Colors.background,
-  },
-  scrollView: {
-    flex: 1,
-    paddingHorizontal: theme.spacing.xl,
-  },
-  bottomSpacer: {
-    height: theme.spacing.xxl,
+    minHeight: 0,
+    borderRadius: theme.radius.lg,
+    overflow: 'hidden',
+    backgroundColor: Colors.surface,
   },
 
   tabBar: {
     flexDirection: 'row',
-    marginHorizontal: theme.spacing.xl,
     marginBottom: theme.spacing.xl,
     backgroundColor: Colors.surface,
     borderRadius: theme.radius.lg,
@@ -277,51 +299,14 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 
-  emptyState: {
-    alignItems: 'center',
-    paddingVertical: theme.spacing.xxxl + theme.spacing.lg,
-  },
-  emptyTitle: {
-    fontSize: theme.typography.heading.fontSize,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginTop: theme.spacing.lg,
-    marginBottom: theme.spacing.sm,
-  },
-  emptySubtitle: {
-    fontSize: theme.typography.caption.fontSize + 1,
-    color: Colors.textSecondary,
-  },
 
-  categoryCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.lg,
-    marginBottom: theme.spacing.sm + 2,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(15,23,42,0.06)',
-    ...theme.shadow.sm,
-  },
-  categoryHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
   iconContainer: {
     width: rs(40),
     height: rs(40),
     borderRadius: rs(20),
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: theme.spacing.md,
-  },
-  categoryInfo: {
-    flex: 1,
-    marginRight: theme.spacing.sm,
-  },
-  categoryName: {
-    fontSize: theme.typography.bodyMedium.fontSize,
-    fontWeight: '600',
-    color: Colors.textPrimary,
+    flexShrink: 0,
   },
   budgetLabel: {
     fontSize: theme.typography.label.fontSize,
@@ -334,7 +319,7 @@ const styles = StyleSheet.create({
   },
 
   budgetBarOuter: {
-    marginTop: theme.spacing.md,
+    marginTop: theme.spacing.sm,
   },
   budgetBarTrack: {
     height: rs(5),
@@ -355,7 +340,7 @@ const styles = StyleSheet.create({
   subcategoryList: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    marginTop: theme.spacing.md,
+    marginTop: theme.spacing.sm,
     gap: theme.spacing.sm,
   },
   subcategoryChip: {

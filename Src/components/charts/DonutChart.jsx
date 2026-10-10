@@ -14,6 +14,10 @@ const DonutChart = ({ data = [], size = 160, strokeWidth = 24, trackColor = Colo
 
   const animatedProgress = useRef(new Animated.Value(0)).current;
 
+  // Replay the entrance animation whenever segment values/colors change, not
+  // only when the number of segments changes (e.g. budget progress update).
+  const valueSignature = data.map((d) => `${d.color}:${Number(d.value) || 0}`).join('|');
+
   useEffect(() => {
     animatedProgress.setValue(0);
     Animated.timing(animatedProgress, {
@@ -21,10 +25,9 @@ const DonutChart = ({ data = [], size = 160, strokeWidth = 24, trackColor = Colo
       duration: 800,
       useNativeDriver: false,
     }).start();
-  }, [data.length]);
+  }, [valueSignature]);
 
   const gapCount = Math.max(0, data.length - 1);
-  const totalGapLength = (gapCount * GAP_SIZE) / radius * (180 / Math.PI);
   const availableCircumference = circumference - (gapCount * GAP_SIZE);
 
   let offset = 0;
@@ -52,7 +55,7 @@ const DonutChart = ({ data = [], size = 160, strokeWidth = 24, trackColor = Colo
                 r={radius}
                 stroke={d.color}
                 strokeWidth={strokeWidth}
-                strokeDasharray={`${dash} ${circumference - dash}`}
+                strokeDasharray={`${dash} ${Math.max(0, availableCircumference - dash)}`}
                 strokeDashoffset={-offset}
                 fill="none"
                 strokeLinecap="round"

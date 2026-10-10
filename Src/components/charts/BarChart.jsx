@@ -14,7 +14,20 @@ const BarChart = ({
   valueColor,
   barRadius = 5,
 }) => {
-  const animatedValues = useRef(data.map(() => new Animated.Value(0))).current;
+  const animatedValuesRef = useRef([]);
+  const fallbackAnimatedValue = useRef(new Animated.Value(1)).current;
+
+  // Reconcile the animated value pool with the current data length so indices
+  // never go missing (crash on .interpolate()) and stale values are released.
+  if (animatedValuesRef.current.length !== data.length) {
+    while (animatedValuesRef.current.length > data.length) {
+      animatedValuesRef.current.pop().stopAnimation();
+    }
+    while (animatedValuesRef.current.length < data.length) {
+      animatedValuesRef.current.push(new Animated.Value(0));
+    }
+  }
+  const animatedValues = animatedValuesRef.current;
 
   useEffect(() => {
     animatedValues.forEach((val, i) => {
@@ -62,7 +75,7 @@ const BarChart = ({
               <Animated.View
                 style={{
                   width: '100%',
-                  height: animatedValues[i].interpolate({
+                  height: (animatedValues[i] || fallbackAnimatedValue).interpolate({
                     inputRange: [0, 1],
                     outputRange: [0, fullHeight],
                   }),

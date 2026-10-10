@@ -1,12 +1,11 @@
 import { useState, useEffect } from 'react';
-import { StyleSheet, View, Text, ActivityIndicator } from "react-native";
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View, Text } from "react-native";
 import { useRouter } from 'expo-router';
 import { getOnboardingStatus } from '../utils/database';
 import Colors from '../constants/colors';
 import theme from '../constants/theme';
-import { rs } from '../constants/responsive';
 import BottomNavigation from '../components/BottomNavigation';
+import { Screen, LoadingState } from '../components/ui';
 import TransactionsScreen from '../screens/TransactionsScreen';
 import AccountsScreen from '../screens/AccountsScreen';
 import BudgetScreen from '../screens/BudgetScreen';
@@ -34,9 +33,9 @@ const Home = () => {
 
     if (!ready) {
         return (
-            <SafeAreaView style={styles.loadingContainer} edges={['left', 'right']}>
-                <ActivityIndicator size="large" color={Colors.primary} />
-            </SafeAreaView>
+            <Screen scroll={false}>
+                <LoadingState />
+            </Screen>
         );
     }
 
@@ -88,12 +87,6 @@ const styles = StyleSheet.create({
     },
     contentContainer: {
         flex: 1,
-    },
-    loadingContainer: {
-        flex: 1,
-        backgroundColor: Colors.background,
-        alignItems: 'center',
-        justifyContent: 'center',
     },
     container: {
         flex: 1,

@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, Animated, Platform } from 'react-native';
+import { View, Text, StyleSheet, Animated, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
 import theme from '../constants/theme';
 import { rs } from '../constants/responsive';
 import PinPad from './PinPad';
+import { ConfirmDialog } from './ui';
 import { useSecurity } from '../context/SecurityContext';
 import { verifyPin, authenticateBiometric, isBiometricEnabled, getBiometricLabel, clearPin } from '../utils/security';
 import { resetDatabase } from '../utils/database';
@@ -97,8 +98,11 @@ const SecurityLock = () => {
         Animated.timing(shakeRef, { toValue: 6, duration: 60, useNativeDriver: true }),
         Animated.timing(shakeRef, { toValue: -6, duration: 60, useNativeDriver: true }),
         Animated.timing(shakeRef, { toValue: 0, duration: 60, useNativeDriver: true }),
-      ]).start();
-      setVerifying(false);
+      ]).start(() => {
+        // Re-enable only once the shake actually stops (completed or
+        // interrupted) — never synchronously before the animation runs.
+        setVerifying(false);
+      });
     },
     [verifying, attempts, unlock]
   );
@@ -116,23 +120,24 @@ const SecurityLock = () => {
   }, [verifying, unlock]);
 
   const handleForgot = useCallback(() => {
-    Alert.alert(
-      'Forgot PIN?',
-      'For your security, the only way to recover access to TapBudget is to erase all data stored on this device. This action cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Erase All Data',
-          style: 'destructive',
-          onPress: async () => {
-            await clearPin();
-            await resetDatabase();
-            lockedRef.current = false;
-            onSecurityDisabled();
-          },
-        },
-      ]
-    );
+    (async () => {
+      const confirmed = await ConfirmDialog.confirmDestructive({
+        title: 'Forgot PIN?',
+        message: 'For your security, the only way to recover access to TapBudget is to erase all data stored on this device. This action cannot be undone.',
+        confirmLabel: 'Erase All Data',
+      });
+      if (!confirmed) return;
+      try {
+        await clearPin();
+      } catch (error) {
+        console.warn('SecurityLock: failed to clear PIN', error);
+        ConfirmDialog.alert('Error', 'Could not disable the PIN. Please try again.');
+        return;
+      }
+      await resetDatabase();
+      lockedRef.current = false;
+      onSecurityDisabled();
+    })();
   }, [onSecurityDisabled]);
 
   if (!isLocked) return null;

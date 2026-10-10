@@ -1,8 +1,8 @@
-import { useState, useRef, useCallback } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Dimensions, Animated, PanResponder } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useState, useRef, useCallback, useEffect } from 'react';
+import { View, StyleSheet, TouchableOpacity, useWindowDimensions, Animated, PanResponder } from 'react-native';
 import { useRouter } from 'expo-router';
 import { setOnboardingStatus } from '../utils/database';
+import { Button } from '../components/ui';
 import OnboardingScreen1 from '../components/onboarding/Screen1';
 import OnboardingScreen2 from '../components/onboarding/Screen2';
 import OnboardingScreen3 from '../components/onboarding/Screen3';
@@ -11,9 +11,6 @@ import AccountSetupScreen from '../components/onboarding/AccountSetupScreen';
 import CategoryReviewScreen from '../components/onboarding/CategoryReviewScreen';
 import Colors from '../constants/colors';
 import theme from '../constants/theme';
-import { rs } from '../constants/responsive';
-
-const { width } = Dimensions.get('window');
 
 const screens = [
   { component: OnboardingScreen1 },
@@ -27,8 +24,18 @@ const screens = [
 const Onboarding = () => {
   const [currentScreen, setCurrentScreen] = useState(0);
   const router = useRouter();
+  const { width } = useWindowDimensions();
   const slideAnim = useRef(new Animated.Value(0)).current;
   const dotAnim = useRef(new Animated.Value(0)).current;
+
+  // Keep the pager aligned when the window width changes (rotation,
+  // fold/unfold, split-screen) — but never interfere with slide animations.
+  const prevWidthRef = useRef(width);
+  useEffect(() => {
+    if (prevWidthRef.current === width) return;
+    prevWidthRef.current = width;
+    slideAnim.setValue(-currentScreen * width);
+  }, [width, currentScreen, slideAnim]);
 
   const animateToScreen = (screenIndex) => {
     Animated.parallel([
@@ -98,23 +105,27 @@ const Onboarding = () => {
   );
 
   return (
-    <SafeAreaView style={styles.container} edges={['left','right']}>
+    <View style={styles.container}>
       {/* Skip Button */}
-      <TouchableOpacity style={styles.skipButton} onPress={completeOnboarding}>
-        <Text style={styles.skipText}>Skip</Text>
-      </TouchableOpacity>
+      <Button
+        label="Skip"
+        variant="ghost"
+        size="sm"
+        onPress={completeOnboarding}
+        style={styles.skipButton}
+      />
 
       {/* Screens Container */}
       <View style={styles.screenContainer} {...panResponder.panHandlers}>
         <Animated.View 
           style={[
             styles.slidesContainer,
-            { transform: [{ translateX: slideAnim }] }
+            { width: width * screens.length, transform: [{ translateX: slideAnim }] }
           ]}
         >
           {screens.map((Screen, index) => (
-            <View key={index} style={styles.slide}>
-              <Screen.component onGetStarted={completeOnboarding} />
+            <View key={index} style={[styles.slide, { width }]}>
+              <Screen.component />
             </View>
           ))}
         </Animated.View>
@@ -140,6 +151,9 @@ const Onboarding = () => {
               key={index}
               onPress={() => handleDotPress(index)}
               activeOpacity={0.7}
+              hitSlop={13}
+              accessibilityRole="button"
+              accessibilityLabel={`Go to page ${index + 1}`}
             >
               <Animated.View
                 style={[
@@ -159,16 +173,12 @@ const Onboarding = () => {
       {/* Navigation Buttons */}
       <View style={styles.navigationContainer}>
         {currentScreen < screens.length - 1 ? (
-          <TouchableOpacity style={styles.nextButton} onPress={handleNext}>
-            <Text style={styles.nextText}>Next</Text>
-          </TouchableOpacity>
+          <Button label="Next" variant="primary" fullWidth onPress={handleNext} />
         ) : (
-          <TouchableOpacity style={styles.nextButton} onPress={completeOnboarding}>
-            <Text style={styles.nextText}>Get Started</Text>
-          </TouchableOpacity>
+          <Button label="Get Started" variant="primary" fullWidth onPress={completeOnboarding} />
         )}
       </View>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -183,14 +193,7 @@ const styles = StyleSheet.create({
     right: theme.spacing.xl,
     zIndex: 1,
     paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.sm,
-    borderRadius: theme.radius.xxl,
     backgroundColor: 'rgba(13,148,136,0.08)',
-  },
-  skipText: {
-    fontSize: theme.typography.body.fontSize,
-    color: Colors.primary,
-    fontWeight: '600',
   },
   screenContainer: {
     flex: 1,
@@ -198,11 +201,9 @@ const styles = StyleSheet.create({
   },
   slidesContainer: {
     flexDirection: 'row',
-    width: width * screens.length,
     height: '100%',
   },
   slide: {
-    width: width,
     flex: 1,
   },
   paginationContainer: {
@@ -220,19 +221,6 @@ const styles = StyleSheet.create({
   navigationContainer: {
     paddingHorizontal: theme.spacing.xxxl,
     paddingBottom: theme.spacing.xxl,
-  },
-  nextButton: {
-    backgroundColor: Colors.primary,
-    paddingVertical: theme.spacing.lg + theme.spacing.xs,
-    borderRadius: theme.radius.pill,
-    alignItems: 'center',
-    ...theme.shadow.primary,
-  },
-  nextText: {
-    fontSize: theme.typography.moneyLarge.fontSize,
-    fontWeight: '700',
-    color: '#FFFFFF',
-    letterSpacing: 0.2,
   },
 });
 

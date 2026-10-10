@@ -1,11 +1,8 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Linking } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, StyleSheet, Linking } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
 import theme from '../constants/theme';
-import { rs } from '../constants/responsive';
-import PageHeader from '../components/PageHeader';
+import { Screen, Button } from '../components/ui';
 
 const CONTACT_EMAIL = 'info@peachxtechnologies.com';
 
@@ -163,52 +160,33 @@ const LegalDocumentScreen = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['left','right']}>
-      <PageHeader
-        title={doc.title}
-        showBackArrow
-        onBackPress={() => router.back()}
-      />
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {doc.lastUpdated && (
-          <Text style={styles.lastUpdated}>Last updated: {doc.lastUpdated}</Text>
-        )}
-        {doc.sections.map((section, index) => (
-          <View key={index} style={styles.section}>
-            <Text style={styles.sectionHeading}>{section.heading}</Text>
-            <Text style={styles.sectionBody}>{section.body}</Text>
-            {section.contact && (
-              <TouchableOpacity style={styles.contactButton} onPress={handleContact} activeOpacity={0.7}>
-                <Ionicons name="mail-outline" size={20} color={Colors.primary} />
-                <Text style={styles.contactText}>{CONTACT_EMAIL}</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        ))}
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>© {new Date().getFullYear()} PeachX Technologies</Text>
+    <Screen title={doc.title} showBackArrow onBackPress={() => router.back()}>
+      {doc.lastUpdated && (
+        <Text style={styles.lastUpdated}>Last updated: {doc.lastUpdated}</Text>
+      )}
+      {doc.sections.map((section, index) => (
+        <View key={index} style={styles.section}>
+          <Text style={styles.sectionHeading}>{section.heading}</Text>
+          <Text style={styles.sectionBody}>{section.body}</Text>
+          {section.contact && (
+            <Button
+              label={CONTACT_EMAIL}
+              variant="secondary"
+              size="sm"
+              onPress={handleContact}
+              style={styles.contactButton}
+            />
+          )}
         </View>
-      </ScrollView>
-    </SafeAreaView>
+      ))}
+      <View style={styles.footer}>
+        <Text style={styles.footerText}>© {new Date().getFullYear()} PeachX Technologies</Text>
+      </View>
+    </Screen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: theme.spacing.xl,
-    paddingBottom: theme.spacing.xxxl,
-  },
   lastUpdated: {
     fontSize: theme.typography.caption.fontSize,
     color: Colors.textSecondary,
@@ -230,23 +208,8 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
   },
   contactButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.sm,
     marginTop: theme.spacing.md,
-    paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.lg,
-    backgroundColor: Colors.surface,
-    borderRadius: theme.radius.lg,
     alignSelf: 'flex-start',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(15,23,42,0.06)',
-    ...theme.shadow.sm,
-  },
-  contactText: {
-    fontSize: theme.typography.bodyMedium.fontSize,
-    fontWeight: '600',
-    color: Colors.primary,
   },
   footer: {
     marginTop: theme.spacing.sm,

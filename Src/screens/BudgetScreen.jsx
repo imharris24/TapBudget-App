@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useState, useCallback, useMemo } from 'react';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '../constants/colors';
 import theme from '../constants/theme';
 import { rs } from '../constants/responsive';
-import PageHeader from '../components/PageHeader';
+import { ConfirmDialog, Screen, ListItem, LoadErrorState, EmptyState, LoadingState, Button } from '../components/ui';
 import DonutChart from '../components/charts/DonutChart';
 import { getTransactions, getCategories, getCurrency, CURRENCIES } from '../utils/database';
 import { getCurrentMonthKey, getMonthLabel, shiftMonth } from '../utils/dateUtils';
@@ -39,27 +39,38 @@ const BudgetRow = ({ category, spent, budget, currencySymbol }) => {
   const color = metricColor(percent);
   const over = spent > budget;
   return (
-    <View style={styles.budgetRow}>
-      <View style={[styles.budgetRowIcon, { backgroundColor: category.accent_color || '#0D9488' }]}>
-        <Ionicons name={category.icon || 'pricetag-outline'} size={18} color="#FFFFFF" />
-      </View>
-      <View style={styles.budgetRowBody}>
-        <View style={styles.budgetRowTop}>
-          <Text style={styles.budgetRowName} numberOfLines={1}>{category.name}</Text>
-          <Text style={[styles.budgetRowSpent, over && styles.budgetRowSpentOver]}>
-            {formatMoney(spent, currencySymbol)} <Text style={styles.budgetRowBudget}>/ {formatMoney(budget, currencySymbol)}</Text>
+    <ListItem
+      colors={{
+        containerColor: 'transparent',
+        contentColor: Colors.textPrimary,
+        supportingContentColor: Colors.textSecondary,
+        trailingContentColor: over ? '#DC2626' : Colors.textPrimary,
+      }}
+      leading={
+        <View style={[styles.budgetRowIcon, { backgroundColor: category.accent_color || '#0D9488' }]}>
+          <Ionicons name={category.icon || 'pricetag-outline'} size={18} color="#FFFFFF" />
+        </View>
+      }
+      supportingText={
+        <View>
+          <View style={styles.budgetTrack}>
+            <View style={[styles.budgetFill, { width: `${Math.min(100, percent)}%`, backgroundColor: color }]} />
+          </View>
+          <Text style={[styles.budgetRowMeta, over && styles.budgetRowMetaOver]}>
+            {over
+              ? `Over by ${formatMoney(spent - budget, currencySymbol)}`
+              : `${formatMoney(budget - spent, currencySymbol)} left · ${percent.toFixed(0)}% used`}
           </Text>
         </View>
-        <View style={styles.budgetTrack}>
-          <View style={[styles.budgetFill, { width: `${Math.min(100, percent)}%`, backgroundColor: color }]} />
-        </View>
-        <Text style={[styles.budgetRowMeta, over && styles.budgetRowMetaOver]}>
-          {over
-            ? `Over by ${formatMoney(spent - budget, currencySymbol)}`
-            : `${formatMoney(budget - spent, currencySymbol)} left · ${percent.toFixed(0)}% used`}
+      }
+      trailing={
+        <Text style={[styles.budgetRowSpent, over && styles.budgetRowSpentOver]} numberOfLines={1}>
+          {formatMoney(spent, currencySymbol)} <Text style={styles.budgetRowBudget}>/ {formatMoney(budget, currencySymbol)}</Text>
         </Text>
-      </View>
-    </View>
+      }
+    >
+      {category.name}
+    </ListItem>
   );
 };
 
@@ -70,6 +81,7 @@ const BudgetScreen = () => {
   const [currencySymbol, setCurrencySymbol] = useState('');
   const [monthKey, setMonthKey] = useState(getCurrentMonthKey());
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -79,6 +91,7 @@ const BudgetScreen = () => {
 
   const loadData = async () => {
     try {
+      setLoadError(null);
       const [txns, cats, currency] = await Promise.all([
         getTransactions({ monthKey }),
         getCategories(),
@@ -88,6 +101,9 @@ const BudgetScreen = () => {
       setCurrencySymbol(cur?.symbol || '');
       setTransactions(txns);
       setCategories(cats);
+    } catch (error) {
+      console.warn('BudgetScreen: failed to load', error);
+      setLoadError('Failed to load your budget. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -155,72 +171,72 @@ const BudgetScreen = () => {
 
   const isNextMonth = shiftMonth(monthKey, 1) > getCurrentMonthKey();
 
+  const headerProps = {
+    title: 'Budget',
+    rightIcon: 'pricetag-outline',
+    rightAccessibilityLabel: 'Manage categories',
+    onRightPress: () => router.push('/CategoriesScreen'),
+  };
+
   if (loading) {
     return (
-      <View style={styles.container}>
-        <PageHeader title="Budget" rightIcon="pricetag-outline" onRightPress={() => router.push('/CategoriesScreen')} />
-        <View style={styles.loadingContainer}>
-          <Text style={styles.loadingText}>Loading budget...</Text>
-        </View>
-      </View>
+      <Screen {...headerProps}>
+        <LoadingState label="Loading budget..." />
+      </Screen>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <Screen {...headerProps}>
+        <LoadErrorState
+          message={loadError}
+          onRetry={() => {
+            setLoading(true);
+            loadData();
+          }}
+        />
+      </Screen>
     );
   }
 
   const fmt = (v) => formatMoney(v, currencySymbol);
   const progressColor = metricColor(data.utilization);
 
-  const handleRestoreDefaults = () => {
-    Alert.alert(
-      'Restore Default Categories',
-      'This will add any default categories that are missing. Your existing categories will not be affected.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Restore',
-          onPress: async () => {
-            const count = await restoreDefaultCategories();
-            Alert.alert('Restored', `${count} default categor${count === 1 ? 'y' : 'ies'} added.`);
-            loadData();
-          },
-        },
-      ]
-    );
+  const handleRestoreDefaults = async () => {
+    const confirmed = await ConfirmDialog.confirm({
+      title: 'Restore Default Categories',
+      message: 'This will add any default categories that are missing. Your existing categories will not be affected.',
+      confirmLabel: 'Restore',
+    });
+    if (!confirmed) return;
+    const count = await restoreDefaultCategories();
+    await ConfirmDialog.alert('Restored', `${count} default categor${count === 1 ? 'y' : 'ies'} added.`);
+    loadData();
   };
 
-  const handleDeleteDefaults = () => {
-    Alert.alert(
-      'Delete Default Categories',
-      'This will remove default categories that you haven\'t modified. Edited or custom categories will be kept.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            const count = await deleteDefaultCategories();
-            Alert.alert('Deleted', `${count} default categor${count === 1 ? 'y' : 'ies'} removed.`);
-            loadData();
-          },
-        },
-      ]
-    );
+  const handleDeleteDefaults = async () => {
+    const confirmed = await ConfirmDialog.confirmDestructive({
+      title: 'Delete Default Categories',
+      message: 'This will remove default categories that you haven\'t modified. Edited or custom categories will be kept.',
+      confirmLabel: 'Delete',
+    });
+    if (!confirmed) return;
+    const count = await deleteDefaultCategories();
+    await ConfirmDialog.alert('Deleted', `${count} default categor${count === 1 ? 'y' : 'ies'} removed.`);
+    loadData();
   };
 
   return (
-    <View style={styles.container}>
-      <PageHeader title="Budget" rightIcon="pricetag-outline" onRightPress={() => router.push('/CategoriesScreen')} />
-
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+    <Screen {...headerProps}>
         {transactions.length === 0 && categories.length === 0 ? (
-          <View style={styles.emptyState}>
-            <View style={styles.emptyIcon}>
-              <Ionicons name="wallet-outline" size={40} color="#CBD5E1" />
-            </View>
-            <Text style={styles.emptyTitle}>No Data Yet</Text>
-            <Text style={styles.emptySubtitle}>
-              Add transactions and set budgets for your categories to track your spending here.
-            </Text>
-          </View>
+          <EmptyState
+            icon="wallet-outline"
+            title="No Data Yet"
+            message="Add transactions and set budgets for your categories to track your spending here."
+            actionLabel="Add Transaction"
+            onAction={() => router.push({ pathname: '/TransactionFormScreen' })}
+          />
         ) : (
           <>
             {/* Hero */}
@@ -232,20 +248,26 @@ const BudgetScreen = () => {
             >
               <View style={styles.heroTopRow}>
                 <View style={styles.monthNavigator}>
-                  <TouchableOpacity
-                    onPress={() => setMonthKey(shiftMonth(monthKey, -1))}
-                    activeOpacity={0.7}
-                    style={styles.monthArrow}
-                  >
-                    <Ionicons name="chevron-back" size={20} color="#FFFFFF" />
-                  </TouchableOpacity>
-                  <Text style={styles.monthLabel}>{getMonthLabel(monthKey)}</Text>
-                  <TouchableOpacity
-                    onPress={() => setMonthKey(shiftMonth(monthKey, 1))}
-                    disabled={isNextMonth}
-                    activeOpacity={0.7}
-                    style={styles.monthArrow}
-                  >
+<TouchableOpacity
+          onPress={() => setMonthKey(shiftMonth(monthKey, -1))}
+          activeOpacity={0.7}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel="Previous month"
+          style={styles.monthArrow}
+        >
+          <Ionicons name="chevron-back" size={20} color="#FFFFFF" />
+        </TouchableOpacity>
+        <Text style={styles.monthLabel}>{getMonthLabel(monthKey)}</Text>
+        <TouchableOpacity
+          onPress={() => setMonthKey(shiftMonth(monthKey, 1))}
+          disabled={isNextMonth}
+          activeOpacity={0.7}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel="Next month"
+          style={styles.monthArrow}
+        >
                     <Ionicons name="chevron-forward" size={20} color={isNextMonth ? 'rgba(255,255,255,0.4)' : '#FFFFFF'} />
                   </TouchableOpacity>
                 </View>
@@ -307,13 +329,13 @@ const BudgetScreen = () => {
                   </View>
                   <Text style={styles.heroNoBudgetTitle}>No budgets set yet</Text>
                   <Text style={styles.heroNoBudgetSubtitle}>Set monthly budgets on your categories to start tracking progress.</Text>
-                  <TouchableOpacity
-                    style={styles.heroNoBudgetButton}
+                  <Button
+                    label="Set Budgets"
+                    variant="onBrand"
+                    size="sm"
                     onPress={() => router.push('/CategoriesScreen')}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.heroNoBudgetButtonText}>Set Budgets</Text>
-                  </TouchableOpacity>
+                    style={styles.heroNoBudgetButton}
+                  />
                 </View>
               )}
             </LinearGradient>
@@ -427,58 +449,37 @@ const BudgetScreen = () => {
                 </View>
               </View>
 
-              <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/CategoriesScreen')} activeOpacity={0.7}>
-                <View style={styles.menuItemLeft}>
-                  <Ionicons name="albums-outline" size={20} color={Colors.primary} />
-                  <Text style={styles.menuItemTitle}>Manage Categories</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
-              </TouchableOpacity>
-              <View style={styles.divider} />
-              <TouchableOpacity style={styles.menuItem} onPress={handleRestoreDefaults} activeOpacity={0.7}>
-                <View style={styles.menuItemLeft}>
-                  <Ionicons name="refresh-outline" size={20} color={Colors.primary} />
-                  <Text style={styles.menuItemTitle}>Restore Default Categories</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
-              </TouchableOpacity>
-              <View style={styles.divider} />
-              <TouchableOpacity style={styles.menuItem} onPress={handleDeleteDefaults} activeOpacity={0.7}>
-                <View style={styles.menuItemLeft}>
-                  <Ionicons name="trash-outline" size={20} color="#DC2626" />
-                  <Text style={styles.menuItemTitle}>Delete Default Categories</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
-              </TouchableOpacity>
+              <ListItem
+                colors={{ containerColor: 'transparent', contentColor: Colors.textPrimary }}
+                leading={<Ionicons name="albums-outline" size={20} color={Colors.primary} />}
+                trailing={<Ionicons name="chevron-forward" size={18} color="#CBD5E1" />}
+                onPress={() => router.push('/CategoriesScreen')}
+              >
+                Manage Categories
+              </ListItem>
+              <ListItem
+                colors={{ containerColor: 'transparent', contentColor: Colors.textPrimary }}
+                leading={<Ionicons name="refresh-outline" size={20} color={Colors.primary} />}
+                trailing={<Ionicons name="chevron-forward" size={18} color="#CBD5E1" />}
+                onPress={handleRestoreDefaults}
+              >
+                Restore Default Categories
+              </ListItem>
+              <ListItem
+                colors={{ containerColor: 'transparent', contentColor: Colors.textPrimary }}
+                leading={<Ionicons name="trash-outline" size={20} color="#DC2626" />}
+                onPress={handleDeleteDefaults}
+              >
+                Delete Default Categories
+              </ListItem>
             </View>
           </>
         )}
-      </ScrollView>
-    </View>
+    </Screen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: theme.spacing.xxl,
-    paddingBottom: theme.spacing.xxxl,
-  },
-  loadingContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  loadingText: {
-    fontSize: theme.typography.body.fontSize,
-    color: Colors.textSecondary,
-  },
 
   // Hero
   heroCard: {
@@ -623,15 +624,7 @@ const styles = StyleSheet.create({
     lineHeight: theme.spacing.lg,
   },
   heroNoBudgetButton: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: theme.radius.pill,
-    paddingHorizontal: theme.spacing.xxl,
-    paddingVertical: theme.spacing.sm + 2,
-  },
-  heroNoBudgetButtonText: {
-    fontSize: theme.typography.body.fontSize - 1,
-    fontWeight: '700',
-    color: '#0D9488',
+    marginTop: theme.spacing.sm,
   },
 
   // Mini stats
@@ -710,34 +703,13 @@ const styles = StyleSheet.create({
   },
 
   // Budget rows
-  budgetRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: theme.spacing.sm + 2,
-  },
   budgetRowIcon: {
     width: rs(36),
     height: rs(36),
     borderRadius: rs(18),
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: theme.spacing.md,
-  },
-  budgetRowBody: {
-    flex: 1,
-  },
-  budgetRowTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-  },
-  budgetRowName: {
-    flex: 1,
-    fontSize: theme.typography.body.fontSize - 1,
-    fontWeight: '600',
-    color: Colors.textPrimary,
-    marginRight: theme.spacing.sm,
+    flexShrink: 0,
   },
   budgetRowSpent: {
     fontSize: theme.typography.caption.fontSize,
@@ -807,63 +779,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
 
-  // Menu
-  menuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: theme.spacing.md,
-  },
-  menuItemLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  menuItemTitle: {
-    fontSize: theme.typography.body.fontSize - 1,
-    fontWeight: '600',
-    color: Colors.textPrimary,
-    marginLeft: theme.spacing.md,
-  },
-  menuItemMeta: {
-    fontSize: theme.typography.label.fontSize,
-    color: Colors.textSecondary,
-    marginRight: theme.spacing.sm,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: 'rgba(0,0,0,0.06)',
-    marginLeft: rs(32),
-  },
-
   // Empty
-  emptyState: {
-    alignItems: 'center',
-    paddingVertical: 48,
-  },
-  emptyIcon: {
-    width: rs(80),
-    height: rs(80),
-    borderRadius: rs(40),
-    backgroundColor: Colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: theme.spacing.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(15,23,42,0.06)',
-  },
-  emptyTitle: {
-    fontSize: theme.typography.heading.fontSize,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginBottom: theme.spacing.sm,
-  },
-  emptySubtitle: {
-    fontSize: theme.typography.body.fontSize - 1,
-    color: Colors.textSecondary,
-    textAlign: 'center',
-    paddingHorizontal: theme.spacing.xxl,
-    lineHeight: theme.spacing.xl,
-  },
 });
 
 export default BudgetScreen;

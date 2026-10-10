@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, FlatList } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../../constants/colors';
 import theme from '../../constants/theme';
 import { rs } from '../../constants/responsive';
 import { getCategories } from '../../utils/database';
-
-const { height } = Dimensions.get('window');
 
 const CategoryReviewScreen = () => {
   const [categories, setCategories] = useState([]);

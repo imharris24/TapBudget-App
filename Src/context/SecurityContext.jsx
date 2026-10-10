@@ -24,32 +24,52 @@ export const SecurityProvider = ({ children }) => {
   const backgroundTimestampRef = useRef(null);
 
   const refresh = useCallback(async () => {
-    const state = await getSecurityState();
-    setPinEnabled(state.pinEnabled);
-    setBiometricEnabled(state.biometricEnabled);
-    if (state.pinEnabled) {
-      setPinLength(await getPinLength());
-    }
-    return state;
+    const first = await getSecurityState();
+    // Read the pin length only while the PIN appears to be enabled, then take
+    // a second (authoritative) state read so a disable racing in between can't
+    // leave us committing stale flags.
+    const length = first.pinEnabled ? await getPinLength() : null;
+    const latest = await getSecurityState();
+    setPinEnabled(latest.pinEnabled);
+    setBiometricEnabled(latest.biometricEnabled);
+    if (latest.pinEnabled && length !== null) setPinLength(length);
+    return latest;
   }, []);
 
   useEffect(() => {
     let mounted = true;
+    let requestId = 0;
     (async () => {
-      const state = await getSecurityState();
-      if (!mounted) return;
-      setPinEnabled(state.pinEnabled);
-      setBiometricEnabled(state.biometricEnabled);
-      if (state.pinEnabled) {
-        setPinLength(await getPinLength());
-        const lastAuth = await getLastAuthenticatedAt();
-        const elapsed = lastAuth ? Date.now() - lastAuth : Infinity;
-        setIsLocked(elapsed >= GRACE_PERIOD_MS);
+      const id = ++requestId;
+      try {
+        const state = await getSecurityState();
+        if (!mounted || id !== requestId) return;
+        setPinEnabled(state.pinEnabled);
+        setBiometricEnabled(state.biometricEnabled);
+        if (state.pinEnabled) {
+          const [length, lastAuth, latest] = await Promise.all([
+            getPinLength(),
+            getLastAuthenticatedAt(),
+            getSecurityState(),
+          ]);
+          if (!mounted || id !== requestId) return;
+          if (!latest.pinEnabled) {
+            // PIN was disabled while we were loading — never lock with stale data.
+            setPinEnabled(false);
+            setIsLocked(false);
+          } else {
+            setPinLength(length);
+            const elapsed = lastAuth ? Date.now() - lastAuth : Infinity;
+            setIsLocked(elapsed >= GRACE_PERIOD_MS);
+          }
+        }
+      } finally {
+        if (mounted && id === requestId) setReady(true);
       }
-      setReady(true);
     })();
     return () => {
       mounted = false;
+      requestId += 1;
     };
   }, []);
 

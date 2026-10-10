@@ -335,30 +335,44 @@ const TRANSACTION_SELECT = `
   LEFT JOIN subcategories s ON s.id = t.subcategory_id
 `;
 
-const applyTransactionImpact = async (transaction, multiplier) => {
-  const database = await getDatabase();
+const applyTransactionImpact = async (database, transaction, multiplier, options = {}) => {
+  const { strict = true } = options;
   const amount = Number(transaction.amount) || 0;
   if (amount === 0) return;
+
+  // Validate before touching SQL: an undefined id would bind as NULL and the
+  // WHERE clause would match nothing, silently leaving balances unchanged.
+  const accountId = Number(transaction.account_id);
+  if (!Number.isInteger(accountId) || accountId <= 0) {
+    if (strict) {
+      throw new Error('applyTransactionImpact: invalid or missing account_id');
+    }
+    // Reversing a legacy row that never had a valid account: there is no
+    // balance to give back, but the row itself must stay manageable.
+    console.warn('applyTransactionImpact: skipped balance impact, invalid account_id');
+    return;
+  }
 
   if (transaction.type === 'debit') {
     await database.runAsync(
       `UPDATE accounts SET balance = balance - (? * ?), updated_at = datetime('now') WHERE id = ?`,
-      [amount, multiplier, transaction.account_id]
+      [amount, multiplier, accountId]
     );
   } else if (transaction.type === 'credit') {
     await database.runAsync(
       `UPDATE accounts SET balance = balance + (? * ?), updated_at = datetime('now') WHERE id = ?`,
-      [amount, multiplier, transaction.account_id]
+      [amount, multiplier, accountId]
     );
   } else if (transaction.type === 'transfer') {
     await database.runAsync(
       `UPDATE accounts SET balance = balance - (? * ?), updated_at = datetime('now') WHERE id = ?`,
-      [amount, multiplier, transaction.account_id]
+      [amount, multiplier, accountId]
     );
-    if (transaction.to_account_id) {
+    const toAccountId = Number(transaction.to_account_id);
+    if (Number.isInteger(toAccountId) && toAccountId > 0) {
       await database.runAsync(
         `UPDATE accounts SET balance = balance + (? * ?), updated_at = datetime('now') WHERE id = ?`,
-        [amount, multiplier, transaction.to_account_id]
+        [amount, multiplier, toAccountId]
       );
     }
   }
@@ -432,58 +446,67 @@ export const getMonthSummary = (monthKey) =>
 
 export const saveTransaction = (data) =>
   withDatabase(async (database) => {
-    const result = await database.runAsync(
-      `INSERT INTO transactions (type, amount, account_id, to_account_id, category_id, subcategory_id, note, date)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        data.type,
-        Number(data.amount) || 0,
-        data.accountId,
-        data.toAccountId || null,
-        data.categoryId || null,
-        data.subcategoryId || null,
-        data.note || '',
-        data.date,
-      ]
-    );
-    const id = result.lastInsertRowId;
-    await applyTransactionImpact(transactionToImpact({ ...data, id }), 1);
+    let id = null;
+    // One transaction so the INSERT and the balance impact commit together —
+    // a dropped connection rolls back both instead of leaving a duplicate row.
+    await database.withTransactionAsync(async () => {
+      const result = await database.runAsync(
+        `INSERT INTO transactions (type, amount, account_id, to_account_id, category_id, subcategory_id, note, date)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          data.type,
+          Number(data.amount) || 0,
+          data.accountId,
+          data.toAccountId || null,
+          data.categoryId || null,
+          data.subcategoryId || null,
+          data.note || '',
+          data.date,
+        ]
+      );
+      id = result.lastInsertRowId;
+      await applyTransactionImpact(database, transactionToImpact({ ...data, id }), 1);
+    });
     return id;
   });
 
 export const updateTransaction = (id, data) =>
   withDatabase(async (database) => {
-    const old = await database.getFirstAsync('SELECT * FROM transactions WHERE id = ?', [id]);
-    if (!old) throw new Error('Transaction not found');
+    await database.withTransactionAsync(async () => {
+      const old = await database.getFirstAsync('SELECT * FROM transactions WHERE id = ?', [id]);
+      if (!old) throw new Error('Transaction not found');
 
-    await applyTransactionImpact(old, -1);
+      await applyTransactionImpact(database, old, -1, { strict: false });
 
-    await database.runAsync(
-      `UPDATE transactions
-       SET type = ?, amount = ?, account_id = ?, to_account_id = ?, category_id = ?, subcategory_id = ?, note = ?, date = ?, updated_at = datetime('now')
-       WHERE id = ?`,
-      [
-        data.type,
-        Number(data.amount) || 0,
-        data.accountId,
-        data.toAccountId || null,
-        data.categoryId || null,
-        data.subcategoryId || null,
-        data.note || '',
-        data.date,
-        id,
-      ]
-    );
+      await database.runAsync(
+        `UPDATE transactions
+         SET type = ?, amount = ?, account_id = ?, to_account_id = ?, category_id = ?, subcategory_id = ?, note = ?, date = ?, updated_at = datetime('now')
+         WHERE id = ?`,
+        [
+          data.type,
+          Number(data.amount) || 0,
+          data.accountId,
+          data.toAccountId || null,
+          data.categoryId || null,
+          data.subcategoryId || null,
+          data.note || '',
+          data.date,
+          id,
+        ]
+      );
 
-    await applyTransactionImpact(transactionToImpact(data), 1);
+      await applyTransactionImpact(database, transactionToImpact(data), 1);
+    });
   });
 
 export const deleteTransaction = (id) =>
   withDatabase(async (database) => {
-    const old = await database.getFirstAsync('SELECT * FROM transactions WHERE id = ?', [id]);
-    if (!old) return;
-    await applyTransactionImpact(old, -1);
-    await database.runAsync('DELETE FROM transactions WHERE id = ?', [id]);
+    await database.withTransactionAsync(async () => {
+      const old = await database.getFirstAsync('SELECT * FROM transactions WHERE id = ?', [id]);
+      if (!old) return;
+      await applyTransactionImpact(database, old, -1, { strict: false });
+      await database.runAsync('DELETE FROM transactions WHERE id = ?', [id]);
+    });
   });
 
 const subMatchesDefault = (dbSub, defaultSub) => {

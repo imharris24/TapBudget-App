@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
@@ -68,7 +67,7 @@ const VerifyPinScreen = () => {
     : `Enter your current PIN to turn off ${biometricLabel.toLowerCase()} login.`;
 
   return (
-    <SafeAreaView style={styles.container} edges={['left', 'right']}>
+    <View style={styles.container}>
       <PageHeader
         title={isDisablePin ? 'Disable PIN' : 'Biometric Login'}
         showBackArrow
@@ -100,7 +99,7 @@ const VerifyPinScreen = () => {
           </View>
         </View>
       </View>
-    </SafeAreaView>
+    </View>
   );
 };
 

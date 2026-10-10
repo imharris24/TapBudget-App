@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
@@ -9,7 +8,7 @@ import { rs } from '../constants/responsive';
 import PinPad from '../components/PinPad';
 import PageHeader from '../components/PageHeader';
 import { useSecurity } from '../context/SecurityContext';
-import { setPin, DEFAULT_PIN_LENGTH, MAX_PIN_LENGTH } from '../utils/security';
+import { setPin, DEFAULT_PIN_LENGTH } from '../utils/security';
 
 const LENGTH_OPTIONS = [DEFAULT_PIN_LENGTH, 6];
 
@@ -81,7 +80,7 @@ const PinSetupScreen = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['left', 'right']}>
+    <View style={styles.container}>
       <PageHeader
         title={returnTo === 'home' ? 'Protect Your Budget' : 'Set Up PIN'}
         showBackArrow={returnTo !== 'home'}
@@ -151,7 +150,7 @@ const PinSetupScreen = () => {
           <View style={[styles.stepDot, isConfirm && styles.stepDotActive]} />
         </View>
       </View>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -227,7 +226,7 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
   },
   lengthOptionTextActive: {
-    color: Colors.primary,
+    color: Colors.primaryDark,
   },
   lengthHint: {
     fontSize: theme.typography.caption.fontSize,

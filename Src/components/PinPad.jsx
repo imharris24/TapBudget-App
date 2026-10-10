@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
 import theme from '../constants/theme';
 import { rs } from '../constants/responsive';
+import { Button } from './ui';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
@@ -36,6 +37,16 @@ const PinPad = ({
   const [pin, setPin] = useState('');
   const pinRef = useRef('');
   const shakeAnim = useRef(new Animated.Value(0)).current;
+  const submitTimeout = useRef(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (submitTimeout.current) clearTimeout(submitTimeout.current);
+    };
+  }, []);
 
   const updatePin = (next) => {
     pinRef.current = next;
@@ -59,7 +70,11 @@ const PinPad = ({
     const next = pinRef.current + key;
     updatePin(next);
     if (next.length === pinLength) {
-      setTimeout(() => {
+      if (submitTimeout.current) clearTimeout(submitTimeout.current);
+      submitTimeout.current = setTimeout(() => {
+        submitTimeout.current = null;
+        // Never touch state or invoke callbacks after unmount.
+        if (!mountedRef.current) return;
         updatePin('');
         onComplete && onComplete(next);
       }, 140);
@@ -128,9 +143,13 @@ const PinPad = ({
       </View>
 
       {onForgotPress && (
-        <Pressable style={styles.forgotButton} onPress={onForgotPress} hitSlop={8}>
-          <Text style={styles.forgotText}>Forgot PIN?</Text>
-        </Pressable>
+        <Button
+          label="Forgot PIN?"
+          variant="ghost"
+          size="sm"
+          onPress={onForgotPress}
+          style={{ marginTop: theme.spacing.xl }}
+        />
       )}
     </View>
   );
@@ -217,15 +236,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: Colors.textPrimary,
     fontVariant: ['tabular-nums'],
-  },
-  forgotButton: {
-    marginTop: theme.spacing.xl,
-    padding: theme.spacing.sm + 2,
-  },
-  forgotText: {
-    fontSize: theme.typography.body.fontSize,
-    fontWeight: '600',
-    color: Colors.primary,
   },
 });
 

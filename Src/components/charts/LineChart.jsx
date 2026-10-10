@@ -1,5 +1,5 @@
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { useState } from 'react';
+import { View, Text, StyleSheet } from 'react-native';
+import { useRef, useState } from 'react';
 import Svg, { G, Path, Line, Circle, Defs, LinearGradient, Stop, Text as SvgText } from 'react-native-svg';
 import { niceMax, shortNumber } from '../../utils/statsEngine';
 import { rf } from '../../constants/responsive';
@@ -19,6 +19,18 @@ const LineChart = ({
   padBottom: padBottomProp,
 }) => {
   const [activePoint, setActivePoint] = useState(null);
+
+  // locationX from onPress is unreliable on Android (and gives no drag
+  // support), so track the gesture with responder events and convert pageX
+  // into container-relative X using the measured window origin.
+  const containerRef = useRef(null);
+  const originXRef = useRef(0);
+
+  const syncOrigin = () => {
+    containerRef.current?.measureInWindow((x) => {
+      if (typeof x === 'number') originXRef.current = x;
+    });
+  };
 
   const padX = padXProp ?? 6;
   const labelWidth = labelWidthProp ?? 42;
@@ -63,12 +75,13 @@ const LineChart = ({
   }
 
   const handleTouch = (evt) => {
-    const { locationX } = evt.nativeEvent;
+    const { pageX, locationX } = evt.nativeEvent;
+    const x = typeof pageX === 'number' ? pageX - originXRef.current : locationX;
     let closest = null;
     let minDist = Infinity;
     points.forEach((linePoints, li) => {
       linePoints.forEach((p) => {
-        const dist = Math.abs(p.x - locationX);
+        const dist = Math.abs(p.x - x);
         if (dist < minDist) {
           minDist = dist;
           closest = { lineIndex: li, point: p, color: lines[li]?.color };
@@ -83,10 +96,21 @@ const LineChart = ({
   };
 
   return (
-    <TouchableOpacity
-      activeOpacity={1}
-      onPress={handleTouch}
-      onLongPress={() => setActivePoint(null)}
+    <View
+      ref={containerRef}
+      onLayout={syncOrigin}
+      onStartShouldSetResponder={() => true}
+      onMoveShouldSetResponder={() => true}
+      onResponderTerminationRequest={() => true}
+      onResponderGrant={(e) => {
+        syncOrigin();
+        handleTouch(e);
+      }}
+      onResponderMove={handleTouch}
+      onResponderRelease={() => {}}
+      onResponderTerminate={() => setActivePoint(null)}
+      accessibilityRole="image"
+      accessibilityLabel="Line chart, touch or drag to inspect values"
       style={{ width }}
     >
       <Svg width={width} height={height}>
@@ -217,7 +241,7 @@ const LineChart = ({
           </Text>
         ))}
       </View>
-    </TouchableOpacity>
+    </View>
   );
 };
 

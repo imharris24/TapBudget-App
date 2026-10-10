@@ -1,12 +1,11 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, useWindowDimensions, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, RefreshControl, useWindowDimensions } from 'react-native';
 import { useState, useCallback, useMemo } from 'react';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '../constants/colors';
 import theme from '../constants/theme';
-import { rs, rf } from '../constants/responsive';
-import PageHeader from '../components/PageHeader';
+import { rs } from '../constants/responsive';
 import TransactionItem from '../components/TransactionItem';
 import DonutChart from '../components/charts/DonutChart';
 import BarChart from '../components/charts/BarChart';
@@ -14,6 +13,7 @@ import LineChart from '../components/charts/LineChart';
 import { getTransactions, getAccounts, getCategories, getCurrency, CURRENCIES } from '../utils/database';
 import { getTodayISO } from '../utils/dateUtils';
 import useReloadOnActive from '../utils/useReloadOnActive';
+import { Screen, PickerField, Button, EmptyState, LoadingState, LoadErrorState } from '../components/ui';
 import {
   formatMoney,
   shortNumber,
@@ -88,13 +88,6 @@ const ProgressRow = ({ color, name, amount, percent, rightText }) => {
   );
 };
 
-const SkeletonCard = ({ height }) => (
-  <View style={[styles.skeletonCard, { height: height || 120 }]}>
-    <View style={styles.skeletonLine} />
-    <View style={[styles.skeletonLine, { width: '60%', marginTop: 8 }]} />
-  </View>
-);
-
 const StatsScreen = () => {
   const router = useRouter();
   const { width: windowWidth } = useWindowDimensions();
@@ -168,42 +161,17 @@ const StatsScreen = () => {
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        <PageHeader title="Stats" />
-        <ScrollView
-          style={styles.scrollView}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scrollContent}
-        >
-          <SkeletonCard height={40} />
-          <SkeletonCard height={180} />
-          <SkeletonCard height={100} />
-          <SkeletonCard height={200} />
-          <SkeletonCard height={160} />
-          <SkeletonCard height={140} />
-        </ScrollView>
-      </View>
+      <Screen title="Stats">
+        <LoadingState />
+      </Screen>
     );
   }
 
   if (error) {
     return (
-      <View style={styles.container}>
-        <PageHeader title="Stats" />
-        <View style={styles.errorContainer}>
-          <Ionicons name="alert-circle-outline" size={48} color={Colors.error} />
-          <Text style={styles.errorTitle}>Something went wrong</Text>
-          <Text style={styles.errorMessage}>{error}</Text>
-          <TouchableOpacity
-            style={styles.retryButton}
-            onPress={loadData}
-            accessibilityLabel="Retry loading stats"
-            accessibilityRole="button"
-          >
-            <Text style={styles.retryButtonText}>Retry</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+      <Screen title="Stats">
+        <LoadErrorState message={error} onRetry={loadData} />
+      </Screen>
     );
   }
 
@@ -213,72 +181,40 @@ const StatsScreen = () => {
   const symbolFormatter = (v) => `${currencySymbol}${shortNumber(v)}`;
 
   return (
-    <View style={styles.container}>
-      <PageHeader title="Stats" />
-
-      <ScrollView
-        style={styles.scrollView}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={Colors.primary}
-            colors={[Colors.primary]}
-          />
-        }
-      >
-        {/* Period selector */}
-        <View style={styles.periodRow} accessibilityRole="tablist" accessibilityLabel="Time period selector">
-          {activePeriods.map((p) => {
-            const active = period === p.value;
-            return (
-              <TouchableOpacity
-                key={p.value}
-                style={[styles.periodChip, active && styles.periodChipActive]}
-                onPress={() => setPeriod(p.value)}
-                activeOpacity={0.7}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-                accessibilityLabel={`${p.label} period`}
-              >
-                <Text style={[styles.periodChipText, active && styles.periodChipTextActive]}>{p.label}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+    <Screen
+      title="Stats"
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor={Colors.primary}
+          colors={[Colors.primary]}
+        />
+      }
+    >
+      {/* Period selector — native picker */}
+      <View style={styles.periodRow}>
+        <PickerField
+          label="Period"
+          options={activePeriods.map((p) => ({ label: p.label, value: p.value }))}
+          value={period}
+          onValueChange={setPeriod}
+        />
+      </View>
 
         {!hasData ? (
-          <View style={styles.emptyState}>
-            <View style={styles.emptyIcon}>
-              <Ionicons name="stats-chart-outline" size={40} color={Colors.textDisabled} />
-            </View>
-            <Text style={styles.emptyTitle}>No Data Yet</Text>
-            <Text style={styles.emptySubtitle}>
-              Add some transactions and your stats will appear here automatically.
-            </Text>
-            <TouchableOpacity
-              style={styles.emptyCta}
-              onPress={() => router.push('/TransactionFormScreen')}
-              accessibilityLabel="Add your first transaction"
-              accessibilityRole="button"
-            >
-              <Ionicons name="add" size={18} color={Colors.surface} />
-              <Text style={styles.emptyCtaText}>Add Transaction</Text>
-            </TouchableOpacity>
-          </View>
+          <EmptyState
+            icon="stats-chart-outline"
+            title="No Data Yet"
+            message="Add some transactions and your stats will appear here automatically."
+            actionLabel="Add Transaction"
+            onAction={() => router.push('/TransactionFormScreen')}
+          />
         ) : (
           <>
             {/* AI Analysis CTA */}
             {hasEnoughData ? (
-              <TouchableOpacity
-                style={styles.aiCardWrap}
-                onPress={() => router.push('/AIAnalysisScreen')}
-                activeOpacity={0.9}
-                accessibilityLabel="Open AI Analysis"
-                accessibilityRole="button"
-              >
+              <View style={styles.aiCardWrap}>
                 <LinearGradient
                   colors={[Colors.info, Colors.accentPurple]}
                   style={styles.aiCard}
@@ -292,12 +228,15 @@ const StatsScreen = () => {
                     <Text style={styles.aiTitle}>AI Analysis</Text>
                     <Text style={styles.aiSubtitle}>Get personalized insights, trends and smart recommendations from your data.</Text>
                   </View>
-                  <View style={styles.aiButton}>
-                    <Text style={styles.aiButtonText}>Analyze</Text>
-                    <Ionicons name="arrow-forward" size={16} color={Colors.accentPurple} />
-                  </View>
+                  <Button
+                    label="Analyze"
+                    variant="onBrand"
+                    size="sm"
+                    onPress={() => router.push('/AIAnalysisScreen')}
+                    style={styles.aiButton}
+                  />
                 </LinearGradient>
-              </TouchableOpacity>
+              </View>
             ) : (
               <View style={styles.aiCardWrap}>
                 <View style={[styles.aiCard, styles.aiCardDisabled]}>
@@ -576,108 +515,14 @@ const StatsScreen = () => {
             )}
           </>
         )}
-      </ScrollView>
-    </View>
+    </Screen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: theme.spacing.xxl,
-    paddingBottom: theme.spacing.xxxl,
-  },
-
-  // Skeleton
-  skeletonCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: theme.radius.xl,
-    marginBottom: theme.spacing.lg,
-    padding: CARD_PADDING_DEFAULT,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(15,23,42,0.06)',
-  },
-  skeletonLine: {
-    height: 12,
-    width: '80%',
-    backgroundColor: Colors.borderLight,
-    borderRadius: 6,
-  },
-
-  // Error
-  errorContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: theme.spacing.xxxl,
-  },
-  errorTitle: {
-    fontSize: theme.typography.heading.fontSize,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginTop: theme.spacing.lg,
-    marginBottom: theme.spacing.sm,
-  },
-  errorMessage: {
-    fontSize: theme.typography.body.fontSize,
-    color: Colors.textSecondary,
-    textAlign: 'center',
-    marginBottom: theme.spacing.xxl,
-  },
-  retryButton: {
-    backgroundColor: Colors.primary,
-    paddingHorizontal: theme.spacing.xxl,
-    paddingVertical: theme.spacing.md,
-    borderRadius: theme.radius.pill,
-  },
-  retryButtonText: {
-    fontSize: theme.typography.button.fontSize,
-    fontWeight: '700',
-    color: Colors.surface,
-  },
-
-  loadingContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  loadingText: {
-    fontSize: theme.typography.body.fontSize,
-    color: Colors.textSecondary,
-  },
-
-  // Period chips
+  // Period picker
   periodRow: {
-    flexDirection: 'row',
-    gap: theme.spacing.sm,
     marginBottom: theme.spacing.xxl,
-  },
-  periodChip: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: theme.spacing.sm + 1,
-    borderRadius: theme.radius.pill,
-    backgroundColor: Colors.surface,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
-  },
-  periodChipActive: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primary,
-  },
-  periodChipText: {
-    fontSize: rf(11),
-    fontWeight: '600',
-    color: Colors.textSecondary,
-  },
-  periodChipTextActive: {
-    color: Colors.surface,
   },
 
   // Overview
@@ -981,47 +826,6 @@ const styles = StyleSheet.create({
   },
 
   // Empty
-  emptyState: {
-    alignItems: 'center',
-    paddingVertical: 48,
-  },
-  emptyIcon: {
-    width: rs(72),
-    height: rs(72),
-    borderRadius: rs(36),
-    backgroundColor: Colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: theme.spacing.lg,
-  },
-  emptyTitle: {
-    fontSize: theme.typography.heading.fontSize,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginBottom: theme.spacing.sm,
-  },
-  emptySubtitle: {
-    fontSize: theme.typography.body.fontSize - 1,
-    color: Colors.textSecondary,
-    textAlign: 'center',
-    paddingHorizontal: theme.spacing.xxl,
-    marginBottom: theme.spacing.xl,
-  },
-  emptyCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.sm,
-    backgroundColor: Colors.primary,
-    paddingHorizontal: theme.spacing.xl,
-    paddingVertical: theme.spacing.md,
-    borderRadius: theme.radius.pill,
-    ...theme.shadow.primary,
-  },
-  emptyCtaText: {
-    fontSize: theme.typography.button.fontSize,
-    fontWeight: '700',
-    color: Colors.surface,
-  },
   emptyInline: {
     fontSize: theme.typography.caption.fontSize,
     color: Colors.textSecondary,
@@ -1065,18 +869,7 @@ const styles = StyleSheet.create({
     lineHeight: theme.spacing.lg,
   },
   aiButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.xs,
-    backgroundColor: Colors.surface,
-    borderRadius: theme.radius.pill,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-  },
-  aiButtonText: {
-    fontSize: theme.typography.caption.fontSize,
-    fontWeight: '700',
-    color: Colors.accentPurple,
+    alignSelf: 'center',
   },
   aiCardDisabled: {
     opacity: 0.5,

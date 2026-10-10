@@ -4,16 +4,29 @@ import { Ionicons } from '@expo/vector-icons';
 import Colors from '../../constants/colors';
 import theme from '../../constants/theme';
 import { rs } from '../../constants/responsive';
-import { getAccounts } from '../../utils/database';
+import { getAccounts, getCurrency, CURRENCIES } from '../../utils/database';
+
+const formatAmount = (amount, symbol) => {
+  const value = Number(amount) || 0;
+  const isNegative = value < 0;
+  return `${isNegative ? '-' : ''}${symbol}${Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+};
 
 const AccountSetupScreen = () => {
   const [cashAccount, setCashAccount] = useState(null);
+  const [currencySymbol, setCurrencySymbol] = useState('');
 
   useEffect(() => {
     const load = async () => {
-      const accounts = await getAccounts();
-      const cash = accounts.find(a => a.type === 'Cash' && a.name === 'Cash');
-      if (cash) setCashAccount(cash);
+      try {
+        const [accounts, currencyCode] = await Promise.all([getAccounts(), getCurrency()]);
+        const cash = accounts.find(a => a.type === 'Cash' && a.name === 'Cash');
+        if (cash) setCashAccount(cash);
+        const currency = CURRENCIES.find(c => c.code === currencyCode);
+        setCurrencySymbol(currency?.symbol || '');
+      } catch (error) {
+        console.warn('AccountSetupScreen: failed to load account', error);
+      }
     };
     load();
   }, []);
@@ -39,7 +52,7 @@ const AccountSetupScreen = () => {
             <Text style={styles.cardName}>{cashAccount.name}</Text>
             <Text style={styles.cardType}>{cashAccount.type}</Text>
           </View>
-          <Text style={styles.cardBalance}>$0.00</Text>
+          <Text style={styles.cardBalance}>{formatAmount(cashAccount.balance, currencySymbol)}</Text>
         </View>
       )}
 

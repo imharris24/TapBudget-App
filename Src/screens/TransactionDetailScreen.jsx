@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { useState, useCallback } from 'react';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '../constants/colors';
 import theme from '../constants/theme';
 import { rs } from '../constants/responsive';
-import PageHeader from '../components/PageHeader';
+import { ConfirmDialog, Screen, Card, ValueRow, Button, IconButton, LoadErrorState, LoadingState } from '../components/ui';
 import { getTransactionById, deleteTransaction, getCurrency, CURRENCIES } from '../utils/database';
 import { formatFullDate } from '../utils/dateUtils';
 import useReloadOnActive from '../utils/useReloadOnActive';
@@ -33,6 +33,7 @@ const TransactionDetailScreen = () => {
   const params = useLocalSearchParams();
   const [transaction, setTransaction] = useState(null);
   const [currencySymbol, setCurrencySymbol] = useState('');
+  const [loadError, setLoadError] = useState(null);
   const transactionId = params.id;
 
   useFocusEffect(
@@ -42,11 +43,19 @@ const TransactionDetailScreen = () => {
   );
 
   const loadTransaction = async () => {
-    if (transactionId) {
+    if (!transactionId) {
+      setLoadError('Transaction not found.');
+      return;
+    }
+    try {
+      setLoadError(null);
       const [txn, currency] = await Promise.all([getTransactionById(Number(transactionId)), getCurrency()]);
       const cur = CURRENCIES.find(c => c.code === currency);
       setCurrencySymbol(cur?.symbol || '');
       setTransaction(txn);
+    } catch (error) {
+      console.warn('TransactionDetailScreen: failed to load', error);
+      setLoadError('Failed to load this transaction. Please try again.');
     }
   };
 
@@ -59,36 +68,41 @@ const TransactionDetailScreen = () => {
     });
   };
 
-  const handleDelete = () => {
-    Alert.alert(
-      'Delete Transaction',
-      'Are you sure you want to delete this transaction? This action cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteTransaction(transaction.id);
-              router.back();
-            } catch (error) {
-              Alert.alert('Error', 'Failed to delete transaction.');
-            }
-          },
-        },
-      ]
-    );
+  const handleDelete = async () => {
+    const confirmed = await ConfirmDialog.confirmDestructive({
+      title: 'Delete Transaction',
+      message: 'Are you sure you want to delete this transaction? This action cannot be undone.',
+      confirmLabel: 'Delete',
+    });
+    if (!confirmed) return;
+
+    try {
+      await deleteTransaction(transaction.id);
+      router.back();
+    } catch (error) {
+      ConfirmDialog.alert('Error', 'Failed to delete transaction.');
+    }
   };
+
+  const headerProps = {
+    title: 'Transaction Details',
+    showBackArrow: true,
+    onBackPress: () => router.back(),
+  };
+
+  if (loadError) {
+    return (
+      <Screen {...headerProps}>
+        <LoadErrorState message={loadError} onRetry={loadTransaction} />
+      </Screen>
+    );
+  }
 
   if (!transaction) {
     return (
-      <View style={styles.container}>
-        <PageHeader title="Transaction Details" showBackArrow={true} onBackPress={() => router.back()} />
-        <View style={styles.loadingContainer}>
-          <Text style={styles.loadingText}>Loading...</Text>
-        </View>
-      </View>
+      <Screen {...headerProps}>
+        <LoadingState />
+      </Screen>
     );
   }
 
@@ -108,7 +122,7 @@ const TransactionDetailScreen = () => {
     ...(transaction.category_name ? [{ label: 'Category', value: transaction.category_name }] : []),
     ...(transaction.subcategory_name ? [{ label: 'Subcategory', value: transaction.subcategory_name }] : []),
     { label: 'Date', value: formatFullDate(transaction.date) },
-    ...(transaction.note ? [{ label: 'Note', value: transaction.note }] : []),
+    ...(transaction.note ? [{ label: 'Note', value: transaction.note, valueNumberOfLines: 3 }] : []),
     {
       label: 'Amount',
       value: amountText,
@@ -117,87 +131,57 @@ const TransactionDetailScreen = () => {
   ];
 
   return (
-    <View style={styles.container}>
-      <PageHeader title="Transaction Details" showBackArrow={true} onBackPress={() => router.back()} />
-
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        {/* Summary Card */}
-        <LinearGradient
-          colors={visuals.gradient}
-          style={styles.summaryCard}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-        >
-          <View style={styles.summaryHeader}>
-            <View style={styles.summaryIconCircle}>
-              <Ionicons name={visuals.icon} size={26} color="#FFFFFF" />
-            </View>
-            <TouchableOpacity onPress={handleEdit} style={styles.headerIconBtn} activeOpacity={0.7}>
-              <Ionicons name="create-outline" size={22} color="rgba(255,255,255,0.9)" />
-            </TouchableOpacity>
+    <Screen {...headerProps}>
+      {/* Summary Card */}
+      <LinearGradient
+        colors={visuals.gradient}
+        style={styles.summaryCard}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+      >
+        <View style={styles.summaryHeader}>
+          <View style={styles.summaryIconCircle}>
+            <Ionicons name={visuals.icon} size={26} color="#FFFFFF" />
           </View>
-          <Text style={styles.summaryLabel}>{visuals.label.toUpperCase()}</Text>
-          <Text style={styles.summaryAmount} numberOfLines={1} adjustsFontSizeToFit>{amountText}</Text>
-          <Text style={styles.summaryDate}>{formatFullDate(transaction.date)}</Text>
-        </LinearGradient>
-
-        {/* Info */}
-        <View style={styles.infoSection}>
-          <View style={styles.infoCard}>
-            {infoFields.map((field, index) => (
-              <View key={index} style={[styles.infoField, index < infoFields.length - 1 && styles.infoFieldBorder]}>
-                <Text style={styles.infoLabel}>{field.label}</Text>
-                <Text
-                  style={[styles.infoValue, field.valueColor ? { color: field.valueColor } : null]}
-                  numberOfLines={3}
-                  ellipsizeMode="tail"
-                >
-                  {field.value}
-                </Text>
-              </View>
-            ))}
-          </View>
+          <IconButton
+            name="edit"
+            variant="plain"
+            color="rgba(255,255,255,0.9)"
+            onPress={handleEdit}
+            accessibilityLabel="Edit transaction"
+          />
         </View>
+        <Text style={styles.summaryLabel}>{visuals.label.toUpperCase()}</Text>
+        <Text style={styles.summaryAmount} numberOfLines={1} adjustsFontSizeToFit>{amountText}</Text>
+        <Text style={styles.summaryDate}>{formatFullDate(transaction.date)}</Text>
+      </LinearGradient>
 
-        <View style={styles.actionsContainer}>
-          <TouchableOpacity style={styles.editButton} onPress={handleEdit} activeOpacity={0.8}>
-            <Ionicons name="create-outline" size={20} color="#FFFFFF" />
-            <Text style={styles.editButtonText}>Edit Transaction</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.deleteButton} onPress={handleDelete} activeOpacity={0.8}>
-            <Ionicons name="trash-outline" size={20} color="#DC2626" />
-            <Text style={styles.deleteButtonText}>Delete Transaction</Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </View>
+      {/* Info — native value rows */}
+      <Card padded={false} style={styles.infoCard}>
+        {infoFields.map((field) => (
+          <ValueRow
+            key={field.label}
+            label={field.label}
+            value={field.value}
+            valueColor={field.valueColor}
+            valueNumberOfLines={field.valueNumberOfLines}
+          />
+        ))}
+      </Card>
+
+      <View style={styles.actionsContainer}>
+        <Button label="Edit Transaction" variant="primary" fullWidth onPress={handleEdit} />
+        <Button label="Delete Transaction" variant="destructive" fullWidth onPress={handleDelete} />
+      </View>
+    </Screen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingBottom: theme.spacing.xxxl,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    fontSize: theme.typography.body.fontSize,
-    color: '#64748B',
-  },
 
   summaryCard: {
-    marginHorizontal: theme.spacing.lg,
     marginTop: theme.spacing.sm,
+    marginBottom: theme.spacing.xl,
     padding: theme.spacing.xl,
     borderRadius: theme.radius.xl,
     ...theme.shadow.primary,
@@ -213,14 +197,6 @@ const styles = StyleSheet.create({
     height: rs(48),
     borderRadius: rs(24),
     backgroundColor: 'rgba(255,255,255,0.2)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  headerIconBtn: {
-    width: rs(36),
-    height: rs(36),
-    borderRadius: rs(18),
-    backgroundColor: 'rgba(255,255,255,0.15)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -242,75 +218,15 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.85)',
   },
 
-  infoSection: {
-    paddingHorizontal: theme.spacing.lg,
-    marginTop: theme.spacing.lg,
-  },
   infoCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: theme.radius.lg,
-    overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(15,23,42,0.06)',
     ...theme.shadow.sm,
   },
-  infoField: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md + 2,
-  },
-  infoFieldBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-  },
-  infoLabel: {
-    fontSize: theme.typography.label.fontSize,
-    fontWeight: '600',
-    color: '#94A3B8',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    marginBottom: theme.spacing.xs,
-  },
-  infoValue: {
-    fontSize: theme.typography.bodyMedium.fontSize,
-    color: Colors.textPrimary,
-    fontWeight: '600',
-  },
 
   actionsContainer: {
-    paddingHorizontal: theme.spacing.lg,
     marginTop: theme.spacing.xl,
     gap: theme.spacing.md,
-  },
-  editButton: {
-    backgroundColor: Colors.primary,
-    borderRadius: theme.radius.pill,
-    padding: theme.spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: theme.spacing.sm,
-    ...theme.shadow.primary,
-  },
-  editButtonText: {
-    fontSize: theme.typography.button.fontSize,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  deleteButton: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: theme.spacing.sm,
-    borderWidth: 1.5,
-    borderColor: '#FECACA',
-  },
-  deleteButtonText: {
-    fontSize: theme.typography.bodyMedium.fontSize,
-    fontWeight: '600',
-    color: '#DC2626',
   },
 });
 

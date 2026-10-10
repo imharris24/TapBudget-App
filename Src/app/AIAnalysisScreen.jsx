@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated, Easing } from 'react-native';
+import { View, Text, StyleSheet, Animated, Easing } from 'react-native';
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '../constants/colors';
 import theme from '../constants/theme';
 import { rs } from '../constants/responsive';
-import PageHeader from '../components/PageHeader';
+import { Screen, Button } from '../components/ui';
 import DonutChart from '../components/charts/DonutChart';
 import { getTransactions, getAccounts, getCategories, getCurrency, CURRENCIES } from '../utils/database';
 import useReloadOnActive from '../utils/useReloadOnActive';
@@ -119,11 +119,11 @@ const AIAnalysisScreen = () => {
   const scoreColor = analysis.score >= 80 ? '#10B981' : analysis.score >= 60 ? '#0D9488' : analysis.score >= 40 ? '#F59E0B' : '#EF4444';
   const progressWidth = progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
 
-  return (
-    <View style={styles.container}>
-      <PageHeader title="AI Analysis" showBackArrow onBackPress={() => router.back()} />
+  const headerProps = { title: 'AI Analysis', showBackArrow: true, onBackPress: () => router.back() };
 
-      {phase === 'loading' ? (
+  if (phase === 'loading') {
+    return (
+      <Screen {...headerProps} scroll={false}>
         <View style={styles.loadingContainer}>
           <LinearGradient
             colors={['#6366F1', '#8B5CF6']}
@@ -161,8 +161,12 @@ const AIAnalysisScreen = () => {
             })}
           </View>
         </View>
-      ) : (
-        <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen {...headerProps}>
           {/* Score hero */}
           <LinearGradient
             colors={['#6366F1', '#8B5CF6']}
@@ -231,37 +235,25 @@ const AIAnalysisScreen = () => {
             ))}
           </View>
 
-          <TouchableOpacity style={styles.retryButton} onPress={() => setAnalysisKey((k) => k + 1)} activeOpacity={0.8}>
-            <Ionicons name="refresh" size={18} color={Colors.primary} />
-            <Text style={styles.retryText}>Re-run Analysis</Text>
-          </TouchableOpacity>
+          <Button
+            label="Re-run Analysis"
+            variant="secondary"
+            fullWidth
+            onPress={() => setAnalysisKey((k) => k + 1)}
+            style={styles.retryButton}
+          />
 
           <Text style={styles.disclaimer}>
             Generated on-device by TapBudget's analysis engine. Your data never leaves your phone.
           </Text>
-        </ScrollView>
-      )}
-    </View>
+    </Screen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: theme.spacing.xl,
-    paddingBottom: theme.spacing.xxxl,
-  },
-
   // Loading
   loadingContainer: {
     flex: 1,
-    paddingHorizontal: theme.spacing.xxl,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -456,21 +448,7 @@ const styles = StyleSheet.create({
   },
 
   retryButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: theme.spacing.sm,
-    backgroundColor: '#FFFFFF',
-    borderRadius: theme.radius.pill,
-    paddingVertical: theme.spacing.lg - 1,
-    borderWidth: 1.5,
-    borderColor: Colors.primary,
     marginTop: theme.spacing.xs,
-  },
-  retryText: {
-    fontSize: theme.typography.bodyMedium.fontSize,
-    fontWeight: '700',
-    color: Colors.primary,
   },
   disclaimer: {
     fontSize: theme.typography.label.fontSize,

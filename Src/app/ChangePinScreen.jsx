@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../constants/colors';
@@ -100,7 +99,7 @@ const ChangePinScreen = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['left', 'right']}>
+    <View style={styles.container}>
       <PageHeader title="Change PIN" showBackArrow onBackPress={() => router.back()} />
 
       <View style={styles.content}>
@@ -141,7 +140,7 @@ const ChangePinScreen = () => {
           ))}
         </View>
       </View>
-    </SafeAreaView>
+    </View>
   );
 };
 

@@ -4,6 +4,11 @@
 > Single source of truth for visual language: tokens, typography, components, motion, dark mode.
 > All values live in `src/theme/`. **No raw colors/spacing/typography outside `src/theme`.**
 
+> ⚠️ **Superseded.** The visual language was redefined (adapted from [Teamily.ai](https://teamily.ai/))
+> in [`DESIGN.md`](DESIGN.md) — **the current design system**. This file documents the earlier
+> peach / "neo-brutalist" proposal and is kept for historical reference only. Consult `DESIGN.md`
+> for the active palette (green brand + slate neutrals), typography, and component patterns.
+
 ---
 
 ## Contents

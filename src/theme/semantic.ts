@@ -1,4 +1,5 @@
 export type ColorSchemeName = 'light' | 'dark';
+export type ThemeMode = ColorSchemeName | 'system';
 
 export interface SemanticColors {
   background: string;

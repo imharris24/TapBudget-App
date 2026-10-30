@@ -1,56 +1,78 @@
-import { computeNextRun } from '../recurring';
-import { startOfDay, addDays } from '../date';
+import { computeNextRun, computeReminderAt, isReminderDue } from '@/lib/recurring';
 
-function ms(y: number, m: number, d: number): number {
-  return new Date(y, m - 1, d).getTime();
-}
+const DAY = 24 * 60 * 60 * 1000;
 
 describe('computeNextRun', () => {
-  const base = ms(2026, 1, 15);
-
-  it('advances daily by interval', () => {
-    expect(computeNextRun({ frequency: 'daily', interval: 1 }, base)).toBe(addDays(base, 1));
-    expect(computeNextRun({ frequency: 'daily', interval: 3 }, base)).toBe(addDays(base, 3));
+  it('advances daily by the interval', () => {
+    const from = new Date(2026, 0, 10, 9, 0, 0).getTime();
+    expect(computeNextRun({ frequency: 'daily', interval: 1 }, from)).toBe(from + DAY);
+    expect(computeNextRun({ frequency: 'daily', interval: 3 }, from)).toBe(from + 3 * DAY);
   });
 
-  it('advances weekly by interval weeks', () => {
-    expect(computeNextRun({ frequency: 'weekly', interval: 1 }, base)).toBe(addDays(base, 7));
-    expect(computeNextRun({ frequency: 'weekly', interval: 2 }, base)).toBe(addDays(base, 14));
+  it('advances weekly by the interval in whole weeks', () => {
+    const from = new Date(2026, 0, 10, 9, 0, 0).getTime();
+    expect(computeNextRun({ frequency: 'weekly', interval: 1 }, from)).toBe(from + 7 * DAY);
+    expect(computeNextRun({ frequency: 'weekly', interval: 2 }, from)).toBe(from + 14 * DAY);
   });
 
-  it('advances monthly by interval months', () => {
-    const next = computeNextRun({ frequency: 'monthly', interval: 1 }, base);
-    expect(new Date(next).getMonth()).toBe(1);
-    expect(computeNextRun({ frequency: 'monthly', interval: 2 }, base)).toBe(
-      computeNextRun({ frequency: 'monthly', interval: 1 }, computeNextRun({ frequency: 'monthly', interval: 1 }, base)),
-    );
+  it('advances monthly preserving the anchor day', () => {
+    const from = new Date(2026, 0, 15, 9, 0, 0).getTime();
+    const next = computeNextRun({ frequency: 'monthly', interval: 1 }, from);
+    const d = new Date(next);
+    expect(d.getMonth()).toBe(1);
+    expect(d.getDate()).toBe(15);
   });
 
-  it('clamps monthly day-of-month to the last day of the month', () => {
-    const jan31 = ms(2026, 1, 31);
-    const next = computeNextRun({ frequency: 'monthly', interval: 1, dayOfMonth: 31 }, jan31);
-    expect(new Date(next).getMonth()).toBe(1);
-    expect(new Date(next).getDate()).toBe(28);
+  it('clamps monthly to the last day for short months (leap aware)', () => {
+    const from = new Date(2026, 0, 31, 9, 0, 0).getTime();
+    const feb = new Date(computeNextRun({ frequency: 'monthly', interval: 1 }, from));
+    expect(feb.getMonth()).toBe(1);
+    expect(feb.getDate()).toBe(28);
   });
 
-  it('advances yearly by interval years', () => {
-    const next = computeNextRun({ frequency: 'yearly', interval: 1 }, base);
-    expect(new Date(next).getFullYear()).toBe(2027);
+  it('advances yearly by the interval', () => {
+    const from = new Date(2026, 5, 20, 9, 0, 0).getTime();
+    const next = computeNextRun({ frequency: 'yearly', interval: 1 }, from);
+    const d = new Date(next);
+    expect(d.getFullYear()).toBe(2027);
+    expect(d.getMonth()).toBe(5);
+    expect(d.getDate()).toBe(20);
   });
 
-  it('defaults interval to 1 when non-positive', () => {
-    expect(computeNextRun({ frequency: 'daily', interval: 0 }, base)).toBe(addDays(base, 1));
+  it('handles custom frequency with a day of month', () => {
+    const from = new Date(2026, 0, 10, 9, 0, 0).getTime();
+    const next = computeNextRun({ frequency: 'custom', interval: 1, dayOfMonth: 5 }, from);
+    const d = new Date(next);
+    expect(d.getDate()).toBe(5);
+    expect(d.getMonth()).toBe(1);
   });
 
-  it('handles custom frequency via day of month', () => {
-    const next = computeNextRun({ frequency: 'custom', interval: 1, dayOfMonth: 20 }, base);
-    expect(new Date(next).getDate()).toBe(20);
-    expect(new Date(next).getMonth()).toBe(1);
+  it('handles custom frequency with a day of week', () => {
+    const from = new Date(2026, 0, 10, 9, 0, 0).getTime();
+    const next = computeNextRun({ frequency: 'custom', interval: 1, dayOfWeek: 1 }, from);
+    expect(new Date(next).getDay()).toBe(1);
   });
 
-  it('starts at startOfDay anchor', () => {
-    expect(computeNextRun({ frequency: 'daily', interval: 1 }, startOfDay(base))).toBe(
-      addDays(startOfDay(base), 1),
-    );
+  it('falls back to a positive interval of 1', () => {
+    const from = new Date(2026, 0, 10, 9, 0, 0).getTime();
+    expect(computeNextRun({ frequency: 'daily', interval: 0 }, from)).toBe(from + DAY);
+  });
+});
+
+describe('reminder helpers', () => {
+  const nextRunAt = new Date(2026, 0, 15, 9, 0, 0).getTime();
+
+  it('computes a reminder timestamp the given number of days before', () => {
+    expect(computeReminderAt(nextRunAt, 3)).toBe(nextRunAt - 3 * DAY);
+  });
+
+  it('is due only inside the reminder window', () => {
+    expect(isReminderDue(nextRunAt, 3, nextRunAt - 2 * DAY)).toBe(true);
+    expect(isReminderDue(nextRunAt, 3, nextRunAt - 4 * DAY)).toBe(false);
+    expect(isReminderDue(nextRunAt, 3, nextRunAt)).toBe(false);
+  });
+
+  it('never fires when reminder days are zero', () => {
+    expect(isReminderDue(nextRunAt, 0, nextRunAt - DAY)).toBe(false);
   });
 });

@@ -23,6 +23,7 @@ export default function RootLayout() {
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+              <Stack.Screen name="recurring" options={{ headerShown: true, title: 'Recurring' }} />
               <Stack.Screen
                 name="dev/design-system"
                 options={{ headerShown: true, title: 'Design System' }}

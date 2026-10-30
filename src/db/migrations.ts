@@ -4,6 +4,8 @@ import { ALL_DDL_SQL } from './schema';
 export const MIGRATIONS: string[] = [
   `-- 001: initial schema + indexes
 ${ALL_DDL_SQL.join('\n')}`,
+  `-- 002: add reminder lead time to recurring transactions
+ALTER TABLE recurring_transactions ADD COLUMN reminder_days INTEGER NOT NULL DEFAULT 0;`,
 ];
 
 export async function runMigrations(db: Db): Promise<void> {

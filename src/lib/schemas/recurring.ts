@@ -14,6 +14,7 @@ export const recurringSchema = z.object({
   dayOfMonth: z.number().int().min(1).max(31).nullable().optional(),
   startOn: z.number().int(),
   endOn: z.number().int().nullable().optional(),
+  reminderDays: z.number().int().min(0).max(60).default(0),
   note: z.string().max(500).nullable().optional(),
   isActive: z.boolean().default(true),
 });

@@ -1,11 +1,25 @@
 import { addDays, addMonths, addYears } from './date';
 import type { RecurringFrequency } from './schemas';
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 export interface NextRunRule {
   frequency: RecurringFrequency;
   interval: number;
   dayOfWeek?: number | null;
   dayOfMonth?: number | null;
+}
+
+export function computeReminderAt(nextRunAt: number, reminderDays: number): number {
+  return nextRunAt - reminderDays * DAY_MS;
+}
+
+export function isReminderDue(nextRunAt: number, reminderDays: number, nowMs: number): boolean {
+  if (reminderDays <= 0) {
+    return false;
+  }
+  const remindAt = computeReminderAt(nextRunAt, reminderDays);
+  return nowMs >= remindAt && nowMs < nextRunAt;
 }
 
 function setDayOfMonth(ms: number, day: number): number {

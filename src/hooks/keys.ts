@@ -38,3 +38,9 @@ export const insightKeys = {
   breakdown: (rangeKey: string) => ['insights', 'breakdown', rangeKey] as const,
   trend: (rangeKey: string, granularity: string) => ['insights', 'trend', rangeKey, granularity] as const,
 };
+
+export const recurringKeys = {
+  all: ['recurring'] as const,
+  list: () => ['recurring', 'list'] as const,
+  one: (id: string) => ['recurring', 'one', id] as const,
+};

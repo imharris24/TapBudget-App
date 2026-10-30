@@ -22,6 +22,7 @@ export interface RecurringTransaction {
   startOn: number;
   endOn: number | null;
   nextRunAt: number | null;
+  reminderDays: number;
   note: string | null;
   isActive: boolean;
   createdAt: number;
@@ -42,6 +43,7 @@ interface RecurringRow {
   start_on: number;
   end_on: number | null;
   next_run_at: number | null;
+  reminder_days: number;
   note: string | null;
   is_active: number;
   created_at: number;
@@ -49,7 +51,7 @@ interface RecurringRow {
   deleted_at: number | null;
 }
 
-const RECURRING_COLUMNS = `id, wallet_id, category_id, amount, kind, frequency, interval, day_of_week, day_of_month, start_on, end_on, next_run_at, note, is_active, created_at, updated_at, deleted_at`;
+const RECURRING_COLUMNS = `id, wallet_id, category_id, amount, kind, frequency, interval, day_of_week, day_of_month, start_on, end_on, next_run_at, reminder_days, note, is_active, created_at, updated_at, deleted_at`;
 
 function mapRecurring(row: RecurringRow): RecurringTransaction {
   return {
@@ -65,6 +67,7 @@ function mapRecurring(row: RecurringRow): RecurringTransaction {
     startOn: row.start_on,
     endOn: row.end_on,
     nextRunAt: row.next_run_at,
+    reminderDays: row.reminder_days,
     note: row.note,
     isActive: row.is_active === 1,
     createdAt: row.created_at,
@@ -108,8 +111,8 @@ export function createRecurringRepository(provider: DbProvider) {
     const id = newId();
     const nextRunAt = computeNextRun({ ...input, interval: input.interval ?? 1 }, input.startOn);
     await db.runAsync(
-      `INSERT INTO recurring_transactions (id, wallet_id, category_id, amount, kind, frequency, interval, day_of_week, day_of_month, start_on, end_on, next_run_at, note, is_active, created_at, updated_at, deleted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, NULL)`,
+      `INSERT INTO recurring_transactions (id, wallet_id, category_id, amount, kind, frequency, interval, day_of_week, day_of_month, start_on, end_on, next_run_at, reminder_days, note, is_active, created_at, updated_at, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, NULL)`,
       id,
       input.walletId,
       input.categoryId ?? null,
@@ -122,6 +125,7 @@ export function createRecurringRepository(provider: DbProvider) {
       input.startOn,
       input.endOn ?? null,
       nextRunAt,
+      input.reminderDays ?? 0,
       input.note ?? null,
       now,
       now,
@@ -141,7 +145,7 @@ export function createRecurringRepository(provider: DbProvider) {
     }
     const now = nowMs();
     await db.runAsync(
-      `UPDATE recurring_transactions SET wallet_id = ?, category_id = ?, amount = ?, kind = ?, frequency = ?, interval = ?, day_of_week = ?, day_of_month = ?, start_on = ?, end_on = ?, note = ?, is_active = ?, updated_at = ? WHERE id = ?`,
+      `UPDATE recurring_transactions SET wallet_id = ?, category_id = ?, amount = ?, kind = ?, frequency = ?, interval = ?, day_of_week = ?, day_of_month = ?, start_on = ?, end_on = ?, reminder_days = ?, note = ?, is_active = ?, updated_at = ? WHERE id = ?`,
       input.walletId ?? existing.walletId,
       input.categoryId !== undefined ? input.categoryId : existing.categoryId,
       input.amount ?? existing.amount,
@@ -152,6 +156,7 @@ export function createRecurringRepository(provider: DbProvider) {
       input.dayOfMonth !== undefined ? input.dayOfMonth : existing.dayOfMonth,
       input.startOn ?? existing.startOn,
       input.endOn !== undefined ? input.endOn : existing.endOn,
+      input.reminderDays !== undefined ? input.reminderDays : existing.reminderDays,
       input.note !== undefined ? input.note : existing.note,
       input.isActive !== undefined ? (input.isActive ? 1 : 0) : existing.isActive ? 1 : 0,
       now,
@@ -195,7 +200,32 @@ export function createRecurringRepository(provider: DbProvider) {
     );
   }
 
-  return { list, get, dueJobs, create, update, softDelete, advanceNextRun };
+  async function skipOccurrence(id: string): Promise<void> {
+    const db = await provider();
+    const rule = await get(id);
+    if (!rule) {
+      return;
+    }
+    const base = rule.nextRunAt ?? rule.startOn;
+    const next = computeNextRun(rule, base);
+    await db.runAsync(
+      'UPDATE recurring_transactions SET next_run_at = ?, updated_at = ? WHERE id = ?',
+      next,
+      nowMs(),
+      id,
+    );
+  }
+
+  async function deactivate(id: string): Promise<void> {
+    const db = await provider();
+    await db.runAsync(
+      'UPDATE recurring_transactions SET is_active = 0, updated_at = ? WHERE id = ?',
+      nowMs(),
+      id,
+    );
+  }
+
+  return { list, get, dueJobs, create, update, softDelete, advanceNextRun, skipOccurrence, deactivate };
 }
 
 export type RecurringRepository = ReturnType<typeof createRecurringRepository>;

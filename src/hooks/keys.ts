@@ -16,3 +16,18 @@ export const transactionKeys = {
   list: (filterKey: string) => ['transactions', 'list', filterKey] as const,
   one: (id: string) => ['transactions', 'one', id] as const,
 };
+
+export const budgetKeys = {
+  all: ['budgets'] as const,
+  list: () => ['budgets', 'list'] as const,
+  one: (id: string) => ['budgets', 'one', id] as const,
+  health: (id: string) => ['budgets', 'health', id] as const,
+  healthList: () => ['budgets', 'health-list'] as const,
+};
+
+export const goalKeys = {
+  all: ['goals'] as const,
+  list: () => ['goals', 'list'] as const,
+  one: (id: string) => ['goals', 'one', id] as const,
+  progress: (id: string) => ['goals', 'progress', id] as const,
+};

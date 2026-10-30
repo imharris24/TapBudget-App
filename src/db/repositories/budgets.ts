@@ -1,10 +1,18 @@
 import type { DbProvider } from '../client';
 import { newId } from '@/lib/id';
-import { nowMs } from '@/lib/date';
-import { periodRange } from '@/lib/date';
+import { nowMs, periodRange } from '@/lib/date';
+import {
+  budgetHealthStatus as healthStatus,
+  carryForward,
+  nextPeriodAmount,
+  nextPeriodRange,
+  type BudgetHealthStatus,
+  type DateRange,
+} from '@/lib/budget';
 import type { BudgetPeriod, CreateBudgetInput, UpdateBudgetInput } from '@/lib/schemas';
 
-export type BudgetHealthStatus = 'on-track' | 'near-limit' | 'over-budget';
+export { healthStatus };
+export type { BudgetHealthStatus };
 
 export interface Budget {
   id: string;
@@ -26,6 +34,14 @@ export interface BudgetHealth {
   spent: number;
   percent: number;
   status: BudgetHealthStatus;
+}
+
+export interface RolloverPreview {
+  budget: Budget;
+  nextRange: DateRange;
+  carry: number;
+  nextAmount: number;
+  spent: number;
 }
 
 interface BudgetRow {
@@ -66,16 +82,6 @@ function mapBudget(row: BudgetRow): Budget {
   };
 }
 
-export function healthStatus(percent: number): BudgetHealthStatus {
-  if (percent >= 100) {
-    return 'over-budget';
-  }
-  if (percent >= 80) {
-    return 'near-limit';
-  }
-  return 'on-track';
-}
-
 export function createBudgetsRepository(provider: DbProvider) {
   async function listActive(period?: BudgetPeriod): Promise<Budget[]> {
     const db = await provider();
@@ -99,7 +105,10 @@ export function createBudgetsRepository(provider: DbProvider) {
     return row ? mapBudget(row) : null;
   }
 
-  async function spentFor(categoryId: string, range: { start: number; end: number }): Promise<number> {
+  async function spentFor(
+    categoryId: string,
+    range: { start: number; end: number },
+  ): Promise<number> {
     const db = await provider();
     const row = await db.getFirstAsync<{ total: number }>(
       'SELECT COALESCE(SUM(amount), 0) AS total FROM transactions WHERE category_id = ? AND kind = ? AND deleted_at IS NULL AND happened_at BETWEEN ? AND ?',
@@ -179,7 +188,12 @@ export function createBudgetsRepository(provider: DbProvider) {
     if (!budget) {
       return null;
     }
-    const range = periodRange(budget.period, anchorMs, budget.startsOn ?? undefined, budget.endsOn ?? undefined);
+    const range = periodRange(
+      budget.period,
+      anchorMs,
+      budget.startsOn ?? undefined,
+      budget.endsOn ?? undefined,
+    );
     const row = await db.getFirstAsync<SpentRow>(
       `SELECT b.id, b.amount AS limit_minor,
               COALESCE((SELECT SUM(t.amount) FROM transactions t WHERE t.category_id = b.category_id AND t.kind = 'expense' AND t.deleted_at IS NULL AND t.happened_at BETWEEN ? AND ?), 0) AS spent_minor
@@ -200,6 +214,39 @@ export function createBudgetsRepository(provider: DbProvider) {
     };
   }
 
+  async function listWithHealth(anchorMs = nowMs()): Promise<BudgetHealth[]> {
+    const budgets = await listActive();
+    const result: BudgetHealth[] = [];
+    for (const budget of budgets) {
+      const entry = await health(budget.id, anchorMs);
+      if (entry) {
+        result.push(entry);
+      }
+    }
+    return result;
+  }
+
+  async function rolloverPreview(id: string, anchorMs = nowMs()): Promise<RolloverPreview | null> {
+    const entry = await health(id, anchorMs);
+    if (!entry) {
+      return null;
+    }
+    const nextRange = nextPeriodRange(
+      entry.budget.period,
+      anchorMs,
+      entry.budget.startsOn ?? undefined,
+      entry.budget.endsOn ?? undefined,
+    );
+    const carry = carryForward(entry.limit, entry.spent, entry.budget.rollover);
+    return {
+      budget: entry.budget,
+      nextRange,
+      carry,
+      nextAmount: nextPeriodAmount(entry.limit, entry.spent, entry.budget.rollover),
+      spent: entry.spent,
+    };
+  }
+
   async function count(): Promise<number> {
     const db = await provider();
     const row = await db.getFirstAsync<{ count: number }>(
@@ -208,7 +255,18 @@ export function createBudgetsRepository(provider: DbProvider) {
     return row?.count ?? 0;
   }
 
-  return { listActive, get, spentFor, create, update, softDelete, health, count };
+  return {
+    listActive,
+    get,
+    spentFor,
+    create,
+    update,
+    softDelete,
+    health,
+    listWithHealth,
+    rolloverPreview,
+    count,
+  };
 }
 
 export type BudgetsRepository = ReturnType<typeof createBudgetsRepository>;

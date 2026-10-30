@@ -1,15 +1,11 @@
 import { render, screen } from '@testing-library/react-native';
 import type { ComponentType } from 'react';
 
-import BudgetsScreen from '@/app/(tabs)/budgets';
-import GoalsScreen from '@/app/(tabs)/goals';
 import SettingsScreen from '@/app/(tabs)/settings';
 import StatsScreen from '@/app/(tabs)/stats';
 
 const SCREENS: readonly [string, ComponentType][] = [
   ['Stats', StatsScreen],
-  ['Budgets', BudgetsScreen],
-  ['Goals', GoalsScreen],
   ['Settings', SettingsScreen],
 ];
 

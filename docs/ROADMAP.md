@@ -52,7 +52,7 @@
 | 0.4 | ESLint + Prettier + strict TS | `npm run lint`, `npm run typecheck` |
 | 0.5 | Jest + `jest-expo` + RTL setup | See `TESTING.md` |
 | 0.6 | CI workflow | `.github/workflows/ci.yml` (lint, typecheck, test) |
-| 0.7 | Theme tokens skeleton | `src/theme/*` per `DESIGN_SYSTEM.md` |
+| 0.7 | Theme tokens skeleton | `src/theme/*` per `DESIGN.md` |
 | 0.8 | EAS config + profiles | `eas.json`, `app.config.ts` |
 
 **DoD:** `npx expo start` boots; lint/typecheck/test pass; docs directory present.

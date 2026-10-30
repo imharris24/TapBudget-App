@@ -187,10 +187,12 @@ All planning docs live in [`/docs`](docs/):
 
 | Doc | What it covers |
 |-----|----------------|
+| [`README.md`](docs/README.md) | Documentation index / entry point |
 | [`AGENTS.md`](docs/AGENTS.md) | Instructions for AI coding agents in this repo |
 | [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System architecture, layers, tech choices, ADRs |
 | [`DATABASE.md`](docs/DATABASE.md) | Schema, indexes, migrations, money model, sync |
-| [`DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Tokens, typography, components, dark mode, a11y |
+| [`DESIGN.md`](docs/DESIGN.md) | **Active** design system: Teamly-inspired tokens, typography, components, dark mode, a11y |
+| [`DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Superseded design proposal (peach/neo-brutalist) — reference only |
 | [`PRODUCT_REQUIREMENT_DOCUMENT.md`](docs/PRODUCT_REQUIREMENT_DOCUMENT.md) | Features, ACs, personas, free/premium matrix |
 | [`SECURITY.md`](docs/SECURITY.md) | Threat model, key hierarchy, encryption, lock |
 | [`TESTING.md`](docs/TESTING.md) | Jest + E2E strategy, coverage targets, CI |

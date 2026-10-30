@@ -7,8 +7,9 @@
 
 ## Current Status
 
-- **Phase:** `0 — Bootstrap` (see [`ROADMAP.md`](ROADMAP.md)).
-- The app skeleton is **not scaffolded yet** — these docs describe the *target* architecture and plan.
+- **Phase:** `1 — Foundation` in progress (see [`ROADMAP.md`](ROADMAP.md)).
+- Phase 0 (Bootstrap) is complete: Expo + TypeScript skeleton, `src/` layout, core deps, lint/typecheck,
+  Jest + RTL, CI workflow, theme skeleton, and EAS config are all in place.
 - Docs are the source of truth and must be updated when scope or conventions change.
 
 ---

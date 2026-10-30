@@ -7,6 +7,21 @@
 
 ---
 
+## Contents
+
+- [1. Vision & Positioning](#1-vision--positioning)
+- [2. Target Users & Personas](#2-target-users--personas)
+- [3. Product Principles](#3-product-principles)
+- [4. Scope](#4-scope)
+- [5. Feature Requirements](#5-feature-requirements-with-acceptance-criteria)
+- [6. Non-Functional Requirements](#6-non-functional-requirements)
+- [7. Metrics (KPIs)](#7-metrics-kpis)
+- [8. Free vs Premium Matrix](#8-free-vs-premium-matrix)
+- [9. Release Criteria](#9-release-criteria-definition-of-done-for-v10)
+- [10. Open Questions / Risks](#10-open-questions--risks)
+
+---
+
 ## 1. Vision & Positioning
 
 ### 1.1 Vision

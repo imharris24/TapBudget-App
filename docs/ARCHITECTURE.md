@@ -6,6 +6,24 @@
 
 ---
 
+## Contents
+
+- [1. Goals & Non-Goals](#1-goals--non-goals)
+- [2. High-Level Layer Diagram](#2-high-level-layer-diagram)
+- [3. Technology Choices](#3-technology-choices)
+- [4. Directory Structure](#4-directory-structure)
+- [5. Data Flow](#5-data-flow)
+- [6. Navigation](#6-navigation)
+- [7. State Management Strategy](#7-state-management-strategy)
+- [8. Feature Modules](#8-feature-modules)
+- [9. Cloudflare BaaS (Optional)](#9-cloudflare-baas-optional)
+- [10. Payments & Premium](#10-payments--premium)
+- [11. Error Handling & Resilience](#11-error-handling--resilience)
+- [12. Build & Release](#12-build--release)
+- [13. Architecture Decision Records (ADR)](#13-architecture-decision-records-adr)
+
+---
+
 ## 1. Goals & Non-Goals
 
 ### Goals

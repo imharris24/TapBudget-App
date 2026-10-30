@@ -5,6 +5,21 @@
 
 ---
 
+## Contents
+
+- [1. Principles](#1-principles)
+- [2. Schema (DDL)](#2-schema-ddl)
+- [3. Indexes](#3-indexes)
+- [4. Migrations](#4-migrations)
+- [5. Repositories](#5-repositories)
+- [6. Important Queries](#6-important-queries)
+- [7. Money & Currency](#7-money--currency)
+- [8. Cloud Sync (Cloudflare D1)](#8-cloud-sync-cloudflare-d1)
+- [9. Backup & Restore](#9-backup--restore)
+- [10. Data Lifecycle & Retention](#10-data-lifecycle--retention)
+
+---
+
 ## 1. Principles
 
 1. **Money is integer minor units.** Store amounts as `INTEGER` (cents, paise, etc.) — never

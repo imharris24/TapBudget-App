@@ -5,6 +5,18 @@
 
 ---
 
+## Contents
+
+- [1. Project Overview](#1-project-overview)
+- [2. Golden Rules (MUST follow)](#2-golden-rules-must-follow)
+- [3. Repository Layout](#3-repository-layout)
+- [4. Commands](#4-commands)
+- [5. Coding Conventions](#5-coding-conventions)
+- [6. Feature Workflow (agents)](#6-feature-workflow-agents)
+- [7. Do Not](#7-do-not)
+
+---
+
 ## 1. Project Overview
 
 **TapBudget 2.0** (internal codename **PeachX**) is a local-first, privacy-first personal finance
@@ -88,8 +100,11 @@ legacy TapBudget app (now archived in `/legacy`).
 | Unit tests | `npm test` (`jest`) |
 | Watch tests | `npm run test:watch` |
 | Coverage | `npm run test:coverage` |
+| Logic-only tests | `npm run test:logic` (`src/lib`, `src/features`, `src/db`) |
+| Component tests | `npm run test:components` (`src/components`, `src/app`) |
+| CI test run | `npm run test:ci` (coverage, limited workers) |
 | E2E (Android) | `npm run e2e:android` |
-| Generate DB types | `npm run db:generate` |
+| Generate DB types | `npm run db:generate` — *not added yet* |
 | Build (EAS) | `eas build --platform android` |
 | Prebuild native | `npx expo prebuild` |
 

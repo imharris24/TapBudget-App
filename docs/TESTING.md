@@ -5,6 +5,22 @@
 
 ---
 
+## Contents
+
+- [1. Testing Goals](#1-testing-goals)
+- [2. Test Pyramid](#2-test-pyramid)
+- [3. Tooling Setup](#3-tooling-setup)
+- [4. Unit Testing](#4-unit-testing)
+- [5. Component Testing](#5-component-testing)
+- [6. Integration Tests](#6-integration-tests-feature-level)
+- [7. E2E (Maestro)](#7-e2e-maestro)
+- [8. Performance & Reliability](#8-performance--reliability-testing)
+- [9. CI Integration](#9-ci-integration-githubworkflowsciyml)
+- [10. Coverage Targets](#10-coverage-targets-definition-of-done-per-pr)
+- [11. Testing Caveats](#11-testing-caveats)
+
+---
+
 ## 1. Testing Goals
 
 - Catch regressions in money math, date logic, and sync conflict resolution (the highest-risk code).

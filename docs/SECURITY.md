@@ -6,6 +6,24 @@
 
 ---
 
+## Contents
+
+- [1. Security Objectives](#1-security-objectives)
+- [2. Threat Model](#2-threat-model)
+- [3. Key Hierarchy](#3-key-hierarchy)
+- [4. Encryption at Rest](#4-encryption-at-rest)
+- [5. App Lock & Authentication](#5-app-lock--authentication)
+- [6. Network Security](#6-network-security)
+- [7. Secrets Management](#7-secrets-management)
+- [8. Data Safety Declaration](#8-data-safety--collection-declaration-play-store)
+- [9. Secure Coding Practices](#9-secure-coding-practices)
+- [10. Platform Hardening](#10-platform-hardening-android)
+- [11. Security Testing](#11-security-testing)
+- [12. Incident Response](#12-incident-response)
+- [13. Reporting a Vulnerability](#13-reporting-a-vulnerability)
+
+---
+
 ## 1. Security Objectives
 
 1. **Confidentiality** — transaction amounts, notes, and wallet balances are unreadable by anyone
@@ -213,5 +231,9 @@
 
 ## 13. Reporting a Vulnerability
 
-Please report security issues privately to the maintainer (see `PRIVACY_POLICY.md`), do **not** open
-a public issue with exploit details. We acknowledge within 48h and aim to fix criticals within 7 days.
+Please report security issues privately to the maintainer (see [`legacy/PRIVACY_POLICY.md`](../legacy/PRIVACY_POLICY.md)),
+do **not** open a public issue with exploit details. We acknowledge within 48h and aim to fix
+criticals within 7 days.
+
+> The legacy privacy policy is the reference until a v2 `docs/PRIVACY_POLICY.md` is written before
+> the v1.0 release (see `PRODUCT_REQUIREMENT_DOCUMENT.md` § 9).

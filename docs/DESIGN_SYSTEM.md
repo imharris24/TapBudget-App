@@ -6,6 +6,23 @@
 
 ---
 
+## Contents
+
+- [1. Design Philosophy](#1-design-philosophy)
+- [2. Token Architecture](#2-token-architecture)
+- [3. Color Tokens](#3-color-tokens)
+- [4. Typography](#4-typography)
+- [5. Spacing & Layout](#5-spacing--layout)
+- [6. Iconography](#6-iconography)
+- [7. Motion](#7-motion)
+- [8. Core Components](#8-core-components)
+- [9. Screens & Layout Patterns](#9-screens--layout-patterns)
+- [10. Accessible Design](#10-accessible-design)
+- [11. Brand Assets](#11-brand-assets)
+- [12. How to Add a Component](#12-how-to-add-a-component)
+
+---
+
 ## 1. Design Philosophy
 
 **"Bold, clean, and instantly usable."**
@@ -149,7 +166,9 @@ src/theme/
 
 ---
 
-## 8. Core Components (`src/components/ui`)
+## 8. Core Components
+
+> Defined in `src/components/ui` and exported from `src/components/ui/index.ts`.
 
 | Component | Description |
 |-----------|-------------|

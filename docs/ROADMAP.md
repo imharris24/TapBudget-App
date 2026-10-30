@@ -6,6 +6,30 @@
 
 ---
 
+## Contents
+
+- [0. Ground Rules](#0-ground-rules)
+- [Phase 0 — Bootstrap](#phase-0--bootstrap-week-0)
+- [Phase 1 — Foundation](#phase-1--foundation-theme-navigation-providers-week-1)
+- [Phase 2 — Data Layer](#phase-2--data-layer-schema-migrations-repositories-week-12)
+- [Phase 3 — Security](#phase-3--security-encryption-lock-keys-week-23)
+- [Phase 4 — Core Features](#phase-4--core-features-wallets-transactions-categories-week-34)
+- [Phase 5 — Budgets & Savings Goals](#phase-5--budgets--savings-goals-week-45)
+- [Phase 6 — Insights & Stats](#phase-6--insights--stats-week-56)
+- [Phase 7 — Recurring Transactions](#phase-7--recurring-transactions-week-6)
+- [Phase 8 — Import / Export & Backup](#phase-8--import--export--backup-week-67)
+- [Phase 9 — Receipts & Pro](#phase-9--receipts--pro-ocr--statement-import-week-78)
+- [Phase 10 — Monetization](#phase-10--monetization-premium-week-89)
+- [Phase 11 — Cloud Sync](#phase-11--cloud-sync-optional-premium-week-911)
+- [Phase 12 — Widget & Polish](#phase-12--widget-notifications-polish-deep-links-week-1112)
+- [Phase 13 — Hardening & Release](#phase-13--hardening-qa-release-week-1214)
+- [Phase 14 — Post-Launch](#phase-14--post-launch-v11)
+- [Timeline Summary](#timeline-summary)
+- [Dependency Graph](#dependency-graph-critical-path)
+- [Tracking](#tracking)
+
+---
+
 ## 0. Ground Rules
 
 - **Local-first first.** Never build a feature that *requires* the network.

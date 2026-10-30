@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Splash } from '@/components/Splash';
-import { AppProviders } from '@/providers/AppProviders';
+import { AppProviders, AppLockProvider } from '@/providers';
 
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
@@ -19,13 +19,16 @@ export default function RootLayout() {
       <AppProviders>
         <StatusBar style="auto" />
         {ready ? (
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen
-              name="dev/design-system"
-              options={{ headerShown: true, title: 'Design System' }}
-            />
-          </Stack>
+          <AppLockProvider>
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+              <Stack.Screen
+                name="dev/design-system"
+                options={{ headerShown: true, title: 'Design System' }}
+              />
+            </Stack>
+          </AppLockProvider>
         ) : (
           <Splash />
         )}

@@ -16,13 +16,13 @@
 
 ## Phase 3 — Security
 
-- [ ] 3.1 Key hierarchy: Device Key (SecureStore) → AEK via HKDF (`src/lib/crypto.ts`, `src/services/security/*`)
-- [ ] 3.2 AES-256-GCM column encryption fallback (`src/lib/crypto.ts`)
-- [ ] 3.3 PIN setup/verify/change with scrypt/PBKDF2 hash + throttle (`src/services/security/pin.ts`)
-- [ ] 3.4 Biometric gate (`src/services/security/biometrics.ts`)
-- [ ] 3.5 App lock provider: idle timeout, foreground lock, manual lock (`src/services/security/lock.ts`, `src/providers/AppLockProvider.tsx`)
-- [ ] 3.6 SecurityLock / PinPad / SecuritySetup screens + onboarding wiring (`src/app/(auth)/*`)
-- [ ] 3.7 Crypto + PIN + lock unit tests
+- [x] 3.1 Key hierarchy: Device Key (SecureStore) → AEK via HKDF (`src/lib/crypto.ts`, `src/services/security/keys.ts`)
+- [x] 3.2 AES-256-GCM column encryption fallback (`src/lib/crypto.ts`)
+- [x] 3.3 PIN setup/verify/change with PBKDF2 hash + throttle (`src/services/security/pin.ts`)
+- [x] 3.4 Biometric gate (`src/services/security/biometrics.ts`)
+- [x] 3.5 App lock provider: idle timeout, foreground lock, manual lock (`src/services/security/lock.ts`, `src/providers/AppLockProvider.tsx`)
+- [x] 3.6 SecurityLock / PinPad / SecuritySetup screens + onboarding wiring (`src/app/onboarding/*`, `src/components/feature/*`)
+- [x] 3.7 Crypto + PIN + lock unit tests
 
 ## Phase 4 — Core Features
 

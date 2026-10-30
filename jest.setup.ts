@@ -9,6 +9,23 @@ jest.mock('expo-crypto');
 jest.mock('expo-file-system');
 jest.mock('expo-sharing');
 
+jest.mock('lucide-react-native', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const createIcon = (name: string) => {
+    const Icon = (props: Record<string, unknown>) =>
+      React.createElement(View, { ...props, accessibilityLabel: name });
+    Icon.displayName = name;
+    return Icon;
+  };
+  return new Proxy(
+    {},
+    {
+      get: (_target, prop) => createIcon(String(prop)),
+    },
+  );
+});
+
 jest.mock('expo-router', () => {
   const Stub = ({ children }: { children?: ReactNode }) => children ?? null;
   const router = {

@@ -1,6 +1,6 @@
 # tasklist.md — TapBudget 2.0 (PeachX) Task Tracker
 
-> Working task list for Phases 2–4. Update status as tasks complete.
+> Working task list for Phases 2–8. Update status as tasks complete.
 > Legend: `[ ]` pending, `[x]` done, `[~]` in progress. Each task = one commit when green.
 
 ## Phase 2 — Data Layer
@@ -33,8 +33,46 @@
 - [x] 4.5 Home dashboard composition (`src/app/(tabs)/index.tsx`)
 - [x] 4.6 Component + integration tests for add/edit/delete flows (`src/app/(tabs)/__tests__/home.integration.test.tsx`, `src/db/test-utils/install-repos.ts`)
 
+## Phase 5 — Budgets & Savings Goals
+
+- [x] 5.1 Budgets create/edit + health computation (`src/lib/budget.ts`, `src/db/repositories/budgets.ts`, `src/hooks/useBudgets.ts`)
+- [x] 5.2 BudgetHealthBar + statuses (`src/components/feature/BudgetHealthBar.tsx`)
+- [x] 5.3 Rollover carry-forward + envelope transfers (`src/lib/budget.ts`, `budgets.rolloverPreview`)
+- [x] 5.4 Goals create/contribute/withdraw + progress ring + milestone (`src/components/feature/{GoalFormSheet,GoalContributeSheet,GoalProgressRing}.tsx`, `src/features/goals/meta.ts`)
+- [x] 5.5 Budget/goal screens + tests (`src/app/(tabs)/{budgets,goals}.tsx`, `__tests__/{budgets,goals}.test.tsx`)
+- [x] 5.6 Budget 80%/100% notifications (`src/services/notifications/budgetAlerts.ts`, `src/hooks/useBudgetAlerts.ts`)
+
+## Phase 6 — Insights & Stats
+
+- [ ] 6.1 Period summaries (income/expense/net + delta) (`src/features/insights/*`)
+- [ ] 6.2 Category breakdown chart + ranked list
+- [ ] 6.3 Trend line chart (daily/weekly)
+- [ ] 6.4 Drill-down: category → filtered transactions
+- [ ] 6.5 Theme-aware charts (`src/components/feature/*Chart*.tsx`)
+- [ ] 6.6 Stats screen + tests (`src/app/(tabs)/stats.tsx`)
+
+## Phase 7 — Recurring Transactions
+
+- [ ] 7.1 Recurring rule CRUD + UI (`src/components/feature/RecurringFormSheet.tsx`)
+- [ ] 7.2 Due-job computation + next_run_at advance (`src/db/repositories/recurring.ts`, `src/lib/recurring.ts`)
+- [ ] 7.3 App-open catch-up (`src/services/recurring/runner.ts`)
+- [ ] 7.4 Reminder notifications with lead time (`src/services/notifications/recurringReminders.ts`)
+- [ ] 7.5 Skip-this-occurrence, edit without rewriting history
+- [ ] 7.6 Unit tests for next-run math
+
+## Phase 8 — Import / Export & Backup
+
+- [ ] 8.1 CSV export + share sheet (`src/lib/csv.ts`, `src/services/backup/csv.ts`)
+- [ ] 8.2 JSON backup (schema version) + idempotent restore (`src/services/backup/json.ts`)
+- [ ] 8.3 JSON import
+- [ ] 8.4 XLSX import + mapping + invalid-row reporting (Pro, deferred)
+- [ ] 8.5 Optional passphrase encryption on backups (`src/services/backup/crypto.ts`)
+- [ ] 8.6 Round-trip tests (CSV/JSON)
+
 ## Notes
 
 - Commit after each task once lint/typecheck/test are green.
 - Use `npm.cmd` for all npm invocations on this machine.
 - Do not modify `/legacy`; do not commit secrets.
+- Phase 6 charts built with `react-native-svg` (installed) instead of `react-native-gifted-charts`
+  (not installed; avoids a risky native dep).

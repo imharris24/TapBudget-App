@@ -9,7 +9,7 @@
 - **Stack:** React Native + Expo (SDK 58) + TypeScript (strict), expo-router, expo-sqlite, zustand,
   TanStack Query, react-hook-form, zod, @expo/ui.
 - **Branch:** `main`.
-- **Status:** Phases 1–4 complete (Foundation, Data Layer, Security, Core Features). Next: Phase 5 (Budgets & Goals).
+- **Status:** Phases 1–5 complete (Foundation, Data Layer, Security, Core Features, Budgets & Goals). Next: Phase 6 (Insights & Stats).
 
 ## Golden Rules (from docs/AGENTS.md)
 
@@ -68,6 +68,8 @@ UI (src/app, src/components) → Hooks/State (src/hooks, TanStack Query) → Sto
 - **Phase 4 — Core Features:** DONE. Wallets (list/create/edit/archive/balance/transfer), categories
   (manage/reorder/seed), transactions (quick-add/list/filters/detail/edit/delete),
   BalanceHero/TransactionItem/EmptyState/QuickAddSheet, Home dashboard, integration tests.
-- **Phase 5 — Budgets & Savings Goals:** NEXT. Budgets create/edit (category + wallet + period +
-  amount) + health, BudgetHealthBar + statuses, rollover, goals create/contribute/withdraw + progress
-  ring, budget/goal screens + tests, budget 80%/100% notifications.
+- **Phase 5 — Budgets & Savings Goals:** DONE. Budgets create/edit + health, BudgetHealthBar +
+  statuses, rollover carry-forward + envelope helpers, goals create/contribute/withdraw + progress
+  ring + milestone, budget/goal screens + tests, budget 80%/100% notifications.
+- **Phase 6 — Insights & Stats:** NEXT. Period summaries, category breakdown + trend charts,
+  drill-down, theme-aware charts (react-native-svg), stats screen + tests.

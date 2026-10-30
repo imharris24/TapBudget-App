@@ -20,7 +20,8 @@
 | [`AGENTS.md`](AGENTS.md) | Instructions for AI coding assistants working in this repo (read first) | Working in the codebase |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | System architecture, layers, tech choices, data flow, ADRs | Designing or reviewing a feature |
 | [`DATABASE.md`](DATABASE.md) | Data model, schema, indexes, migrations, money model, sync | Working with data or repositories |
-| [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) | Tokens, typography, components, motion, dark mode, a11y | Building UI |
+| [`DESIGN.md`](DESIGN.md) | UI design system: Teamly-inspired palette, typography, component & screen patterns | Building UI |
+| [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) | Superseded design proposal (peach/neo-brutalist) — reference only | Historical context |
 | [`PRODUCT_REQUIREMENT_DOCUMENT.md`](PRODUCT_REQUIREMENT_DOCUMENT.md) | Vision, personas, features, acceptance criteria, free/premium matrix | Defining scope or acceptance |
 | [`SECURITY.md`](SECURITY.md) | Threat model, key hierarchy, encryption, app lock | Touching auth, crypto, or sync |
 | [`TESTING.md`](TESTING.md) | Jest + Maestro strategy, coverage targets, CI | Writing or running tests |
@@ -34,7 +35,7 @@
    building and why.
 2. **Anyone:** [`ROADMAP.md`](ROADMAP.md) — *how* it gets built, phase by phase.
 3. **Engineers:** [`ARCHITECTURE.md`](ARCHITECTURE.md) — *where* each piece lives and how it fits.
-4. **Engineers:** [`DATABASE.md`](DATABASE.md) and [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) — the two
+4. **Engineers:** [`DATABASE.md`](DATABASE.md) and [`DESIGN.md`](DESIGN.md) — the two
    foundations every feature builds on.
 5. **AI agents / contributors:** [`AGENTS.md`](AGENTS.md) — the *rules of the road* in this repo.
 6. **Security & privacy:** [`SECURITY.md`](SECURITY.md) — the trust model.

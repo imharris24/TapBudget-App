@@ -5,11 +5,9 @@ import BudgetsScreen from '@/app/(tabs)/budgets';
 import GoalsScreen from '@/app/(tabs)/goals';
 import SettingsScreen from '@/app/(tabs)/settings';
 import StatsScreen from '@/app/(tabs)/stats';
-import WalletsScreen from '@/app/(tabs)/wallets';
 
 const SCREENS: readonly [string, ComponentType][] = [
   ['Stats', StatsScreen],
-  ['Wallets', WalletsScreen],
   ['Budgets', BudgetsScreen],
   ['Goals', GoalsScreen],
   ['Settings', SettingsScreen],

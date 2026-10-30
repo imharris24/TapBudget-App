@@ -36,6 +36,7 @@ export function Toast({
   return (
     <View
       accessibilityRole="alert"
+      accessible
       style={[
         styles.toast,
         { backgroundColor: colors.surface, borderColor: colors.border, ...shadows.modal },

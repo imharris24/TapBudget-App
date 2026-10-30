@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Card } from '@/components/ui';
@@ -5,6 +6,7 @@ import { spacing, typeScale, useTheme } from '@/theme';
 
 export default function HomeScreen() {
   const { colors } = useTheme();
+  const router = useRouter();
 
   return (
     <ScrollView
@@ -32,6 +34,12 @@ export default function HomeScreen() {
           Transfer
         </Button>
       </View>
+
+      {__DEV__ ? (
+        <Button variant="ghost" fullWidth onPress={() => router.push('/dev/design-system')}>
+          Design System
+        </Button>
+      ) : null}
     </ScrollView>
   );
 }

@@ -21,6 +21,10 @@ export default function RootLayout() {
         {ready ? (
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen
+              name="dev/design-system"
+              options={{ headerShown: true, title: 'Design System' }}
+            />
           </Stack>
         ) : (
           <Splash />

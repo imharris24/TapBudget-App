@@ -5,11 +5,14 @@ export interface SemanticColors {
   surface: string;
   surfaceMuted: string;
   border: string;
+  borderSubtle: string;
   text: string;
   textMuted: string;
+  textTertiary: string;
   textOnPrimary: string;
   primary: string;
   primaryPressed: string;
+  primarySubtle: string;
   success: string;
   danger: string;
   warning: string;
@@ -18,36 +21,42 @@ export interface SemanticColors {
 }
 
 export const lightColors: SemanticColors = {
-  background: '#FBF8F4',
+  background: '#FAFBFA',
   surface: '#FFFFFF',
-  surfaceMuted: '#F2EEE8',
-  border: '#12100E',
-  text: '#12100E',
-  textMuted: '#5C554D',
+  surfaceMuted: '#F1F5F9',
+  border: '#E2E8F0',
+  borderSubtle: '#F1F5F9',
+  text: '#0B121E',
+  textMuted: '#475569',
+  textTertiary: '#94A3B8',
   textOnPrimary: '#FFFFFF',
-  primary: '#FF8A5C',
-  primaryPressed: '#F26B3A',
-  success: '#2E7D32',
-  danger: '#C62828',
-  warning: '#B26A00',
-  info: '#1565C0',
-  overlay: 'rgba(18,16,14,0.45)',
+  primary: '#00B549',
+  primaryPressed: '#00A141',
+  primarySubtle: '#EBFBF3',
+  success: '#00B327',
+  danger: '#EF4444',
+  warning: '#D97706',
+  info: '#06B6D4',
+  overlay: 'rgba(11,18,26,0.45)',
 };
 
 export const darkColors: SemanticColors = {
-  background: '#12100E',
-  surface: '#1E1B18',
-  surfaceMuted: '#2A2723',
-  border: '#3A3630',
-  text: '#F7F3EE',
-  textMuted: '#A9A29A',
-  textOnPrimary: '#FFFFFF',
-  primary: '#FF9E73',
-  primaryPressed: '#FF8A5C',
-  success: '#8BD97A',
-  danger: '#FF6B6B',
-  warning: '#FFB74D',
-  info: '#64B5F6',
+  background: '#0B141A',
+  surface: '#111B21',
+  surfaceMuted: '#202C33',
+  border: '#1E293B',
+  borderSubtle: '#2A3942',
+  text: '#F8FAFC',
+  textMuted: '#CBD5E1',
+  textTertiary: '#64748B',
+  textOnPrimary: '#0B141A',
+  primary: '#25D366',
+  primaryPressed: '#128C7E',
+  primarySubtle: '#034140',
+  success: '#25D366',
+  danger: '#FF5260',
+  warning: '#FBBF24',
+  info: '#22D3EE',
   overlay: 'rgba(0,0,0,0.6)',
 };
 

@@ -9,7 +9,8 @@
 - **Stack:** React Native + Expo (SDK 58) + TypeScript (strict), expo-router, expo-sqlite, zustand,
   TanStack Query, react-hook-form, zod, @expo/ui.
 - **Branch:** `main`.
-- **Status:** Phases 1–5 complete (Foundation, Data Layer, Security, Core Features, Budgets & Goals). Next: Phase 6 (Insights & Stats).
+- **Status:** Phases 1–8 complete (Foundation, Data Layer, Security, Core Features, Budgets & Goals,
+  Insights & Stats, Recurring Transactions, Import/Export & Backup). Next: Phase 9 (Receipts & Pro).
 
 ## Golden Rules (from docs/AGENTS.md)
 
@@ -71,5 +72,14 @@ UI (src/app, src/components) → Hooks/State (src/hooks, TanStack Query) → Sto
 - **Phase 5 — Budgets & Savings Goals:** DONE. Budgets create/edit + health, BudgetHealthBar +
   statuses, rollover carry-forward + envelope helpers, goals create/contribute/withdraw + progress
   ring + milestone, budget/goal screens + tests, budget 80%/100% notifications.
-- **Phase 6 — Insights & Stats:** NEXT. Period summaries, category breakdown + trend charts,
-  drill-down, theme-aware charts (react-native-svg), stats screen + tests.
+- **Phase 6 — Insights & Stats:** DONE. Period summaries (income/expense/net + delta), category
+  breakdown chart + ranked list, trend line chart (daily/weekly), category drill-down sheet,
+  theme-aware charts (react-native-svg), Stats screen + tests.
+- **Phase 7 — Recurring Transactions:** DONE. Rule CRUD + form/UI, next-run math (daily/weekly/
+  monthly/yearly/custom, intervals, leap-aware), app-open catch-up runner, reminder notifications
+  with lead time (migration 002 adds `reminder_days`), skip-this-occurrence, edit without rewriting
+  history, unit tests for next-run math + runner. Exposed via Settings → Recurring.
+- **Phase 8 — Import/Export & Backup:** DONE. CSV export + share sheet, JSON backup (schema version)
+  + idempotent restore + import, optional passphrase encryption (PBKDF2 + AES-256-GCM), round-trip
+  tests. XLSX import (8.4) deferred to the Pro phase. Exposed via Settings → Data & backup.
+- **Phase 9 — Receipts & Pro:** NEXT. Attach receipts, receipt viewer, OCR + statement import (Pro).

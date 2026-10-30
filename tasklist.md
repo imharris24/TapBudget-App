@@ -44,30 +44,30 @@
 
 ## Phase 6 — Insights & Stats
 
-- [ ] 6.1 Period summaries (income/expense/net + delta) (`src/features/insights/*`)
-- [ ] 6.2 Category breakdown chart + ranked list
-- [ ] 6.3 Trend line chart (daily/weekly)
-- [ ] 6.4 Drill-down: category → filtered transactions
-- [ ] 6.5 Theme-aware charts (`src/components/feature/*Chart*.tsx`)
-- [ ] 6.6 Stats screen + tests (`src/app/(tabs)/stats.tsx`)
+- [x] 6.1 Period summaries (income/expense/net + delta) (`src/features/insights/*`, `SummaryCards.tsx`)
+- [x] 6.2 Category breakdown chart + ranked list (`CategoryBreakdownChart.tsx`)
+- [x] 6.3 Trend line chart (daily/weekly) (`TrendChart.tsx`)
+- [x] 6.4 Drill-down: category → filtered transactions (`InsightsDrillDownSheet.tsx`)
+- [x] 6.5 Theme-aware charts (`src/components/feature/*Chart*.tsx`)
+- [x] 6.6 Stats screen + tests (`src/app/(tabs)/stats.tsx`, `__tests__/stats.test.tsx`)
 
 ## Phase 7 — Recurring Transactions
 
-- [ ] 7.1 Recurring rule CRUD + UI (`src/components/feature/RecurringFormSheet.tsx`)
-- [ ] 7.2 Due-job computation + next_run_at advance (`src/db/repositories/recurring.ts`, `src/lib/recurring.ts`)
-- [ ] 7.3 App-open catch-up (`src/services/recurring/runner.ts`)
-- [ ] 7.4 Reminder notifications with lead time (`src/services/notifications/recurringReminders.ts`)
-- [ ] 7.5 Skip-this-occurrence, edit without rewriting history
-- [ ] 7.6 Unit tests for next-run math
+- [x] 7.1 Recurring rule CRUD + UI (`RecurringFormSheet.tsx`, `RecurringItem.tsx`, `src/app/recurring.tsx`)
+- [x] 7.2 Due-job computation + next_run_at advance (`src/db/repositories/recurring.ts`, `src/lib/recurring.ts`)
+- [x] 7.3 App-open catch-up (`src/services/recurring/runner.ts`)
+- [x] 7.4 Reminder notifications with lead time (`src/services/notifications/recurringReminders.ts`)
+- [x] 7.5 Skip-this-occurrence, edit without rewriting history
+- [x] 7.6 Unit tests for next-run math (`src/lib/__tests__/recurring.test.ts`, `src/services/recurring/__tests__/runner.test.ts`)
 
 ## Phase 8 — Import / Export & Backup
 
-- [ ] 8.1 CSV export + share sheet (`src/lib/csv.ts`, `src/services/backup/csv.ts`)
-- [ ] 8.2 JSON backup (schema version) + idempotent restore (`src/services/backup/json.ts`)
-- [ ] 8.3 JSON import
-- [ ] 8.4 XLSX import + mapping + invalid-row reporting (Pro, deferred)
-- [ ] 8.5 Optional passphrase encryption on backups (`src/services/backup/crypto.ts`)
-- [ ] 8.6 Round-trip tests (CSV/JSON)
+- [x] 8.1 CSV export + share sheet (`src/lib/csv.ts`, `src/services/backup/csv.ts`)
+- [x] 8.2 JSON backup (schema version) + idempotent restore (`src/services/backup/json.ts`)
+- [x] 8.3 JSON import (`src/services/backup/json.ts#importBackup`)
+- [ ] 8.4 XLSX import + mapping + invalid-row reporting (Pro, deferred — requires an XLSX lib)
+- [x] 8.5 Optional passphrase encryption on backups (`src/services/backup/crypto.ts`)
+- [x] 8.6 Round-trip tests (CSV/JSON) (`src/services/backup/__tests__/backup.test.ts`, `src/lib/__tests__/csv.test.ts`)
 
 ## Notes
 

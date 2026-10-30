@@ -13,6 +13,7 @@ export interface TransactionItemProps {
   category?: Category | null;
   walletName: string;
   onPress?: () => void;
+  testID?: string;
 }
 
 export function TransactionItem({
@@ -20,6 +21,7 @@ export function TransactionItem({
   category,
   walletName,
   onPress,
+  testID,
 }: TransactionItemProps) {
   const { colors } = useTheme();
   const kindMeta = TX_KIND_META[transaction.kind];
@@ -39,7 +41,7 @@ export function TransactionItem({
     : [category ? walletName : null, transaction.note].filter(Boolean).join(' · ');
 
   return (
-    <Card padded onPress={onPress} style={styles.row}>
+    <Card padded onPress={onPress} style={styles.row} testID={testID}>
       <View
         style={[
           styles.icon,

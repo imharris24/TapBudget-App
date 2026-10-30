@@ -136,6 +136,7 @@ export default function HomeScreen() {
                     category={categoryFor(transaction)}
                     walletName={walletName(transaction.walletId)}
                     onPress={() => setEditing(transaction)}
+                    testID={`transaction-${transaction.id}`}
                   />
                 ))}
               </View>

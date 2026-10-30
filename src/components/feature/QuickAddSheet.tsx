@@ -93,7 +93,7 @@ export function QuickAddSheet({
         <Text style={[styles.fieldLabel, { color: colors.textMuted }]}>Wallet</Text>
         <View style={styles.chipRow}>
           {wallets.map((w) => {
-            const selected = w.id === walletId;
+            const selected = w.id === (wallet?.id ?? '');
             return (
               <Pressable
                 key={w.id}

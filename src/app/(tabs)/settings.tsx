@@ -1,13 +1,24 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Card } from '@/components/ui';
+import { Button, Card, Input, Sheet } from '@/components/ui';
 import { FeatureIcon } from '@/components/feature/FeatureIcon';
+import { useExportBackup, useExportCsv, useImportBackup } from '@/hooks/useBackup';
 import { spacing, typeScale, useTheme } from '@/theme';
 
 export default function SettingsScreen() {
   const { colors } = useTheme();
   const router = useRouter();
+
+  const exportCsv = useExportCsv();
+  const exportBackup = useExportBackup();
+  const importBackup = useImportBackup();
+
+  const [importVisible, setImportVisible] = useState(false);
+  const [importRaw, setImportRaw] = useState('');
+
+  const isBusy = exportCsv.isPending || exportBackup.isPending || importBackup.isPending;
 
   return (
     <ScrollView
@@ -43,6 +54,65 @@ export default function SettingsScreen() {
           <FeatureIcon name="ChevronRight" size={20} color={colors.textTertiary} />
         </Pressable>
       </Card>
+
+      <View style={styles.section}>
+        <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>Data & backup</Text>
+        <Button
+          variant="secondary"
+          fullWidth
+          disabled={isBusy}
+          onPress={() => exportCsv.mutateAsync().catch(() => undefined)}
+        >
+          Export transactions (CSV)
+        </Button>
+        <Button
+          variant="secondary"
+          fullWidth
+          disabled={isBusy}
+          onPress={() => exportBackup.mutateAsync().catch(() => undefined)}
+        >
+          Export backup (JSON)
+        </Button>
+        <Button
+          variant="ghost"
+          fullWidth
+          disabled={isBusy}
+          onPress={() => setImportVisible(true)}
+        >
+          Import backup
+        </Button>
+      </View>
+
+      <Sheet
+        visible={importVisible}
+        onClose={() => setImportVisible(false)}
+        title="Import backup"
+      >
+        <Input
+          label="Backup JSON"
+          value={importRaw}
+          onChangeText={setImportRaw}
+          placeholder="Paste backup contents"
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+        <Button
+          variant="primary"
+          fullWidth
+          disabled={isBusy || !importRaw.trim()}
+          onPress={() => {
+            importBackup
+              .mutateAsync(importRaw)
+              .then(() => {
+                setImportVisible(false);
+                setImportRaw('');
+              })
+              .catch(() => undefined);
+          }}
+        >
+          Restore from backup
+        </Button>
+      </Sheet>
     </ScrollView>
   );
 }
@@ -92,5 +162,11 @@ const styles = StyleSheet.create({
   },
   chevron: {
     padding: spacing.xs,
+  },
+  section: {
+    gap: spacing.sm,
+  },
+  sectionTitle: {
+    ...typeScale.label,
   },
 });

@@ -9,7 +9,7 @@
 - **Stack:** React Native + Expo (SDK 58) + TypeScript (strict), expo-router, expo-sqlite, zustand,
   TanStack Query, react-hook-form, zod, @expo/ui.
 - **Branch:** `main`.
-- **Status:** Phase 1 (Foundation) complete; implementing Phases 2–4.
+- **Status:** Phases 1–4 complete (Foundation, Data Layer, Security, Core Features). Next: Phase 5 (Budgets & Goals).
 
 ## Golden Rules (from docs/AGENTS.md)
 
@@ -61,10 +61,13 @@ UI (src/app, src/components) → Hooks/State (src/hooks, TanStack Query) → Sto
 
 ## Current Phase Targets
 
-- **Phase 2 — Data Layer:** schema, migrations, repositories, money/date/id utils, zod schemas,
+- **Phase 2 — Data Layer:** DONE. Schema, migrations, repositories, money/date/id utils, zod schemas,
   default category seed, repo unit tests.
-- **Phase 3 — Security:** key hierarchy (DK→AEK), AES-256-GCM column encryption, PIN + throttle,
+- **Phase 3 — Security:** DONE. Key hierarchy (DK→AEK), AES-256-GCM column encryption, PIN + throttle,
   biometric gate, app-lock provider, lock/PinPad/setup screens, crypto/PIN/lock tests.
-- **Phase 4 — Core Features:** wallets (list/create/edit/archive/balance/transfer), categories
+- **Phase 4 — Core Features:** DONE. Wallets (list/create/edit/archive/balance/transfer), categories
   (manage/reorder/seed), transactions (quick-add/list/filters/detail/edit/delete),
   BalanceHero/TransactionItem/EmptyState/QuickAddSheet, Home dashboard, integration tests.
+- **Phase 5 — Budgets & Savings Goals:** NEXT. Budgets create/edit (category + wallet + period +
+  amount) + health, BudgetHealthBar + statuses, rollover, goals create/contribute/withdraw + progress
+  ring, budget/goal screens + tests, budget 80%/100% notifications.

@@ -28,10 +28,10 @@
 
 - [x] 4.1 Wallets: list, create/edit/archive, unified balance, transfer (`src/features/wallets/*`, `src/hooks/useWallets.ts`, `src/components/feature/{WalletFormSheet,TransferSheet,FeatureIcon}.tsx`, `src/app/(tabs)/wallets.tsx`)
 - [x] 4.2 Categories: manage, reorder, default seed, icons/colors (`src/features/categories/*`, `src/hooks/useCategories.ts`, `src/components/feature/{CategoryFormSheet,CategoryPicker,CategoryManagerSheet}.tsx`)
-- [ ] 4.3 Transactions: quick-add, list w/ filters, detail/edit/delete (`src/features/transactions/*`)
-- [ ] 4.4 Components: BalanceHero, TransactionItem, EmptyState, QuickAddSheet (`src/components/feature/*`)
-- [ ] 4.5 Home dashboard composition (`src/app/(tabs)/index.tsx`)
-- [ ] 4.6 Component + integration tests for add/edit/delete flows
+- [x] 4.3 Transactions: quick-add, list w/ filters, detail/edit/delete (`src/features/transactions/*`, `src/hooks/useTransactions.ts`, `src/components/feature/{TransactionFormSheet,TransactionFilterBar}.tsx`)
+- [x] 4.4 Components: BalanceHero, TransactionItem, EmptyState, QuickAddSheet (`src/components/feature/{BalanceHero,TransactionItem,EmptyState,QuickAddSheet}.tsx`)
+- [x] 4.5 Home dashboard composition (`src/app/(tabs)/index.tsx`)
+- [x] 4.6 Component + integration tests for add/edit/delete flows (`src/app/(tabs)/__tests__/home.integration.test.tsx`, `src/db/test-utils/install-repos.ts`)
 
 ## Notes
 

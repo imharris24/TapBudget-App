@@ -28,6 +28,7 @@ export interface TransactionFormSheetProps {
   categories: Category[];
   transaction?: Transaction;
   submitLabel?: string;
+  onDelete?: () => Promise<unknown> | void;
 }
 
 interface TransactionFormValues {
@@ -55,6 +56,7 @@ export function TransactionFormSheet({
   categories,
   transaction,
   submitLabel = 'Save',
+  onDelete,
 }: TransactionFormSheetProps) {
   const { colors } = useTheme();
   const isEdit = transaction !== undefined;
@@ -177,6 +179,17 @@ export function TransactionFormSheet({
       >
         {submitLabel}
       </Button>
+      {onDelete ? (
+        <Button
+          variant="danger"
+          fullWidth
+          onPress={() => {
+            void onDelete();
+          }}
+        >
+          Delete
+        </Button>
+      ) : null}
       <Button variant="ghost" fullWidth onPress={onClose}>
         Cancel
       </Button>

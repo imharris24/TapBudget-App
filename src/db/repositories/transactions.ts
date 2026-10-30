@@ -269,6 +269,28 @@ export function createTransactionsRepository(provider: DbProvider) {
     return row?.total ?? 0;
   }
 
+  async function categoryTotals(range?: { start: number; end: number }): Promise<
+    { categoryId: string | null; total: number; count: number }[]
+  > {
+    const db = await provider();
+    const rows = range
+      ? await db.getAllAsync<{ category_id: string | null; total: number; count: number }>(
+          'SELECT category_id, COALESCE(SUM(amount), 0) AS total, COUNT(*) AS count FROM transactions WHERE kind = ? AND deleted_at IS NULL AND happened_at BETWEEN ? AND ? GROUP BY category_id ORDER BY total DESC',
+          'expense',
+          range.start,
+          range.end,
+        )
+      : await db.getAllAsync<{ category_id: string | null; total: number; count: number }>(
+          'SELECT category_id, COALESCE(SUM(amount), 0) AS total, COUNT(*) AS count FROM transactions WHERE kind = ? AND deleted_at IS NULL GROUP BY category_id ORDER BY total DESC',
+          'expense',
+        );
+    return rows.map((row) => ({
+      categoryId: row.category_id,
+      total: row.total,
+      count: row.count,
+    }));
+  }
+
   async function count(): Promise<number> {
     const db = await provider();
     const row = await db.getFirstAsync<{ count: number }>(
@@ -277,7 +299,7 @@ export function createTransactionsRepository(provider: DbProvider) {
     return row?.count ?? 0;
   }
 
-  return { list, get, create, createTransfer, update, softDelete, sumByKind, count };
+  return { list, get, create, createTransfer, update, softDelete, sumByKind, categoryTotals, count };
 }
 
 export type TransactionsRepository = ReturnType<typeof createTransactionsRepository>;

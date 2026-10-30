@@ -31,3 +31,10 @@ export const goalKeys = {
   one: (id: string) => ['goals', 'one', id] as const,
   progress: (id: string) => ['goals', 'progress', id] as const,
 };
+
+export const insightKeys = {
+  all: ['insights'] as const,
+  summary: (rangeKey: string) => ['insights', 'summary', rangeKey] as const,
+  breakdown: (rangeKey: string) => ['insights', 'breakdown', rangeKey] as const,
+  trend: (rangeKey: string, granularity: string) => ['insights', 'trend', rangeKey, granularity] as const,
+};

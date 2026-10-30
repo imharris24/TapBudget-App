@@ -1,0 +1,70 @@
+# context.md — TapBudget 2.0 (PeachX) Working Context
+
+> Maintained for agent efficiency. Summarizes project state, conventions, and architecture
+> needed to implement the current phases. Last updated: 2026-10-30.
+
+## Project
+
+- **Name:** TapBudget 2.0 (PeachX) — local-first, privacy-first personal finance manager.
+- **Stack:** React Native + Expo (SDK 58) + TypeScript (strict), expo-router, expo-sqlite, zustand,
+  TanStack Query, react-hook-form, zod, @expo/ui.
+- **Branch:** `main`.
+- **Status:** Phase 1 (Foundation) complete; implementing Phases 2–4.
+
+## Golden Rules (from docs/AGENTS.md)
+
+1. Read before writing — never edit a file you have not opened.
+2. No stray comments (unless user explicitly asks).
+3. TypeScript everywhere in `src/` (no new .js/.jsx).
+4. No secrets in code — use `.env` + `app.config.ts` (EXPO_PUBLIC_*), `expo-secure-store`.
+5. Local-first default — every feature works fully offline.
+6. Follow the design system — UI uses tokens from `src/theme`, components from `src/components/ui`.
+7. Never commit unless explicitly asked (user asked for commits in this session).
+8. Test the change — `npm run lint`, `npm run typecheck`, `npm test` before declaring done.
+
+## Architecture Layers
+
+```
+UI (src/app, src/components) → Hooks/State (src/hooks, TanStack Query) → Store (src/store)
+→ Domain (src/features: pure logic + Zod schemas, no React/SQL)
+→ Repositories (src/db: SQLite CRUD, typed) / Services (src/services)
+→ expo-sqlite (encrypted at rest) / Cloudflare BaaS (optional)
+```
+
+- All DB access via `src/db/repositories` — never from components.
+- Money is **integer minor units** (cents/paise) — never float. Math in `src/lib/money.ts`.
+- IDs are text UUIDs (v4 via expo-crypto). Soft deletes via `deleted_at`.
+- Every table carries `created_at`, `updated_at` (epoch ms), `deleted_at`.
+
+## Key Conventions
+
+- **Files:** kebab-case; components PascalCase; hooks useCamelCase; types PascalCase;
+  constants UPPER_SNAKE_CASE.
+- **Imports:** `@/` alias → `src/`; order external → `@/` internal → relative. Named exports only.
+- **State:** TanStack Query for server data; Zustand for client/global UI; useState/useReducer
+  for local; RHF + Zod for forms.
+- **Styling:** StyleSheet.create + theme tokens; light/dark via `useColorScheme`.
+- **Repos expose typed functions; every write updates the sync outbox (if enabled).**
+
+## Design System (docs/DESIGN.md — active)
+
+- Green brand `#00B549` (light) / `#25D366` (dark); slate neutrals; 1px hairline borders;
+  soft layered shadows; radius scale sm8/md12/lg16/xl24/pill9999; Lato typography.
+- Semantic tokens in `src/theme/semantic.ts` (lightColors / darkColors).
+- All components consume semantic tokens only.
+
+## Relevant Commands
+
+- `npm run typecheck` (tsc --noEmit), `npm run lint` (eslint .), `npm test` (jest).
+- `npm run test:logic` (src/lib src/features src/db), `npm run test:components`.
+- **Note:** on this machine, invoke via `npm.cmd` (PowerShell script execution is disabled).
+
+## Current Phase Targets
+
+- **Phase 2 — Data Layer:** schema, migrations, repositories, money/date/id utils, zod schemas,
+  default category seed, repo unit tests.
+- **Phase 3 — Security:** key hierarchy (DK→AEK), AES-256-GCM column encryption, PIN + throttle,
+  biometric gate, app-lock provider, lock/PinPad/setup screens, crypto/PIN/lock tests.
+- **Phase 4 — Core Features:** wallets (list/create/edit/archive/balance/transfer), categories
+  (manage/reorder/seed), transactions (quick-add/list/filters/detail/edit/delete),
+  BalanceHero/TransactionItem/EmptyState/QuickAddSheet, Home dashboard, integration tests.

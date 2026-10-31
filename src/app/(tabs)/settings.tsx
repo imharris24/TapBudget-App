@@ -8,6 +8,7 @@ import { FeatureIcon } from '@/components/feature/FeatureIcon';
 import { PremiumSettingsCard } from '@/components/feature/PremiumSettingsCard';
 import { PremiumUpsellSheet } from '@/components/feature/PremiumUpsellSheet';
 import { SyncSettingsCard } from '@/components/feature/SyncSettingsCard';
+import { WidgetSettingsCard } from '@/components/feature/WidgetSettingsCard';
 import { useExportBackup, useExportCsv, useImportBackup } from '@/hooks/useBackup';
 import { useIsPro, usePremiumUpsell } from '@/hooks/usePremium';
 import { spacing, typeScale, useTheme } from '@/theme';
@@ -42,6 +43,8 @@ export default function SettingsScreen() {
       <PremiumSettingsCard onOpenUpsell={() => upsell.show('settings')} />
 
       <SyncSettingsCard />
+
+      <WidgetSettingsCard />
 
       <AccessibilitySettingsCard />
 

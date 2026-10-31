@@ -5,6 +5,7 @@ import { ThemeProvider } from '@/theme';
 import { NotificationsProvider } from './NotificationsProvider';
 import { ScreenCaptureProvider } from './ScreenCaptureProvider';
 import { SyncProvider } from './SyncProvider';
+import { WidgetProvider } from './WidgetProvider';
 
 export function AppProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -24,7 +25,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <ThemeProvider>
         <SyncProvider>
           <NotificationsProvider>
-            <ScreenCaptureProvider>{children}</ScreenCaptureProvider>
+            <ScreenCaptureProvider>
+              <WidgetProvider>{children}</WidgetProvider>
+            </ScreenCaptureProvider>
           </NotificationsProvider>
         </SyncProvider>
       </ThemeProvider>

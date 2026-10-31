@@ -68,3 +68,8 @@ export const syncKeys = {
   all: ['sync'] as const,
   status: ['sync', 'status'] as const,
 };
+
+export const widgetKeys = {
+  all: ['widget'] as const,
+  payload: ['widget', 'payload'] as const,
+};

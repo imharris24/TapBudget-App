@@ -14,6 +14,7 @@ export interface PurchasesSdk {
   restorePurchases(): Promise<CustomerInfo>;
   getCustomerInfo(): Promise<CustomerInfo>;
   setLogLevel(level: string): Promise<void>;
+  setAppUserId?(appUserId: string): Promise<void>;
   presentCodeRedemptionSheet(): Promise<void>;
 }
 
@@ -48,4 +49,12 @@ export async function configurePurchases(): Promise<void> {
   await real.setLogLevel('INFO');
   real.configure(apiKey);
   sdk = real;
+}
+
+export async function setPurchasesAppUserId(appUserId: string): Promise<void> {
+  await configurePurchases();
+  const current = getPurchasesSdk();
+  if (current?.setAppUserId) {
+    await current.setAppUserId(appUserId);
+  }
 }

@@ -84,6 +84,7 @@ function makeDeps(
     snapshot: async () => [],
     buildBackup: async () => '{}',
     importBackup: async () => 0,
+    applyEntitlement: jest.fn(),
     ...opts,
   };
 }
@@ -229,5 +230,27 @@ describe('sync service', () => {
     await enabling.setEnabled(true);
     expect(snapshot).toHaveBeenCalled();
     expect(await repos.outbox.pendingCount()).toBeGreaterThan(0);
+  });
+
+  it('applies a server entitlement on sync and skips an empty cache', async () => {
+    const serverWithEntitlement = new FakeServer();
+    serverWithEntitlement.records.clear();
+    (serverWithEntitlement as unknown as { getEntitlement: () => unknown }).getEntitlement =
+      async () => ({
+        isPro: true,
+        productId: 'premium_monthly',
+        expiresAt: Date.now() + 1_000_000,
+        updatedAt: Date.now(),
+      });
+    const applyEntitlement = jest.fn();
+    const serviceWithEntitlement = createSyncService(
+      makeDeps(repos, serverWithEntitlement, { applyEntitlement }),
+    );
+    await serviceWithEntitlement.syncEntitlementFromCloud(
+      serverWithEntitlement as unknown as Parameters<
+        typeof serviceWithEntitlement.syncEntitlementFromCloud
+      >[0],
+    );
+    expect(applyEntitlement).toHaveBeenCalledWith(expect.objectContaining({ isPro: true }));
   });
 });

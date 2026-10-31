@@ -15,7 +15,14 @@ import {
   setSyncEnabled,
 } from './config';
 import { decryptSyncPayload, encryptSyncPayload } from './crypto';
-import type { SyncOp, SyncTable } from './protocol';
+import type { EntitlementState, SyncOp, SyncTable } from './protocol';
+import { setPurchasesAppUserId } from '@/services/payments/revenuecat';
+import {
+  PREMIUM_EXPIRES_KEY,
+  PREMIUM_PRODUCT_KEY,
+  PREMIUM_SOURCE_KEY,
+  setPro,
+} from '@/services/premium/gate';
 import {
   budgetsRepository,
   categoriesRepository,
@@ -45,6 +52,8 @@ export interface SyncServiceDeps {
   snapshot: () => Promise<OutboxWrite[]>;
   buildBackup: () => Promise<string>;
   importBackup: (raw: string) => Promise<number>;
+  applyEntitlement: (state: EntitlementState) => Promise<void>;
+  onEnable?: () => Promise<void>;
 }
 
 export interface SyncResult {
@@ -142,21 +151,30 @@ export function createSyncService(deps: SyncServiceDeps) {
           typeof parsed.updatedAt === 'number' ? parsed.updatedAt : record.updatedAt;
         const deletedAt = parsed.deletedAt != null ? parsed.deletedAt : record.deletedAt;
         pulled += 1;
-        if (deletedAt != null) {
-          const ok = await deps.syncApply.applyDelete(
+        try {
+          if (deletedAt != null) {
+            const ok = await deps.syncApply.applyDelete(
+              record.table,
+              record.recordId,
+              updatedAt,
+              deletedAt,
+            );
+            if (ok) {
+              applied += 1;
+            }
+          } else {
+            const ok = await deps.syncApply.applyUpsert(record.table, parsed);
+            if (ok) {
+              applied += 1;
+            }
+          }
+        } catch (error) {
+          console.warn(
+            '[sync] failed to apply remote record',
             record.table,
             record.recordId,
-            updatedAt,
-            deletedAt,
+            error,
           );
-          if (ok) {
-            applied += 1;
-          }
-        } else {
-          const ok = await deps.syncApply.applyUpsert(record.table, parsed);
-          if (ok) {
-            applied += 1;
-          }
         }
       }
       cursor = response.nextCursor;
@@ -182,6 +200,7 @@ export function createSyncService(deps: SyncServiceDeps) {
     try {
       const pushed = await drainAndPush(api);
       const pull = await pullAndApply(api);
+      await syncEntitlementFromCloud(api).catch(() => undefined);
       const lastSyncAt = Date.now();
       await deps.settings.set(SYNC_LAST_SYNC_KEY, String(lastSyncAt));
       await deps.settings.remove(SYNC_LAST_ERROR_KEY);
@@ -193,9 +212,19 @@ export function createSyncService(deps: SyncServiceDeps) {
     }
   }
 
+  async function syncEntitlementFromCloud(api: SyncApi): Promise<EntitlementState | null> {
+    const userId = await deps.getUserId();
+    const state = await api.getEntitlement(userId);
+    if (state.updatedAt > 0) {
+      await deps.applyEntitlement(state);
+    }
+    return state;
+  }
+
   async function setEnabled(enabled: boolean): Promise<void> {
     await deps.setEnabledFlag(enabled);
     if (enabled) {
+      await deps.onEnable?.();
       const writes = await deps.snapshot();
       for (const write of writes) {
         await deps.outbox.enqueue(write);
@@ -239,7 +268,16 @@ export function createSyncService(deps: SyncServiceDeps) {
     return deps.importBackup(backupRaw);
   }
 
-  return { syncNow, setEnabled, getStatus, backup, restore, drainAndPush, pullAndApply };
+  return {
+    syncNow,
+    setEnabled,
+    getStatus,
+    backup,
+    restore,
+    drainAndPush,
+    pullAndApply,
+    syncEntitlementFromCloud,
+  };
 }
 
 export type SyncService = ReturnType<typeof createSyncService>;
@@ -337,6 +375,23 @@ const defaultDeps: SyncServiceDeps = {
   snapshot: buildSnapshot,
   buildBackup: async () => JSON.stringify(await buildBackup()),
   importBackup: async (raw) => importBackup(raw),
+  applyEntitlement: async (state) => {
+    await setPro(state.isPro);
+    await settingsRepository.set(PREMIUM_SOURCE_KEY, 'cloud');
+    if (state.productId) {
+      await settingsRepository.set(PREMIUM_PRODUCT_KEY, state.productId);
+    } else {
+      await settingsRepository.remove(PREMIUM_PRODUCT_KEY);
+    }
+    if (state.expiresAt) {
+      await settingsRepository.set(PREMIUM_EXPIRES_KEY, String(state.expiresAt));
+    } else {
+      await settingsRepository.remove(PREMIUM_EXPIRES_KEY);
+    }
+  },
+  onEnable: async () => {
+    await setPurchasesAppUserId(await getSyncUserId());
+  },
 };
 
 export const syncService: SyncService = createSyncService(defaultDeps);

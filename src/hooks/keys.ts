@@ -36,7 +36,8 @@ export const insightKeys = {
   all: ['insights'] as const,
   summary: (rangeKey: string) => ['insights', 'summary', rangeKey] as const,
   breakdown: (rangeKey: string) => ['insights', 'breakdown', rangeKey] as const,
-  trend: (rangeKey: string, granularity: string) => ['insights', 'trend', rangeKey, granularity] as const,
+  trend: (rangeKey: string, granularity: string) =>
+    ['insights', 'trend', rangeKey, granularity] as const,
 };
 
 export const recurringKeys = {
@@ -61,4 +62,9 @@ export const settingsKeys = {
 export const paymentKeys = {
   all: ['payments'] as const,
   products: ['payments', 'products'] as const,
+};
+
+export const syncKeys = {
+  all: ['sync'] as const,
+  status: ['sync', 'status'] as const,
 };

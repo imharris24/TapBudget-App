@@ -6,6 +6,7 @@ import { Button, Card, Input, Sheet } from '@/components/ui';
 import { FeatureIcon } from '@/components/feature/FeatureIcon';
 import { PremiumSettingsCard } from '@/components/feature/PremiumSettingsCard';
 import { PremiumUpsellSheet } from '@/components/feature/PremiumUpsellSheet';
+import { SyncSettingsCard } from '@/components/feature/SyncSettingsCard';
 import { useExportBackup, useExportCsv, useImportBackup } from '@/hooks/useBackup';
 import { useIsPro, usePremiumUpsell } from '@/hooks/usePremium';
 import { spacing, typeScale, useTheme } from '@/theme';
@@ -38,6 +39,8 @@ export default function SettingsScreen() {
       </View>
 
       <PremiumSettingsCard onOpenUpsell={() => upsell.show('settings')} />
+
+      <SyncSettingsCard />
 
       <Card padded style={styles.row}>
         <View style={styles.rowLeft}>
@@ -80,12 +83,7 @@ export default function SettingsScreen() {
         >
           Export backup (JSON)
         </Button>
-        <Button
-          variant="ghost"
-          fullWidth
-          disabled={isBusy}
-          onPress={() => setImportVisible(true)}
-        >
+        <Button variant="ghost" fullWidth disabled={isBusy} onPress={() => setImportVisible(true)}>
           Import backup
         </Button>
         <Button
@@ -98,11 +96,7 @@ export default function SettingsScreen() {
         </Button>
       </View>
 
-      <Sheet
-        visible={importVisible}
-        onClose={() => setImportVisible(false)}
-        title="Import backup"
-      >
+      <Sheet visible={importVisible} onClose={() => setImportVisible(false)} title="Import backup">
         <Input
           label="Backup JSON"
           value={importRaw}
@@ -129,7 +123,11 @@ export default function SettingsScreen() {
         </Button>
       </Sheet>
 
-      <PremiumUpsellSheet visible={upsell.visible} onClose={upsell.hide} context={upsell.context ?? undefined} />
+      <PremiumUpsellSheet
+        visible={upsell.visible}
+        onClose={upsell.hide}
+        context={upsell.context ?? undefined}
+      />
     </ScrollView>
   );
 }

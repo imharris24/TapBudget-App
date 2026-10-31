@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 
 import { ThemeProvider } from '@/theme';
 import { NotificationsProvider } from './NotificationsProvider';
+import { ScreenCaptureProvider } from './ScreenCaptureProvider';
 import { SyncProvider } from './SyncProvider';
 
 export function AppProviders({ children }: { children: ReactNode }) {
@@ -22,7 +23,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <SyncProvider>
-          <NotificationsProvider>{children}</NotificationsProvider>
+          <NotificationsProvider>
+            <ScreenCaptureProvider>{children}</ScreenCaptureProvider>
+          </NotificationsProvider>
         </SyncProvider>
       </ThemeProvider>
     </QueryClientProvider>

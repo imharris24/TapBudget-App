@@ -7,7 +7,12 @@ jest.mock('expo-local-authentication');
 jest.mock('expo-notifications');
 jest.mock('expo-crypto');
 jest.mock('expo-haptics');
-jest.mock('expo-screen-capture');
+jest.mock('expo-screen-capture', () => ({
+  preventScreenCaptureAsync: jest.fn(() => Promise.resolve()),
+  allowScreenCaptureAsync: jest.fn(() => Promise.resolve()),
+  usePreventScreenCapture: jest.fn(),
+  isAvailableAsync: jest.fn(() => Promise.resolve(true)),
+}));
 jest.mock('expo-file-system');
 jest.mock('expo-sharing');
 jest.mock('react-native-purchases', () => ({

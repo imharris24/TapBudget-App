@@ -40,4 +40,13 @@ describe('AccessibilitySettingsCard', () => {
     await fireEvent(haptics, 'valueChange', false);
     expect(usePreferencesStore.getState().hapticsEnabled).toBe(false);
   });
+
+  it('toggles screenshot blocking', async () => {
+    await render(<AccessibilitySettingsCard />, { wrapper });
+    const block = screen.getByLabelText('Block screenshots');
+    expect(block.props.value).toBe(false);
+
+    await fireEvent(block, 'valueChange', true);
+    expect(usePreferencesStore.getState().screenshotBlocked).toBe(true);
+  });
 });

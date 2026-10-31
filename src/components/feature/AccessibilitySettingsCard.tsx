@@ -9,8 +9,10 @@ export function AccessibilitySettingsCard() {
   const { colors } = useTheme();
   const reduceMotionOverride = usePreferencesStore((s) => s.reduceMotionOverride);
   const hapticsEnabled = usePreferencesStore((s) => s.hapticsEnabled);
+  const screenshotBlocked = usePreferencesStore((s) => s.screenshotBlocked);
   const setReduceMotionOverride = usePreferencesStore((s) => s.setReduceMotionOverride);
   const setHapticsEnabled = usePreferencesStore((s) => s.setHapticsEnabled);
+  const setScreenshotBlocked = usePreferencesStore((s) => s.setScreenshotBlocked);
 
   return (
     <Card padded style={styles.card}>
@@ -51,6 +53,20 @@ export function AccessibilitySettingsCard() {
           label="Haptic feedback"
           value={hapticsEnabled}
           onValueChange={setHapticsEnabled}
+        />
+      </View>
+
+      <View style={styles.row}>
+        <View style={styles.body}>
+          <Text style={[styles.rowTitle, { color: colors.text }]}>Block screenshots</Text>
+          <Text style={[styles.caption, { color: colors.textMuted }]}>
+            Prevent screenshots and screen recordings while the app is open.
+          </Text>
+        </View>
+        <Switch
+          label="Block screenshots"
+          value={screenshotBlocked}
+          onValueChange={setScreenshotBlocked}
         />
       </View>
     </Card>

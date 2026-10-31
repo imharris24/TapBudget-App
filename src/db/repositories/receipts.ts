@@ -105,13 +105,30 @@ export function createReceiptsRepository(provider: DbProvider) {
     return updated;
   }
 
+  async function listByTransaction(transactionId: string): Promise<Receipt[]> {
+    const db = await provider();
+    const rows = await db.getAllAsync<ReceiptRow>(
+      `SELECT ${RECEIPT_COLUMNS} FROM receipts WHERE transaction_id = ? AND deleted_at IS NULL ORDER BY created_at DESC`,
+      transactionId,
+    );
+    return rows.map(mapReceipt);
+  }
+
+  async function listAll(): Promise<Receipt[]> {
+    const db = await provider();
+    const rows = await db.getAllAsync<ReceiptRow>(
+      `SELECT ${RECEIPT_COLUMNS} FROM receipts WHERE deleted_at IS NULL ORDER BY created_at DESC`,
+    );
+    return rows.map(mapReceipt);
+  }
+
   async function detach(id: string): Promise<void> {
     const db = await provider();
     const now = nowMs();
     await db.runAsync('UPDATE receipts SET deleted_at = ?, updated_at = ? WHERE id = ?', now, now, id);
   }
 
-  return { get, attach, update, detach };
+  return { get, attach, update, detach, listByTransaction, listAll };
 }
 
 export type ReceiptsRepository = ReturnType<typeof createReceiptsRepository>;

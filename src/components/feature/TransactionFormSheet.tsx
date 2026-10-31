@@ -8,9 +8,10 @@ import type { Transaction } from '@/db/repositories/transactions';
 import type { Wallet } from '@/db/repositories/wallets';
 import { TX_KIND_OPTIONS } from '@/features/transactions/meta';
 import { createTransactionSchema, updateTransactionSchema, type TxKind } from '@/lib/schemas';
-import { CURRENCIES, toMinor } from '@/lib/money';
+import { CURRENCIES, toMajor, toMinor } from '@/lib/money';
 import { borderWidth, radius, spacing, typeScale, useTheme } from '@/theme';
 import { CategoryPicker } from './CategoryPicker';
+import { ReceiptAttachmentSection } from './ReceiptAttachmentSection';
 
 export interface TransactionFormSheetProps {
   visible: boolean;
@@ -29,6 +30,7 @@ export interface TransactionFormSheetProps {
   transaction?: Transaction;
   submitLabel?: string;
   onDelete?: () => Promise<unknown> | void;
+  isPro?: boolean;
 }
 
 interface TransactionFormValues {
@@ -57,6 +59,7 @@ export function TransactionFormSheet({
   transaction,
   submitLabel = 'Save',
   onDelete,
+  isPro = false,
 }: TransactionFormSheetProps) {
   const { colors } = useTheme();
   const isEdit = transaction !== undefined;
@@ -169,6 +172,22 @@ export function TransactionFormSheet({
         placeholder="Optional"
         autoCapitalize="sentences"
       />
+
+      {isEdit ? (
+        <ReceiptAttachmentSection
+          transactionId={transaction.id}
+          currency={currency}
+          isPro={isPro}
+          onPrefill={({ amountMinor, merchant }) => {
+            if (amountMinor !== null) {
+              setValue('amount', toMajor(amountMinor, currency), { shouldValidate: false });
+            }
+            if (merchant) {
+              setValue('note', merchant, { shouldValidate: false });
+            }
+          }}
+        />
+      ) : null}
 
       <Button
         variant="primary"

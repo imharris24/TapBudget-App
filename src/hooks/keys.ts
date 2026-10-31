@@ -44,3 +44,15 @@ export const recurringKeys = {
   list: () => ['recurring', 'list'] as const,
   one: (id: string) => ['recurring', 'one', id] as const,
 };
+
+export const receiptKeys = {
+  all: ['receipts'] as const,
+  list: () => ['receipts', 'list'] as const,
+  byTransaction: (transactionId: string) => ['receipts', 'transaction', transactionId] as const,
+  one: (id: string) => ['receipts', 'one', id] as const,
+};
+
+export const settingsKeys = {
+  all: ['settings'] as const,
+  entitlement: ['settings', 'premium'] as const,
+};

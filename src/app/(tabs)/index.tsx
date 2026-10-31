@@ -19,6 +19,7 @@ import {
 } from '@/features/transactions/filters';
 import { groupByDay } from '@/features/transactions/group';
 import { useCategories, useEnsureDefaultCategories } from '@/hooks/useCategories';
+import { useIsPro } from '@/hooks/usePremium';
 import {
   useDeleteTransaction,
   useQuickAddTransaction,
@@ -36,6 +37,7 @@ export default function HomeScreen() {
   const { data: wallets = [] } = useWallets(false);
   const { data: categories = [] } = useCategories();
   const { data: totalBalance = 0 } = useTotalBalance();
+  const { data: isPro = false } = useIsPro();
 
   const [filters, setFilters] = useState<TransactionFilters>(DEFAULT_TRANSACTION_FILTERS);
   const transactionFilter = useMemo(() => buildTransactionFilter(filters), [filters]);
@@ -180,6 +182,7 @@ export default function HomeScreen() {
         transaction={editing}
         wallets={wallets}
         categories={categories}
+        isPro={isPro}
         onSubmit={(input) =>
           editing
             ? updateTransaction.mutateAsync({ id: editing.id, ...input })

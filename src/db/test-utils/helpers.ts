@@ -9,6 +9,8 @@ import { createRecurringRepository } from '../repositories/recurring';
 import { createReceiptsRepository } from '../repositories/receipts';
 import { createSettingsRepository } from '../repositories/settings';
 import { createOutboxRepository } from '../repositories/outbox';
+import { createSyncStateRepository } from '../repositories/syncState';
+import { createSyncApplyRepository } from '../repositories/syncApply';
 
 export interface TestRepos {
   db: Db;
@@ -21,6 +23,8 @@ export interface TestRepos {
   receipts: ReturnType<typeof createReceiptsRepository>;
   settings: ReturnType<typeof createSettingsRepository>;
   outbox: ReturnType<typeof createOutboxRepository>;
+  syncState: ReturnType<typeof createSyncStateRepository>;
+  syncApply: ReturnType<typeof createSyncApplyRepository>;
 }
 
 export async function setupRepos(): Promise<TestRepos> {
@@ -37,5 +41,7 @@ export async function setupRepos(): Promise<TestRepos> {
     receipts: createReceiptsRepository(provider),
     settings: createSettingsRepository(provider),
     outbox: createOutboxRepository(provider),
+    syncState: createSyncStateRepository(provider),
+    syncApply: createSyncApplyRepository(provider),
   };
 }

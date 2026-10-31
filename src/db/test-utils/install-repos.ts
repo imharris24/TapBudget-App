@@ -6,6 +6,8 @@ import {
   receiptsRepository,
   recurringRepository,
   settingsRepository,
+  syncApplyRepository,
+  syncStateRepository,
   transactionsRepository,
   walletsRepository,
 } from '@/db/repositories';
@@ -15,7 +17,9 @@ function wire<T extends object>(target: T, source: Record<string, unknown>) {
   for (const key of Object.keys(source)) {
     const fn = source[key];
     if (typeof fn === 'function') {
-      jest.spyOn(target as unknown as Record<string, unknown>, key as never).mockImplementation(fn as never);
+      jest
+        .spyOn(target as unknown as Record<string, unknown>, key as never)
+        .mockImplementation(fn as never);
     }
   }
 }
@@ -31,5 +35,7 @@ export async function installRealRepos(): Promise<TestRepos> {
   wire(receiptsRepository, repos.receipts);
   wire(settingsRepository, repos.settings);
   wire(outboxRepository, repos.outbox);
+  wire(syncStateRepository, repos.syncState);
+  wire(syncApplyRepository, repos.syncApply);
   return repos;
 }

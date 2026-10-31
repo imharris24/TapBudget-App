@@ -5,6 +5,7 @@ import { Button, Card } from '@/components/ui';
 import { BudgetFormSheet } from '@/components/feature/BudgetFormSheet';
 import { BudgetHealthBar } from '@/components/feature/BudgetHealthBar';
 import { FeatureIcon } from '@/components/feature/FeatureIcon';
+import { PremiumUpsellSheet } from '@/components/feature/PremiumUpsellSheet';
 import type { Budget, BudgetHealth } from '@/db/repositories/budgets';
 import { BUDGET_PERIOD_META } from '@/features/budgets';
 import { useBudgetAlerts } from '@/hooks/useBudgetAlerts';
@@ -16,6 +17,7 @@ import {
   useUpdateBudget,
 } from '@/hooks/useBudgets';
 import { useCategories } from '@/hooks/useCategories';
+import { useFreeLimit, usePremiumUpsell } from '@/hooks/usePremium';
 import { useWallets } from '@/hooks/useWallets';
 import { formatMoney } from '@/lib/money';
 import { spacing, typeScale, useTheme } from '@/theme';
@@ -33,9 +35,20 @@ export default function BudgetsScreen() {
 
   const [formVisible, setFormVisible] = useState(false);
   const [editing, setEditing] = useState<Budget | undefined>(undefined);
+  const limit = useFreeLimit('budgets', budgets.length);
+  const upsell = usePremiumUpsell();
 
   const currency = wallets[0]?.currency ?? 'USD';
   useBudgetAlerts(healthList, categories, currency);
+
+  function openCreate() {
+    if (!limit.allowed) {
+      upsell.show('budgets');
+      return;
+    }
+    setEditing(undefined);
+    setFormVisible(true);
+  }
 
   function categoryName(id: string) {
     return categories.find((category) => category.id === id)?.name ?? 'Category';
@@ -121,10 +134,7 @@ export default function BudgetsScreen() {
       <Button
         variant="primary"
         fullWidth
-        onPress={() => {
-          setEditing(undefined);
-          setFormVisible(true);
-        }}
+        onPress={openCreate}
         disabled={createBudget.isPending || updateBudget.isPending}
       >
         Add budget
@@ -143,6 +153,8 @@ export default function BudgetsScreen() {
         }
         submitLabel={editing ? 'Save changes' : 'Create budget'}
       />
+
+      <PremiumUpsellSheet visible={upsell.visible} onClose={upsell.hide} context={upsell.context ?? undefined} />
     </ScrollView>
   );
 }

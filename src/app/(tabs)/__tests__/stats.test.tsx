@@ -80,7 +80,8 @@ describe('Stats screen', () => {
     expect(await screen.findByText('No expenses in this period.')).toBeOnTheScreen();
   });
 
-  it('drills down into a category to reveal its transactions', async () => {
+  it('drills down into a category to reveal its transactions (premium)', async () => {
+    await repos.settings.set('premium_entitlement', 'active');
     const wallet = (await repos.wallets.list())[0]!;
     const category = (await repos.categories.list())[0]!;
     await repos.transactions.create({

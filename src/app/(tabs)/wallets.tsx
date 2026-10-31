@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Card } from '@/components/ui';
 import { FeatureIcon } from '@/components/feature/FeatureIcon';
+import { PremiumUpsellSheet } from '@/components/feature/PremiumUpsellSheet';
 import { TransferSheet } from '@/components/feature/TransferSheet';
 import { WalletFormSheet } from '@/components/feature/WalletFormSheet';
 import type { Wallet } from '@/db/repositories/wallets';
@@ -15,6 +16,7 @@ import {
   useUpdateWallet,
   useWallets,
 } from '@/hooks/useWallets';
+import { useFreeLimit, usePremiumUpsell } from '@/hooks/usePremium';
 import { formatMoney } from '@/lib/money';
 import { spacing, typeScale, useTheme } from '@/theme';
 
@@ -31,8 +33,14 @@ export default function WalletsScreen() {
   const [formVisible, setFormVisible] = useState(false);
   const [editing, setEditing] = useState<Wallet | undefined>(undefined);
   const [transferVisible, setTransferVisible] = useState(false);
+  const limit = useFreeLimit('wallets', wallets.length);
+  const upsell = usePremiumUpsell();
 
   function openCreate() {
+    if (!limit.allowed) {
+      upsell.show('wallets');
+      return;
+    }
     setEditing(undefined);
     setFormVisible(true);
   }
@@ -135,6 +143,8 @@ export default function WalletsScreen() {
         wallets={wallets}
         onSubmit={(input) => transfer.mutateAsync(input)}
       />
+
+      <PremiumUpsellSheet visible={upsell.visible} onClose={upsell.hide} context={upsell.context ?? undefined} />
     </ScrollView>
   );
 }

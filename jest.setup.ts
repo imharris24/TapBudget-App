@@ -8,6 +8,18 @@ jest.mock('expo-notifications');
 jest.mock('expo-crypto');
 jest.mock('expo-file-system');
 jest.mock('expo-sharing');
+jest.mock('react-native-purchases', () => ({
+  __esModule: true,
+  default: {
+    configure: jest.fn(),
+    getOfferings: jest.fn(),
+    purchasePackage: jest.fn(),
+    restorePurchases: jest.fn(),
+    getCustomerInfo: jest.fn(),
+    setLogLevel: jest.fn(),
+    presentCodeRedemptionSheet: jest.fn(),
+  },
+}));
 
 jest.mock('lucide-react-native', () => {
   const React = require('react');

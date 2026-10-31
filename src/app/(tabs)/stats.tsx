@@ -5,6 +5,7 @@ import { SegmentedControl } from '@/components/ui';
 import { CategoryBreakdownChart } from '@/components/feature/CategoryBreakdownChart';
 import { FeatureIcon } from '@/components/feature/FeatureIcon';
 import { InsightsDrillDownSheet } from '@/components/feature/InsightsDrillDownSheet';
+import { PremiumUpsellSheet } from '@/components/feature/PremiumUpsellSheet';
 import { SummaryCards } from '@/components/feature/SummaryCards';
 import { TrendChart } from '@/components/feature/TrendChart';
 import { useCategories } from '@/hooks/useCategories';
@@ -14,6 +15,7 @@ import {
   useInsightsTrend,
   type InsightRange,
 } from '@/hooks/useInsights';
+import { useIsPro, usePremiumUpsell } from '@/hooks/usePremium';
 import { useWallets } from '@/hooks/useWallets';
 import type { CategoryBreakdownItem, TrendGranularity } from '@/features/insights';
 import { currentRange, formatRangeLabel, shiftRange } from '@/features/insights';
@@ -40,6 +42,8 @@ export default function StatsScreen() {
   const [range, setRange] = useState(() => currentRange('monthly'));
   const [granularity, setGranularity] = useState<TrendGranularity>('weekly');
   const [drillDown, setDrillDown] = useState<CategoryBreakdownItem | null>(null);
+  const { data: isPro = false } = useIsPro();
+  const upsell = usePremiumUpsell();
 
   const currency = wallets[0]?.currency ?? 'USD';
 
@@ -48,6 +52,14 @@ export default function StatsScreen() {
   const { data: summary } = useInsightsSummary(insightRange);
   const { data: breakdown = [] } = useInsightsBreakdown(range);
   const { data: trend = [] } = useInsightsTrend(range, granularity);
+
+  function selectCategory(item: CategoryBreakdownItem) {
+    if (!isPro) {
+      upsell.show('insights');
+      return;
+    }
+    setDrillDown(item);
+  }
 
   function changePeriod(next: Period) {
     setPeriod(next);
@@ -135,7 +147,7 @@ export default function StatsScreen() {
       <CategoryBreakdownChart
         items={breakdown}
         currency={currency}
-        onSelect={(item) => setDrillDown(item)}
+        onSelect={selectCategory}
       />
 
       <InsightsDrillDownSheet
@@ -148,6 +160,8 @@ export default function StatsScreen() {
         wallets={wallets}
         categories={categories}
       />
+
+      <PremiumUpsellSheet visible={upsell.visible} onClose={upsell.hide} context={upsell.context ?? undefined} />
     </ScrollView>
   );
 }

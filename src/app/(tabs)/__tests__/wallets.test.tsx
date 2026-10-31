@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import WalletsScreen from '@/app/(tabs)/wallets';
-import { transactionsRepository, walletsRepository } from '@/db/repositories';
+import { settingsRepository, transactionsRepository, walletsRepository } from '@/db/repositories';
 
 let queryClient: QueryClient;
 
@@ -34,6 +34,7 @@ const wallet = {
 describe('WalletsScreen', () => {
   beforeEach(() => {
     queryClient = makeClient();
+    jest.spyOn(settingsRepository, 'get').mockResolvedValue(null);
     jest.spyOn(walletsRepository, 'list').mockResolvedValue([wallet]);
     jest.spyOn(walletsRepository, 'totalBalance').mockResolvedValue(10000);
     jest.spyOn(walletsRepository, 'create').mockResolvedValue(wallet);
@@ -73,5 +74,25 @@ describe('WalletsScreen', () => {
       );
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
+  });
+
+  it('opens the premium upsell when the free wallet limit is reached', async () => {
+    const atLimit = [
+      { ...wallet, id: 'w1' },
+      { ...wallet, id: 'w2', name: 'Bank' },
+      { ...wallet, id: 'w3', name: 'UPI' },
+    ];
+    walletsRepository.list = jest.fn().mockResolvedValue(atLimit);
+    await render(
+      <QueryClientProvider client={queryClient}>
+        <WalletsScreen />
+      </QueryClientProvider>,
+    );
+    await screen.findByText('UPI');
+    await act(async () => {
+      fireEvent.press(screen.getByText('Add wallet'));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(await screen.findByText('TapBudget Premium')).toBeOnTheScreen();
   });
 });

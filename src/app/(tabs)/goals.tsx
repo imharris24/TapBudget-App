@@ -6,6 +6,7 @@ import { FeatureIcon } from '@/components/feature/FeatureIcon';
 import { GoalContributeSheet } from '@/components/feature/GoalContributeSheet';
 import { GoalFormSheet } from '@/components/feature/GoalFormSheet';
 import { GoalProgressRing } from '@/components/feature/GoalProgressRing';
+import { PremiumUpsellSheet } from '@/components/feature/PremiumUpsellSheet';
 import type { Goal, GoalProgress } from '@/db/repositories/goals';
 import { milestoneFor } from '@/features/goals';
 import {
@@ -17,6 +18,7 @@ import {
   useUpdateGoal,
   useWithdrawFromGoal,
 } from '@/hooks/useGoals';
+import { useFreeLimit, usePremiumUpsell } from '@/hooks/usePremium';
 import { useWallets } from '@/hooks/useWallets';
 import { formatMoney } from '@/lib/money';
 import { spacing, typeScale, useTheme } from '@/theme';
@@ -38,8 +40,19 @@ export default function GoalsScreen() {
     goal: Goal;
     mode: 'contribute' | 'withdraw';
   } | null>(null);
+  const limit = useFreeLimit('goals', goals.length);
+  const upsell = usePremiumUpsell();
 
   const currency = wallets[0]?.currency ?? 'USD';
+
+  function openCreate() {
+    if (!limit.allowed) {
+      upsell.show('goals');
+      return;
+    }
+    setEditing(undefined);
+    setFormVisible(true);
+  }
 
   function progressFor(goal: Goal): GoalProgress {
     const percent = goal.targetAmount > 0 ? (goal.savedAmount / goal.targetAmount) * 100 : 0;
@@ -148,10 +161,7 @@ export default function GoalsScreen() {
       <Button
         variant="primary"
         fullWidth
-        onPress={() => {
-          setEditing(undefined);
-          setFormVisible(true);
-        }}
+        onPress={openCreate}
         disabled={createGoal.isPending || updateGoal.isPending}
       >
         New goal
@@ -184,6 +194,8 @@ export default function GoalsScreen() {
             : withdraw.mutateAsync({ id: contributing.goal.id, amount });
         }}
       />
+
+      <PremiumUpsellSheet visible={upsell.visible} onClose={upsell.hide} context={upsell.context ?? undefined} />
     </ScrollView>
   );
 }

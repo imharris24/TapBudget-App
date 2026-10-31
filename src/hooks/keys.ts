@@ -55,4 +55,10 @@ export const receiptKeys = {
 export const settingsKeys = {
   all: ['settings'] as const,
   entitlement: ['settings', 'premium'] as const,
+  entitlementStatus: ['settings', 'premium-status'] as const,
+};
+
+export const paymentKeys = {
+  all: ['payments'] as const,
+  products: ['payments', 'products'] as const,
 };

@@ -84,6 +84,24 @@
   (`src/services/statement/parseCsv.ts`, `src/services/statement/importTransactions.ts`,
   `src/app/statement-import.tsx`); XLSX deferred (needs an XLSX lib)
 
+## Phase 10 — Monetization: Premium
+
+- [x] 10.1 RevenueCat SDK integration (`react-native-purchases` installed, thin injectable wrapper
+  `src/services/payments/revenuecat.ts` + high-level `src/services/payments/service.ts`)
+- [x] 10.2 Products `premium_monthly` / `premium_lifetime`, entitlement `premium`
+  (`src/services/payments/products.ts`; `getProducts` maps offerings to `PremiumProduct[]`)
+- [x] 10.3 Purchase / restore / manage UI in Settings (`PremiumSettingsCard.tsx`, `usePurchase`,
+  `useRestore`, `useManageSubscription`; restore in `PremiumUpsellSheet`)
+- [x] 10.4 Feature-gate service (`src/services/premium/gate.ts` extended: `getEntitlementStatus`,
+  `syncEntitlementFromCustomerInfo`; offline cache in settings; `useIsPro`/`useEntitlementStatus`)
+- [x] 10.5 Free-tier limits (`src/services/premium/limits.ts`: 3 wallets / 3 budgets / 1 goal;
+  `useFreeLimit` gates create flows in wallets/budgets/goals; insights drill-down gated to Pro;
+  statement import already Pro-gated)
+- [x] 10.6 Premium upsell sheet (`PremiumUpsellSheet.tsx` — contextual, product cards, restore)
+- [x] 10.7 Entitlement tests with mocked RevenueCat (`src/services/payments/__tests__/service.test.ts`,
+  `src/services/premium/__tests__/{gate,limits}.test.ts`,
+  `src/components/feature/__tests__/PremiumUpsellSheet.test.tsx`)
+
 ## Notes
 
 - Commit after each task once lint/typecheck/test are green.
@@ -94,3 +112,9 @@
 - Phase 9 receipts use `expo-image-picker` + `expo-document-picker` (installed via `expo install`).
   On-device OCR is injectable (`globalThis.__tapbudgetOcr`) — no native OCR lib bundled; falls back
   to manual receipt-text entry. Statement import is CSV-only for now (XLSX needs an XLSX lib).
+- Phase 10 uses `react-native-purchases` (installed via `expo install`, v11) behind a thin
+  injectable SDK seam (`setPurchasesSdk`) so entitlement flows are unit-tested with a fake SDK and
+  the app works offline via a settings-cached entitlement. API key comes from `EXPO_PUBLIC_RC_API_KEY`
+  (`.env` + `app.config.ts` extra). Products: `premium_monthly` / `premium_lifetime`, entitlement
+  `premium`. Free limits: 3 wallets, 3 budgets, 1 goal (enforced in `src/services/premium/limits.ts`
+  + `useFreeLimit`); insights drill-down and statement import are Pro-gated.

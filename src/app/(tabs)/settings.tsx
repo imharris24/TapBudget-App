@@ -4,8 +4,10 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Card, Input, Sheet } from '@/components/ui';
 import { FeatureIcon } from '@/components/feature/FeatureIcon';
+import { PremiumSettingsCard } from '@/components/feature/PremiumSettingsCard';
+import { PremiumUpsellSheet } from '@/components/feature/PremiumUpsellSheet';
 import { useExportBackup, useExportCsv, useImportBackup } from '@/hooks/useBackup';
-import { useIsPro } from '@/hooks/usePremium';
+import { useIsPro, usePremiumUpsell } from '@/hooks/usePremium';
 import { spacing, typeScale, useTheme } from '@/theme';
 
 export default function SettingsScreen() {
@@ -19,6 +21,7 @@ export default function SettingsScreen() {
 
   const [importVisible, setImportVisible] = useState(false);
   const [importRaw, setImportRaw] = useState('');
+  const upsell = usePremiumUpsell();
 
   const isBusy = exportCsv.isPending || exportBackup.isPending || importBackup.isPending;
 
@@ -33,6 +36,8 @@ export default function SettingsScreen() {
           Manage your money automations.
         </Text>
       </View>
+
+      <PremiumSettingsCard onOpenUpsell={() => upsell.show('settings')} />
 
       <Card padded style={styles.row}>
         <View style={styles.rowLeft}>
@@ -123,6 +128,8 @@ export default function SettingsScreen() {
           Restore from backup
         </Button>
       </Sheet>
+
+      <PremiumUpsellSheet visible={upsell.visible} onClose={upsell.hide} context={upsell.context ?? undefined} />
     </ScrollView>
   );
 }

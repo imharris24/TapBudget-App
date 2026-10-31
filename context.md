@@ -9,9 +9,9 @@
 - **Stack:** React Native + Expo (SDK 58) + TypeScript (strict), expo-router, expo-sqlite, zustand,
   TanStack Query, react-hook-form, zod, @expo/ui.
 - **Branch:** `main`.
-- **Status:** Phases 1–9 complete (Foundation, Data Layer, Security, Core Features, Budgets & Goals,
-  Insights & Stats, Recurring Transactions, Import/Export & Backup, Receipts & Pro). Next:
-  Phase 10 (Monetization).
+- **Status:** Phases 1–10 complete (Foundation, Data Layer, Security, Core Features, Budgets & Goals,
+  Insights & Stats, Recurring Transactions, Import/Export & Backup, Receipts & Pro, Monetization).
+  Next: Phase 11 (Cloud Sync) — optional/parallel.
 
 ## Golden Rules (from docs/AGENTS.md)
 
@@ -90,5 +90,13 @@ UI (src/app, src/components) → Hooks/State (src/hooks, TanStack Query) → Sto
   invalid-row reporting). Premium gate service (settings-backed) + useIsPro. XLSX statement import
   deferred (needs an XLSX lib). Exposed via transaction edit form (receipts) and Settings → Import
   bank statement (Pro).
-- **Phase 10 — Monetization:** NEXT. RevenueCat SDK, products premium_monthly / premium_lifetime,
-  entitlement gate, purchase/restore/manage UI, free-tier limits, upsell sheet.
+- **Phase 10 — Monetization:** DONE. RevenueCat SDK (`react-native-purchases` v11) behind an
+  injectable seam (`src/services/payments/revenuecat.ts` `setPurchasesSdk`), products
+  `premium_monthly`/`premium_lifetime` + entitlement `premium` (`src/services/payments/products.ts`),
+  high-level ops (`src/services/payments/service.ts`: getProducts/purchase/restore/sync/manage),
+  entitlement gate (`src/services/premium/gate.ts`: `getEntitlementStatus`,
+  `syncEntitlementFromCustomerInfo`, offline settings cache), free-tier limits
+  (`src/services/premium/limits.ts`: 3 wallets/3 budgets/1 goal + `useFreeLimit`), purchase/restore/
+  manage UI in Settings (`PremiumSettingsCard.tsx`), contextual upsell (`PremiumUpsellSheet.tsx`),
+  insights drill-down Pro-gated, statement import already Pro-gated. Entitlement tests with mocked
+  RevenueCat. API key via `EXPO_PUBLIC_RC_API_KEY` in `.env` → `app.config.ts` extra.

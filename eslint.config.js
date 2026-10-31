@@ -47,6 +47,7 @@ module.exports = defineConfig([
       'legacy/**',
       'keystore/**',
       'coverage/**',
+      'cloudflare/**',
     ],
   },
 ]);

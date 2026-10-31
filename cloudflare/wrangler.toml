@@ -1,0 +1,27 @@
+name = "tapbudget-sync"
+main = "src/index.ts"
+compatibility_date = "2026-10-31"
+compatibility_flags = ["nodejs_compat"]
+
+# Local dev: `npx wrangler dev`
+# Deploy: `npx wrangler deploy`
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tapbudget-sync"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[[durable_objects.bindings]]
+name = "SYNC"
+class_name = "SyncDo"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SyncDo"]
+
+[vars]
+# Public surface is served under /api/v1; see src/index.ts.
+
+# Secrets (set via `npx wrangler secret put`):
+#   SYNC_API_TOKEN  - shared bearer token used by the mobile app
+#   WEBHOOK_SECRET  - shared secret for the RevenueCat webhook (optional)

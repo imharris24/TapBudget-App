@@ -25,6 +25,10 @@ export default function RootLayout() {
               <Stack.Screen name="onboarding" options={{ headerShown: false }} />
               <Stack.Screen name="recurring" options={{ headerShown: true, title: 'Recurring' }} />
               <Stack.Screen
+                name="statement-import"
+                options={{ headerShown: true, title: 'Import statement' }}
+              />
+              <Stack.Screen
                 name="dev/design-system"
                 options={{ headerShown: true, title: 'Design System' }}
               />

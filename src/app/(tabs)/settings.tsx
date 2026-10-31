@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, Card, Input, Sheet } from '@/components/ui';
 import { FeatureIcon } from '@/components/feature/FeatureIcon';
 import { useExportBackup, useExportCsv, useImportBackup } from '@/hooks/useBackup';
+import { useIsPro } from '@/hooks/usePremium';
 import { spacing, typeScale, useTheme } from '@/theme';
 
 export default function SettingsScreen() {
@@ -14,6 +15,7 @@ export default function SettingsScreen() {
   const exportCsv = useExportCsv();
   const exportBackup = useExportBackup();
   const importBackup = useImportBackup();
+  const { data: isPro = false } = useIsPro();
 
   const [importVisible, setImportVisible] = useState(false);
   const [importRaw, setImportRaw] = useState('');
@@ -80,6 +82,14 @@ export default function SettingsScreen() {
           onPress={() => setImportVisible(true)}
         >
           Import backup
+        </Button>
+        <Button
+          variant="secondary"
+          fullWidth
+          onPress={() => router.push('/statement-import')}
+          disabled={!isPro}
+        >
+          Import bank statement (Pro)
         </Button>
       </View>
 

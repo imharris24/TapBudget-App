@@ -9,9 +9,9 @@
 - **Stack:** React Native + Expo (SDK 58) + TypeScript (strict), expo-router, expo-sqlite, zustand,
   TanStack Query, react-hook-form, zod, @expo/ui.
 - **Branch:** `main`.
-- **Status:** Phases 1–11 complete (Foundation, Data Layer, Security, Core Features, Budgets & Goals,
+- **Status:** Phases 1–12 complete (Foundation, Data Layer, Security, Core Features, Budgets & Goals,
   Insights & Stats, Recurring Transactions, Import/Export & Backup, Receipts & Pro, Monetization,
-  Cloud Sync). Next: Phase 12 (Widget, Notifications Polish, Deep Links).
+  Cloud Sync, Widget & Polish). Next: Phase 13 (Hardening, QA, Release).
 
 ## Golden Rules (from docs/AGENTS.md)
 
@@ -110,3 +110,14 @@ UI (src/app, src/components) → Hooks/State (src/hooks, TanStack Query) → Sto
   `SyncSettingsCard.tsx` (last sync, pending, error, toggle). RevenueCat webhook → DO entitlement
   cache; client pulls it in `syncNow` and links `setAppUserId`. Tests: `src/services/sync/__tests__/*`.
   `EXPO_PUBLIC_SYNC_URL` in `.env` → `app.config.ts` extra.
+- **Phase 12 — Widget, Notifications Polish, Deep Links:** DONE. Deep links (`tapbudget://add`,
+  `tapbudget://transaction/{id}`, notification taps) parsed in `src/lib/deep-links.ts`, dispatched by
+  `useDeepLinkListener` (Linking + notification response) with a `transaction/[id]` detail route.
+  Notifications requested in-context after onboarding + recurring lifecycle wired
+  (`src/services/notifications/permissions.ts`, `NotificationsProvider`). Haptics (`expo-haptics` via
+  `useHaptic` on the shared `Button`) + reduced-motion (`useReducedMotion`, Accessibility settings
+  card). FLAG_SECURE screenshot block (`expo-screen-capture` + `ScreenCaptureProvider`). Widget
+  **data layer** (pure `buildWidgetPayload` + `refreshWidgetData` cached payload + `WidgetProvider`
+  refresh-on-change + Pro-gated `WidgetSettingsCard`); the native widget view is deferred (needs
+  `react-native-android-widget` + config plugin + prebuild). New deps: `expo-haptics`,
+  `expo-screen-capture`.

@@ -122,6 +122,21 @@
 - [x] 11.7 RevenueCat webhook → DO entitlement cache (`cloudflare/src/index.ts` webhook handler +
   `SyncDo` cache; client pulls entitlement in `syncNow` and links `setAppUserId` to the sync user id)
 
+## Phase 12 — Widget, Notifications Polish, Deep Links
+
+- [x] 12.1 Android home widget data layer (balance + quick add) — `buildWidgetPayload` pure builder +
+  refresh-on-data-change snapshot (`src/services/widget/{data,service}.ts`, `WidgetProvider`,
+  `useWidgetData`, Pro-gated `WidgetSettingsCard`); native widget view deferred (needs
+  `react-native-android-widget` + config plugin + prebuild), like the deferred XLSX import
+- [x] 12.2 Deep links: `tapbudget://add`, `tapbudget://transaction/{id}`, notification taps
+  (`src/lib/deep-links.ts`, `src/store/deep-link.ts`, `useDeepLinkListener`, `transaction/[id]` route)
+- [x] 12.3 Notification permission request in context + recurring reminders wired
+  (`NotificationsProvider`, `src/services/notifications/permissions.ts`, `useRecurringLifecycle`)
+- [x] 12.4 Haptics + reduced-motion support (`src/lib/haptics.ts`, `useHaptic`, `useReducedMotion`,
+  Accessibility settings card, haptics on the shared `Button`)
+- [x] 12.5 Optional: FLAG_SECURE screenshot block setting (`expo-screen-capture` +
+  `ScreenCaptureProvider` + settings toggle)
+
 ## Notes
 
 - Commit after each task once lint/typecheck/test are green.
@@ -143,3 +158,11 @@
   `userId` is the random UUID identity in SecureStore; the server stores only AES-256-GCM ciphertext.
   `EXPO_PUBLIC_SYNC_URL` points the app at the deployed worker. Cloud sync is **free** (per
   `ARCHITECTURE.md` §10) and optional — the app works fully offline without it.
+- Phase 12 deep links use `expo-router`'s registered `tapbudget` scheme (`app.config.ts`), parsed by
+  `src/lib/deep-links.ts`; notification taps route through `useDeepLinkListener`. Notifications are
+  requested in-context after onboarding (`NotificationsProvider`) and the recurring lifecycle
+  (channel + catch-up + reminders) is wired at app start. Haptics use `expo-haptics` behind
+  `useHaptic` (respects reduced-motion + toggle). Screenshot blocking uses `expo-screen-capture`
+  (`ScreenCaptureProvider`). The widget **data layer** is done (pure builder + refresh-on-change +
+  cached payload); the actual native widget view needs `react-native-android-widget` + config plugin
+  + prebuild and is deferred (like XLSX). New deps this phase: `expo-haptics`, `expo-screen-capture`.

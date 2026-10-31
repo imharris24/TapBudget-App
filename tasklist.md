@@ -102,6 +102,26 @@
   `src/services/premium/__tests__/{gate,limits}.test.ts`,
   `src/components/feature/__tests__/PremiumUpsellSheet.test.tsx`)
 
+## Phase 11 — Cloud Sync (Optional)
+
+- [x] 11.1 Cloudflare Worker: D1 tables mirroring local schema + `sync-do` Durable Object
+  (`cloudflare/wrangler.toml`, `cloudflare/src/schema.sql`, `cloudflare/src/do/sync-do.ts`) — the
+  D1 mirror stores **encrypted payloads** (ciphertext) with metadata columns, so the server never
+  sees plaintext
+- [x] 11.2 API: `/sync/push`, `/sync/pull?since=`, `/entitlement`, `/backup`, `/restore`
+  (`cloudflare/src/index.ts`); capability auth via `Bearer <userId>` (or optional `SYNC_API_TOKEN`)
+- [x] 11.3 Client sync service: outbox drain, incremental pull, LWW conflict resolution
+  (`src/services/sync/{service,client,conflicts}.ts`, `src/db/repositories/{syncState,syncApply}.ts`,
+  `src/db/syncSchema.ts`; outbox wired into every repository write via `src/db/sync-outbox.ts`)
+- [x] 11.4 Client-side payload encryption (AES-256-GCM via `getSyncDataKey`) before upload
+  (`src/services/sync/crypto.ts`)
+- [x] 11.5 Sync status UI (last sync, pending, error, toggle) (`SyncSettingsCard.tsx`,
+  `useSync.ts`, `SyncProvider.tsx`, wired into Settings)
+- [x] 11.6 Conflict + idempotency tests; offline queue test
+  (`src/services/sync/__tests__/{conflicts,service,client,crypto}.test.ts`)
+- [x] 11.7 RevenueCat webhook → DO entitlement cache (`cloudflare/src/index.ts` webhook handler +
+  `SyncDo` cache; client pulls entitlement in `syncNow` and links `setAppUserId` to the sync user id)
+
 ## Notes
 
 - Commit after each task once lint/typecheck/test are green.
@@ -118,3 +138,8 @@
   (`.env` + `app.config.ts` extra). Products: `premium_monthly` / `premium_lifetime`, entitlement
   `premium`. Free limits: 3 wallets, 3 budgets, 1 goal (enforced in `src/services/premium/limits.ts`
   + `useFreeLimit`); insights drill-down and statement import are Pro-gated.
+- Phase 11 uses a Cloudflare Worker in `cloudflare/` (own `package.json`/`tsconfig`, excluded from
+  the app's `tsconfig`/`eslint`). Auth is capability-based: `Authorization: Bearer <userId>` where
+  `userId` is the random UUID identity in SecureStore; the server stores only AES-256-GCM ciphertext.
+  `EXPO_PUBLIC_SYNC_URL` points the app at the deployed worker. Cloud sync is **free** (per
+  `ARCHITECTURE.md` §10) and optional — the app works fully offline without it.

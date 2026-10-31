@@ -9,9 +9,9 @@
 - **Stack:** React Native + Expo (SDK 58) + TypeScript (strict), expo-router, expo-sqlite, zustand,
   TanStack Query, react-hook-form, zod, @expo/ui.
 - **Branch:** `main`.
-- **Status:** Phases 1–10 complete (Foundation, Data Layer, Security, Core Features, Budgets & Goals,
-  Insights & Stats, Recurring Transactions, Import/Export & Backup, Receipts & Pro, Monetization).
-  Next: Phase 11 (Cloud Sync) — optional/parallel.
+- **Status:** Phases 1–11 complete (Foundation, Data Layer, Security, Core Features, Budgets & Goals,
+  Insights & Stats, Recurring Transactions, Import/Export & Backup, Receipts & Pro, Monetization,
+  Cloud Sync). Next: Phase 12 (Widget, Notifications Polish, Deep Links).
 
 ## Golden Rules (from docs/AGENTS.md)
 
@@ -100,3 +100,13 @@ UI (src/app, src/components) → Hooks/State (src/hooks, TanStack Query) → Sto
   manage UI in Settings (`PremiumSettingsCard.tsx`), contextual upsell (`PremiumUpsellSheet.tsx`),
   insights drill-down Pro-gated, statement import already Pro-gated. Entitlement tests with mocked
   RevenueCat. API key via `EXPO_PUBLIC_RC_API_KEY` in `.env` → `app.config.ts` extra.
+- **Phase 11 — Cloud Sync:** DONE (optional, free). Cloudflare Worker in `cloudflare/` (`wrangler.toml`,
+  D1 `schema.sql`, `SyncDo` Durable Object, `src/index.ts` REST API). Endpoints: `/sync/push`,
+  `/sync/pull?since=`, `/entitlement`, `/backup`, `/restore`, `/webhook/revenuecat`. Capability auth
+  (`Bearer <userId>`, the SecureStore random UUID); server stores only AES-256-GCM ciphertext, never
+  plaintext. Client: `src/services/sync/{protocol,config,crypto,client,conflicts,service}.ts` +
+  `src/db/repositories/{syncState,syncApply}.ts` + `src/db/{syncSchema,sync-outbox}.ts` (outbox wired
+  into every repository write). `SyncProvider` wires the outbox + triggers app-start sync; Settings →
+  `SyncSettingsCard.tsx` (last sync, pending, error, toggle). RevenueCat webhook → DO entitlement
+  cache; client pulls it in `syncNow` and links `setAppUserId`. Tests: `src/services/sync/__tests__/*`.
+  `EXPO_PUBLIC_SYNC_URL` in `.env` → `app.config.ts` extra.

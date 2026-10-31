@@ -10,6 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { useHaptic } from '@/hooks/useHaptic';
 import { radius, spacing, typeScale, useTheme } from '@/theme';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -38,11 +39,13 @@ export function Button({
   fullWidth = false,
   leftIcon,
   disabled,
+  onPress,
   style,
   children,
   ...rest
 }: ButtonProps) {
   const { colors } = useTheme();
+  const fire = useHaptic();
 
   const textColor =
     variant === 'primary' || variant === 'danger'
@@ -68,6 +71,10 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       disabled={disabled || loading}
+      onPress={(event) => {
+        fire('selection');
+        onPress?.(event);
+      }}
       {...rest}
       style={({ pressed }) => [
         styles.base,

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Card, Input, Sheet } from '@/components/ui';
+import { AccessibilitySettingsCard } from '@/components/feature/AccessibilitySettingsCard';
 import { FeatureIcon } from '@/components/feature/FeatureIcon';
 import { PremiumSettingsCard } from '@/components/feature/PremiumSettingsCard';
 import { PremiumUpsellSheet } from '@/components/feature/PremiumUpsellSheet';
@@ -41,6 +42,8 @@ export default function SettingsScreen() {
       <PremiumSettingsCard onOpenUpsell={() => upsell.show('settings')} />
 
       <SyncSettingsCard />
+
+      <AccessibilitySettingsCard />
 
       <Card padded style={styles.row}>
         <View style={styles.rowLeft}>

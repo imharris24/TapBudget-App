@@ -6,6 +6,8 @@ jest.mock('expo-secure-store');
 jest.mock('expo-local-authentication');
 jest.mock('expo-notifications');
 jest.mock('expo-crypto');
+jest.mock('expo-haptics');
+jest.mock('expo-screen-capture');
 jest.mock('expo-file-system');
 jest.mock('expo-sharing');
 jest.mock('react-native-purchases', () => ({

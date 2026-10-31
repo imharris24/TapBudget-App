@@ -1,6 +1,7 @@
 import type { DbProvider } from '../client';
 import { newId } from '@/lib/id';
 import { nowMs } from '@/lib/date';
+import { syncDelete, syncUpsert } from '../sync-outbox';
 import type { CreateGoalInput, UpdateGoalInput } from '@/lib/schemas';
 
 export interface Goal {
@@ -102,6 +103,7 @@ export function createGoalsRepository(provider: DbProvider) {
     if (!created) {
       throw new Error('Failed to create goal');
     }
+    await syncUpsert('goals', created as unknown as Record<string, unknown>);
     return created;
   }
 
@@ -132,6 +134,7 @@ export function createGoalsRepository(provider: DbProvider) {
     if (!updated) {
       throw new Error('Goal not found after update');
     }
+    await syncUpsert('goals', updated as unknown as Record<string, unknown>);
     return updated;
   }
 
@@ -154,6 +157,7 @@ export function createGoalsRepository(provider: DbProvider) {
     if (!updated) {
       throw new Error('Goal not found after contribution');
     }
+    await syncUpsert('goals', updated as unknown as Record<string, unknown>);
     return updated;
   }
 
@@ -175,18 +179,30 @@ export function createGoalsRepository(provider: DbProvider) {
     if (!updated) {
       throw new Error('Goal not found after withdrawal');
     }
+    await syncUpsert('goals', updated as unknown as Record<string, unknown>);
     return updated;
   }
 
   async function markAchieved(id: string): Promise<void> {
     const db = await provider();
-    await db.runAsync('UPDATE goals SET achieved_at = ?, updated_at = ? WHERE id = ?', nowMs(), nowMs(), id);
+    const now = nowMs();
+    await db.runAsync(
+      'UPDATE goals SET achieved_at = ?, updated_at = ? WHERE id = ?',
+      now,
+      now,
+      id,
+    );
+    const updated = await get(id);
+    if (updated) {
+      await syncUpsert('goals', updated as unknown as Record<string, unknown>);
+    }
   }
 
   async function softDelete(id: string): Promise<void> {
     const db = await provider();
     const now = nowMs();
     await db.runAsync('UPDATE goals SET deleted_at = ?, updated_at = ? WHERE id = ?', now, now, id);
+    await syncDelete('goals', id, now, now);
   }
 
   async function progress(id: string): Promise<GoalProgress | null> {
@@ -205,11 +221,24 @@ export function createGoalsRepository(provider: DbProvider) {
 
   async function count(): Promise<number> {
     const db = await provider();
-    const row = await db.getFirstAsync<{ count: number }>('SELECT COUNT(*) AS count FROM goals WHERE deleted_at IS NULL');
+    const row = await db.getFirstAsync<{ count: number }>(
+      'SELECT COUNT(*) AS count FROM goals WHERE deleted_at IS NULL',
+    );
     return row?.count ?? 0;
   }
 
-  return { list, get, create, update, contribute, withdraw, markAchieved, softDelete, progress, count };
+  return {
+    list,
+    get,
+    create,
+    update,
+    contribute,
+    withdraw,
+    markAchieved,
+    softDelete,
+    progress,
+    count,
+  };
 }
 
 export type GoalsRepository = ReturnType<typeof createGoalsRepository>;

@@ -1,6 +1,7 @@
 import type { DbProvider } from '../client';
 import { newId } from '@/lib/id';
 import { nowMs } from '@/lib/date';
+import { syncDelete, syncUpsert } from '../sync-outbox';
 import type { CreateWalletInput, UpdateWalletInput, WalletType } from '@/lib/schemas';
 
 export interface Wallet {
@@ -96,7 +97,10 @@ export function createWalletsRepository(provider: DbProvider) {
 
   async function getWithBalance(id: string): Promise<WalletBalance | null> {
     const db = await provider();
-    const row = await db.getFirstAsync<WalletBalanceRow>(`${WALLET_BALANCE_SELECT} AND w.id = ?`, id);
+    const row = await db.getFirstAsync<WalletBalanceRow>(
+      `${WALLET_BALANCE_SELECT} AND w.id = ?`,
+      id,
+    );
     return row ? mapWalletBalance(row) : null;
   }
 
@@ -123,6 +127,7 @@ export function createWalletsRepository(provider: DbProvider) {
     if (!created) {
       throw new Error('Failed to create wallet');
     }
+    await syncUpsert('wallets', created as unknown as Record<string, unknown>);
     return created;
   }
 
@@ -151,17 +156,23 @@ export function createWalletsRepository(provider: DbProvider) {
     if (!updated) {
       throw new Error('Wallet not found after update');
     }
+    await syncUpsert('wallets', updated as unknown as Record<string, unknown>);
     return updated;
   }
 
   async function setArchived(id: string, archived: boolean): Promise<void> {
     const db = await provider();
+    const now = nowMs();
     await db.runAsync(
       'UPDATE wallets SET is_archived = ?, updated_at = ? WHERE id = ?',
       archived ? 1 : 0,
-      nowMs(),
+      now,
       id,
     );
+    const updated = await get(id);
+    if (updated) {
+      await syncUpsert('wallets', updated as unknown as Record<string, unknown>);
+    }
   }
 
   async function archive(id: string): Promise<void> {
@@ -174,12 +185,14 @@ export function createWalletsRepository(provider: DbProvider) {
 
   async function softDelete(id: string): Promise<void> {
     const db = await provider();
+    const now = nowMs();
     await db.runAsync(
       'UPDATE wallets SET deleted_at = ?, updated_at = ? WHERE id = ?',
-      nowMs(),
-      nowMs(),
+      now,
+      now,
       id,
     );
+    await syncDelete('wallets', id, now, now);
   }
 
   async function totalBalance(): Promise<number> {

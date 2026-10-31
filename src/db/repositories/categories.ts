@@ -1,6 +1,7 @@
 import type { DbProvider } from '../client';
 import { newId } from '@/lib/id';
 import { nowMs } from '@/lib/date';
+import { syncDelete, syncUpsert } from '../sync-outbox';
 import type { CategoryKind, CreateCategoryInput, UpdateCategoryInput } from '@/lib/schemas';
 
 export interface Category {
@@ -103,6 +104,7 @@ export function createCategoriesRepository(provider: DbProvider) {
     if (!created) {
       throw new Error('Failed to create category');
     }
+    await syncUpsert('categories', created as unknown as Record<string, unknown>);
     return created;
   }
 
@@ -128,6 +130,7 @@ export function createCategoriesRepository(provider: DbProvider) {
     if (!updated) {
       throw new Error('Category not found after update');
     }
+    await syncUpsert('categories', updated as unknown as Record<string, unknown>);
     return updated;
   }
 
@@ -140,9 +143,23 @@ export function createCategoriesRepository(provider: DbProvider) {
         if (!id) {
           continue;
         }
-        await db.runAsync('UPDATE categories SET sort_order = ?, updated_at = ? WHERE id = ?', i, now, id);
+        await db.runAsync(
+          'UPDATE categories SET sort_order = ?, updated_at = ? WHERE id = ?',
+          i,
+          now,
+          id,
+        );
       }
     });
+    for (const id of ids) {
+      if (!id) {
+        continue;
+      }
+      const updated = await get(id);
+      if (updated) {
+        await syncUpsert('categories', updated as unknown as Record<string, unknown>);
+      }
+    }
   }
 
   async function softDelete(id: string): Promise<void> {
@@ -154,6 +171,7 @@ export function createCategoriesRepository(provider: DbProvider) {
       now,
       id,
     );
+    await syncDelete('categories', id, now, now);
   }
 
   async function seedDefaults(defaults: SeedCategory[]): Promise<number> {
@@ -175,6 +193,12 @@ export function createCategoriesRepository(provider: DbProvider) {
           now,
         );
         count += result.changes;
+        if (result.changes > 0) {
+          const created = await get(d.id);
+          if (created) {
+            await syncUpsert('categories', created as unknown as Record<string, unknown>);
+          }
+        }
       }
     });
     return count;

@@ -1,6 +1,7 @@
 import type { DbProvider } from '../client';
 import { newId } from '@/lib/id';
 import { nowMs } from '@/lib/date';
+import { syncDelete, syncUpsert } from '../sync-outbox';
 import type {
   CreateTransactionInput,
   TransactionFilter,
@@ -85,7 +86,10 @@ function mapTransaction(row: TransactionRow): Transaction {
   };
 }
 
-function buildFilterWhere(filter: TransactionFilter): { where: string; params: (string | number)[] } {
+function buildFilterWhere(filter: TransactionFilter): {
+  where: string;
+  params: (string | number)[];
+} {
   const clauses: string[] = ['deleted_at IS NULL'];
   const params: (string | number)[] = [];
   if (filter.walletId) {
@@ -127,9 +131,15 @@ export function createTransactionsRepository(provider: DbProvider) {
     const db = await provider();
     const { where, params } = buildFilterWhere(filter);
     const sql = `SELECT ${TX_COLUMNS} FROM transactions WHERE ${where} ORDER BY happened_at DESC, created_at DESC`;
-    const rows = filter.limit !== undefined
-      ? await db.getAllAsync<TransactionRow>(`${sql} LIMIT ? OFFSET ?`, ...params, filter.limit, filter.offset ?? 0)
-      : await db.getAllAsync<TransactionRow>(sql, ...params);
+    const rows =
+      filter.limit !== undefined
+        ? await db.getAllAsync<TransactionRow>(
+            `${sql} LIMIT ? OFFSET ?`,
+            ...params,
+            filter.limit,
+            filter.offset ?? 0,
+          )
+        : await db.getAllAsync<TransactionRow>(sql, ...params);
     return rows.map(mapTransaction);
   }
 
@@ -169,6 +179,7 @@ export function createTransactionsRepository(provider: DbProvider) {
     if (!created) {
       throw new Error('Failed to create transaction');
     }
+    await syncUpsert('transactions', created as unknown as Record<string, unknown>);
     return created;
   }
 
@@ -207,6 +218,7 @@ export function createTransactionsRepository(provider: DbProvider) {
     if (!transfer) {
       throw new Error('Failed to create transfer');
     }
+    await syncUpsert('transactions', transfer as unknown as Record<string, unknown>);
     return { transfer };
   }
 
@@ -239,6 +251,7 @@ export function createTransactionsRepository(provider: DbProvider) {
     if (!updated) {
       throw new Error('Transaction not found after update');
     }
+    await syncUpsert('transactions', updated as unknown as Record<string, unknown>);
     return updated;
   }
 
@@ -251,6 +264,7 @@ export function createTransactionsRepository(provider: DbProvider) {
       now,
       id,
     );
+    await syncDelete('transactions', id, now, now);
   }
 
   async function sumByKind(kind: TxKind, range?: { start: number; end: number }): Promise<number> {
@@ -269,9 +283,10 @@ export function createTransactionsRepository(provider: DbProvider) {
     return row?.total ?? 0;
   }
 
-  async function categoryTotals(range?: { start: number; end: number }): Promise<
-    { categoryId: string | null; total: number; count: number }[]
-  > {
+  async function categoryTotals(range?: {
+    start: number;
+    end: number;
+  }): Promise<{ categoryId: string | null; total: number; count: number }[]> {
     const db = await provider();
     const rows = range
       ? await db.getAllAsync<{ category_id: string | null; total: number; count: number }>(
@@ -299,7 +314,17 @@ export function createTransactionsRepository(provider: DbProvider) {
     return row?.count ?? 0;
   }
 
-  return { list, get, create, createTransfer, update, softDelete, sumByKind, categoryTotals, count };
+  return {
+    list,
+    get,
+    create,
+    createTransfer,
+    update,
+    softDelete,
+    sumByKind,
+    categoryTotals,
+    count,
+  };
 }
 
 export type TransactionsRepository = ReturnType<typeof createTransactionsRepository>;

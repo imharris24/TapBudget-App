@@ -1,6 +1,7 @@
 import type { DbProvider } from '../client';
 import { newId } from '@/lib/id';
 import { nowMs } from '@/lib/date';
+import { syncDelete, syncUpsert } from '../sync-outbox';
 import type { CreateReceiptInput, UpdateReceiptInput } from '@/lib/schemas';
 
 export interface Receipt {
@@ -77,6 +78,7 @@ export function createReceiptsRepository(provider: DbProvider) {
     if (!created) {
       throw new Error('Failed to attach receipt');
     }
+    await syncUpsert('receipts', created as unknown as Record<string, unknown>);
     return created;
   }
 
@@ -102,6 +104,7 @@ export function createReceiptsRepository(provider: DbProvider) {
     if (!updated) {
       throw new Error('Receipt not found after update');
     }
+    await syncUpsert('receipts', updated as unknown as Record<string, unknown>);
     return updated;
   }
 
@@ -125,7 +128,13 @@ export function createReceiptsRepository(provider: DbProvider) {
   async function detach(id: string): Promise<void> {
     const db = await provider();
     const now = nowMs();
-    await db.runAsync('UPDATE receipts SET deleted_at = ?, updated_at = ? WHERE id = ?', now, now, id);
+    await db.runAsync(
+      'UPDATE receipts SET deleted_at = ?, updated_at = ? WHERE id = ?',
+      now,
+      now,
+      id,
+    );
+    await syncDelete('receipts', id, now, now);
   }
 
   return { get, attach, update, detach, listByTransaction, listAll };

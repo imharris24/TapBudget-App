@@ -1,6 +1,7 @@
 import type { DbProvider } from '../client';
 import { newId } from '@/lib/id';
 import { nowMs, periodRange } from '@/lib/date';
+import { syncDelete, syncUpsert } from '../sync-outbox';
 import {
   budgetHealthStatus as healthStatus,
   carryForward,
@@ -142,6 +143,7 @@ export function createBudgetsRepository(provider: DbProvider) {
     if (!created) {
       throw new Error('Failed to create budget');
     }
+    await syncUpsert('budgets', created as unknown as Record<string, unknown>);
     return created;
   }
 
@@ -168,6 +170,7 @@ export function createBudgetsRepository(provider: DbProvider) {
     if (!updated) {
       throw new Error('Budget not found after update');
     }
+    await syncUpsert('budgets', updated as unknown as Record<string, unknown>);
     return updated;
   }
 
@@ -180,6 +183,7 @@ export function createBudgetsRepository(provider: DbProvider) {
       now,
       id,
     );
+    await syncDelete('budgets', id, now, now);
   }
 
   async function health(id: string, anchorMs = nowMs()): Promise<BudgetHealth | null> {

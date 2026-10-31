@@ -1,6 +1,7 @@
 import type { DbProvider } from '../client';
 import { newId } from '@/lib/id';
 import { nowMs } from '@/lib/date';
+import { syncDelete, syncUpsert } from '../sync-outbox';
 import { computeNextRun } from '@/lib/recurring';
 import type {
   CreateRecurringInput,
@@ -134,6 +135,7 @@ export function createRecurringRepository(provider: DbProvider) {
     if (!created) {
       throw new Error('Failed to create recurring transaction');
     }
+    await syncUpsert('recurring_transactions', created as unknown as Record<string, unknown>);
     return created;
   }
 
@@ -166,6 +168,7 @@ export function createRecurringRepository(provider: DbProvider) {
     if (!updated) {
       throw new Error('Recurring transaction not found after update');
     }
+    await syncUpsert('recurring_transactions', updated as unknown as Record<string, unknown>);
     return updated;
   }
 
@@ -178,6 +181,7 @@ export function createRecurringRepository(provider: DbProvider) {
       now,
       id,
     );
+    await syncDelete('recurring_transactions', id, now, now);
   }
 
   async function advanceNextRun(id: string, referenceMs = nowMs()): Promise<void> {
@@ -198,6 +202,10 @@ export function createRecurringRepository(provider: DbProvider) {
       nowMs(),
       id,
     );
+    const updated = await get(id);
+    if (updated) {
+      await syncUpsert('recurring_transactions', updated as unknown as Record<string, unknown>);
+    }
   }
 
   async function skipOccurrence(id: string): Promise<void> {
@@ -214,6 +222,10 @@ export function createRecurringRepository(provider: DbProvider) {
       nowMs(),
       id,
     );
+    const updated = await get(id);
+    if (updated) {
+      await syncUpsert('recurring_transactions', updated as unknown as Record<string, unknown>);
+    }
   }
 
   async function deactivate(id: string): Promise<void> {
@@ -223,9 +235,23 @@ export function createRecurringRepository(provider: DbProvider) {
       nowMs(),
       id,
     );
+    const updated = await get(id);
+    if (updated) {
+      await syncUpsert('recurring_transactions', updated as unknown as Record<string, unknown>);
+    }
   }
 
-  return { list, get, dueJobs, create, update, softDelete, advanceNextRun, skipOccurrence, deactivate };
+  return {
+    list,
+    get,
+    dueJobs,
+    create,
+    update,
+    softDelete,
+    advanceNextRun,
+    skipOccurrence,
+    deactivate,
+  };
 }
 
 export type RecurringRepository = ReturnType<typeof createRecurringRepository>;

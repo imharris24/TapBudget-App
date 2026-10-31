@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Splash } from '@/components/Splash';
+import { useDeepLinkListener } from '@/hooks/useDeepLinkListener';
 import { AppProviders, AppLockProvider } from '@/providers';
 
 export default function RootLayout() {
@@ -13,6 +14,8 @@ export default function RootLayout() {
     const timer = setTimeout(() => setReady(true), 0);
     return () => clearTimeout(timer);
   }, []);
+
+  useDeepLinkListener();
 
   return (
     <ErrorBoundary>
@@ -27,6 +30,10 @@ export default function RootLayout() {
               <Stack.Screen
                 name="statement-import"
                 options={{ headerShown: true, title: 'Import statement' }}
+              />
+              <Stack.Screen
+                name="transaction/[id]"
+                options={{ headerShown: true, title: 'Transaction' }}
               />
               <Stack.Screen
                 name="dev/design-system"

@@ -27,6 +27,7 @@ import {
   useUpdateTransaction,
 } from '@/hooks/useTransactions';
 import { useTotalBalance, useTransfer, useWallets } from '@/hooks/useWallets';
+import { useDeepLinkStore } from '@/store';
 import { spacing, typeScale, useTheme } from '@/theme';
 
 export default function HomeScreen() {
@@ -55,6 +56,11 @@ export default function HomeScreen() {
   const [transferVisible, setTransferVisible] = useState(false);
   const [categoriesVisible, setCategoriesVisible] = useState(false);
   const [editing, setEditing] = useState<Transaction | undefined>(undefined);
+
+  const addNonce = useDeepLinkStore((s) => s.addNonce);
+  const addKind = useDeepLinkStore((s) => s.addKind);
+  const quickOpen = quickSheet.visible || addNonce > 0;
+  const quickKind = addNonce > 0 ? addKind : quickSheet.kind;
 
   const income = transactions
     .filter((transaction) => transaction.kind === 'income')
@@ -159,9 +165,13 @@ export default function HomeScreen() {
       </View>
 
       <QuickAddSheet
-        visible={quickSheet.visible}
-        initialKind={quickSheet.kind}
-        onClose={() => setQuickSheet((value) => ({ ...value, visible: false }))}
+        key={addNonce}
+        visible={quickOpen}
+        initialKind={quickKind}
+        onClose={() => {
+          useDeepLinkStore.getState().clearAdd();
+          setQuickSheet({ visible: false, kind: quickKind });
+        }}
         wallets={wallets}
         categories={categories}
         onSubmit={quickAdd.mutateAsync}

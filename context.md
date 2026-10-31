@@ -1,7 +1,7 @@
 # context.md — TapBudget 2.0 (PeachX) Working Context
 
 > Maintained for agent efficiency. Summarizes project state, conventions, and architecture
-> needed to implement the current phases. Last updated: 2026-10-30.
+> needed to implement the current phases. Last updated: 2026-10-31.
 
 ## Project
 
@@ -9,8 +9,9 @@
 - **Stack:** React Native + Expo (SDK 58) + TypeScript (strict), expo-router, expo-sqlite, zustand,
   TanStack Query, react-hook-form, zod, @expo/ui.
 - **Branch:** `main`.
-- **Status:** Phases 1–8 complete (Foundation, Data Layer, Security, Core Features, Budgets & Goals,
-  Insights & Stats, Recurring Transactions, Import/Export & Backup). Next: Phase 9 (Receipts & Pro).
+- **Status:** Phases 1–9 complete (Foundation, Data Layer, Security, Core Features, Budgets & Goals,
+  Insights & Stats, Recurring Transactions, Import/Export & Backup, Receipts & Pro). Next:
+  Phase 10 (Monetization).
 
 ## Golden Rules (from docs/AGENTS.md)
 
@@ -82,4 +83,12 @@ UI (src/app, src/components) → Hooks/State (src/hooks, TanStack Query) → Sto
 - **Phase 8 — Import/Export & Backup:** DONE. CSV export + share sheet, JSON backup (schema version)
   + idempotent restore + import, optional passphrase encryption (PBKDF2 + AES-256-GCM), round-trip
   tests. XLSX import (8.4) deferred to the Pro phase. Exposed via Settings → Data & backup.
-- **Phase 9 — Receipts & Pro:** NEXT. Attach receipts, receipt viewer, OCR + statement import (Pro).
+- **Phase 9 — Receipts & Pro:** DONE. Attach receipt images (app-private storage via
+  expo-file-system + expo-image-picker), receipt viewer with pinch-zoom and delete, Pro OCR
+  (pure receipt-text parser: merchant/amount/date + injectable on-device OCR module), Pro bank
+  statement CSV import (column auto-detection, debit/credit pairing, preview, mapping, bulk create,
+  invalid-row reporting). Premium gate service (settings-backed) + useIsPro. XLSX statement import
+  deferred (needs an XLSX lib). Exposed via transaction edit form (receipts) and Settings → Import
+  bank statement (Pro).
+- **Phase 10 — Monetization:** NEXT. RevenueCat SDK, products premium_monthly / premium_lifetime,
+  entitlement gate, purchase/restore/manage UI, free-tier limits, upsell sheet.

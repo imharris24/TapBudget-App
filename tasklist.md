@@ -69,6 +69,21 @@
 - [x] 8.5 Optional passphrase encryption on backups (`src/services/backup/crypto.ts`)
 - [x] 8.6 Round-trip tests (CSV/JSON) (`src/services/backup/__tests__/backup.test.ts`, `src/lib/__tests__/csv.test.ts`)
 
+## Phase 9 — Receipts & Pro
+
+- [x] 9.1 Attach receipt image to transaction (app-private storage via `expo-file-system`,
+  `src/services/receipts/storage.ts`, picker via `expo-image-picker`, `receipts.listByTransaction`,
+  `src/hooks/useReceipts.ts`)
+- [x] 9.2 Receipt viewer (zoom via `ZoomableImage.tsx`, delete via `ReceiptViewer.tsx`) +
+  attachment section (`ReceiptAttachmentSection.tsx`) in the transaction edit form
+- [x] 9.3 Pro: receipt OCR — pure `parseReceiptText` (merchant/amount/date) + injectable on-device
+  OCR module (`src/services/receipts/ocr.ts`), premium gate (`src/services/premium/gate.ts`,
+  `useIsPro`), pre-fills amount + note
+- [x] 9.4 Pro: bank statement import (CSV) — header/column auto-detection, debit/credit pairing,
+  preview + column mapping + bulk create + invalid-row reporting
+  (`src/services/statement/parseCsv.ts`, `src/services/statement/importTransactions.ts`,
+  `src/app/statement-import.tsx`); XLSX deferred (needs an XLSX lib)
+
 ## Notes
 
 - Commit after each task once lint/typecheck/test are green.
@@ -76,3 +91,6 @@
 - Do not modify `/legacy`; do not commit secrets.
 - Phase 6 charts built with `react-native-svg` (installed) instead of `react-native-gifted-charts`
   (not installed; avoids a risky native dep).
+- Phase 9 receipts use `expo-image-picker` + `expo-document-picker` (installed via `expo install`).
+  On-device OCR is injectable (`globalThis.__tapbudgetOcr`) — no native OCR lib bundled; falls back
+  to manual receipt-text entry. Statement import is CSV-only for now (XLSX needs an XLSX lib).
